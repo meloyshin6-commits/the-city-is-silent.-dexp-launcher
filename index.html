@@ -147,6 +147,7 @@
 #gorod-molchit .gm-loading{z-index:11;background-size:cover;background-position:center;filter:hue-rotate(var(--load-hue,0deg));padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l)}#gorod-molchit .gm-load-card{width:min(440px,85%);display:flex;flex-direction:column;gap:7px;background:#11181cce;padding:16px;border:1px solid #53605a;border-radius:8px}#gorod-molchit .gm-load-card strong{font-size:23px}#gorod-molchit .gm-load-card span,#gorod-molchit .gm-load-card small{font-size:12px;color:#c5cfc4}#gorod-molchit .gm-progress{height:5px;border-radius:8px;background:#3a4242;overflow:hidden}#gorod-molchit .gm-progress i{display:block;background:#c47b58;width:0;height:100%;transition:width .12s}
 #gorod-molchit .gm-menu-text{padding-left:var(--safe-l);padding-right:var(--safe-r)}
 #gorod-molchit .gm-interact{top:calc(var(--safe-t) + 52px);right:var(--safe-r);bottom:auto;min-width:76px;padding:8px 10px}#gorod-molchit .gm-legal{display:block;margin:12px 0 0 auto!important;font-size:11px;color:#b9c1b6}
+#gorod-molchit .gm-sector-bar{grid-column:1/-1;display:flex;gap:6px;align-items:center}#gorod-molchit .gm-sector-bar strong{flex:1;text-align:center;font-size:12px}#gorod-molchit .gm-sector-bar button{margin:0;padding:4px 10px;min-height:28px}#gorod-molchit .gm-map-world{width:920px;height:390px}#gorod-molchit .gm-map-node{width:72px;height:72px;font-size:27px;border-width:4px}#gorod-molchit .gm-map-tools button{margin:0;padding:4px 8px;min-height:24px}#gorod-molchit .gm-campaign{grid-template-rows:auto auto minmax(0,1fr) auto}#gorod-molchit .gm-control-editor{display:grid;grid-template-columns:1fr minmax(190px,42%);grid-template-rows:auto minmax(0,1fr);gap:8px;overflow:hidden}#gorod-molchit .gm-control-editor>h3{margin:0;align-self:center}#gorod-molchit .gm-control-editor>button{margin:0;justify-self:end}#gorod-molchit .gm-control-area{height:auto;min-height:0;background:linear-gradient(130deg,#36453e,#1a2426)}#gorod-molchit .gm-edit-settings{overflow:auto;min-height:0;touch-action:pan-y}#gorod-molchit .gm-edit-settings label{display:grid;grid-template-columns:82px 1fr 40px;gap:4px;align-items:center;font-size:11px;margin:6px 0}#gorod-molchit .gm-edit-settings input{width:100%;margin:0;accent-color:#c49b71}#gorod-molchit .gm-control-select{display:flex;flex-wrap:wrap;gap:3px}#gorod-molchit .gm-control-select button{margin:0;padding:5px;font-size:10px}
 </style>
 <script>
 (() => {
@@ -257,7 +258,7 @@
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
  }
-  const defaultControls={stick:{x:12,y:77,size:90},fire:{x:89,y:76,size:76},reload:{x:76,y:80,size:55}};
+  const defaultControls={stick:{x:12,y:77,size:90,opacity:85},fire:{x:89,y:76,size:76,opacity:92},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
   let profile={...defaults};
   try{const v=JSON.parse(localStorage.getItem('vars-city-v2')||'null');if(v)profile={...defaults,...v};}catch{}
@@ -296,32 +297,36 @@
   }
   function rotated(){return !!window.matchMedia?.('(orientation:portrait) and (pointer:coarse)').matches;}
   function showLevels(){
-    openPanel('КАРТА КАМПАНИИ');panel.classList.add('gm-campaign');
-    msg('Открыто '+profile.unlocked+' / 100 · Перетаскивай карту');
-    const map=document.createElement('div');map.className='gm-map-viewport';
-    const world=document.createElement('div');world.className='gm-map-world';map.append(world);panel.append(map);
-    const W=2700,H=1740,pts=LEVELS.map((c,i)=>{const row=Math.floor(i/10),col=i%10;return{x:150+(row%2?9-col:col)*260+Math.sin(i*2.7)*48,y:140+row*155+Math.cos(i*1.6)*40};});
-    let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'"><rect width="100%" height="100%" fill="#273c37"/>';
-    for(let i=0;i<165;i++){const x=(i*173+43)%W,y=(i*311+72)%H;svg+='<rect x="'+x+'" y="'+y+'" width="'+(30+i%6*15)+'" height="'+(20+i%5*10)+'" rx="3" fill="'+['#384a41','#405047','#34433e'][i%3]+'" stroke="#25342f" transform="rotate('+((i%5-2)*9)+' '+x+' '+y+')"/>';}
-    svg+='<path d="M0 550 Q650 350 1100 680 T2200 650 T2700 410" fill="none" stroke="#547174" stroke-width="76"/><path d="M0 550 Q650 350 1100 680 T2200 650 T2700 410" fill="none" stroke="#344e53" stroke-width="58"/>';
-    for(let i=0;i<10;i++){const y=140+i*155;svg+='<path d="M0 '+y+' H2700" stroke="#839087" stroke-width="3" opacity=".23"/><text x="20" y="'+(y-55)+'" fill="#9cae9c" font-size="21">СЕКТОР '+(i+1)+'</text>';}
-    const path='M'+pts.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' L');
-    svg+='<path d="'+path+'" stroke="#182521" stroke-width="15" fill="none" stroke-linejoin="round"/><path d="'+path+'" stroke="#9eaa85" stroke-width="4" fill="none" stroke-dasharray="10 9"/>';
-    if(profile.unlocked>1)svg+='<path d="M'+pts.slice(0,profile.unlocked).map(p=>p.x+' '+p.y).join(' L')+'" stroke="#b6d59d" stroke-width="5" fill="none"/>';
-    world.innerHTML=svg+'</svg>';
+    openPanel('КАРТА ОПЕРАЦИЙ');panel.classList.add('gm-campaign');
+    const bar=document.createElement('div');bar.className='gm-sector-bar';panel.append(bar);
+    const map=document.createElement('div');map.className='gm-map-viewport';panel.append(map);
+    const world=document.createElement('div');world.className='gm-map-world';map.append(world);
     const detail=document.createElement('div');detail.className='gm-map-description';const title=document.createElement('strong'),description=document.createElement('p'),launch=document.createElement('button');detail.append(title,description,launch);panel.append(detail);
-    const nodes=[];let offset={x:0,y:0},zoom=.72,dragMap=null,swiped=false;
-    function draw(){world.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+zoom+')';}
-    function center(n){const p=pts[n-1];offset={x:map.clientWidth/2-p.x*zoom,y:map.clientHeight/2-p.y*zoom};draw();}
-    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((b,i)=>b.classList.toggle('chosen',i+1===n));title.textContent='Ур. '+n+' · '+c.sector+' · '+c.task.title;description.textContent=c.description+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Заблокировано':'Начать миссию';launch.disabled=n>profile.unlocked;}
-    LEVELS.forEach((c,i)=>{const n=i+1,b=document.createElement('button');b.type='button';b.className='gm-map-node '+(profile.cleared.includes(n)?'cleared ':'')+(n%10===0?'major ':'')+(n>profile.unlocked?'locked ':'');b.style.left=pts[i].x+'px';b.style.top=pts[i].y+'px';b.textContent=String(n);b.onclick=()=>{if(!swiped)choose(n);};nodes.push(b);world.append(b);});
+    let chapter=Math.floor((Math.min(profile.unlocked,100)-1)/10),nodes=[],zoom=1,offset={x:0,y:0},dragMap=null,swiped=false,fit=1,pts=[];
+    const W=920,H=390;
+    const previous=document.createElement('button'),next=document.createElement('button'),sector=document.createElement('strong'),home=document.createElement('button');
+    previous.textContent='‹';next.textContent='›';home.textContent='К текущей миссии';bar.append(previous,sector,next,home);
+    function draw(){const w=map.clientWidth||680,h=map.clientHeight||200;fit=Math.min(w/W,h/H);const z=fit*zoom,ww=W*z,hh=H*z;offset.x=ww>w?clamp(offset.x,w-ww,0):(w-ww)/2;offset.y=hh>h?clamp(offset.y,h-hh,0):(h-hh)/2;world.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+z+')';}
+    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent='Уровень '+n+' · '+c.task.title;description.textContent=c.description+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
+    function sectorMap(ch,n){
+      chapter=clamp(ch,0,9);sector.textContent='Сектор '+(chapter+1)+' / 10';previous.disabled=chapter===0;next.disabled=chapter===9;zoom=1;offset={x:0,y:0};
+      pts=Array.from({length:10},(_,i)=>({x:88+(i%5)*185,y:i<5?105+Math.sin(i*2.2+chapter)*25:285+Math.cos(i*1.9+chapter)*23}));for(let i=5;i<10;i++)pts[i].x=828-(i-5)*185;
+      let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390"><rect width="920" height="390" fill="#263832"/><path d="M-20 240 Q250 175 480 220 T950 120" stroke="#405c60" stroke-width="46" fill="none"/>';
+      for(let j=0;j<90;j++){const k=hash(chapter*919+j*77),x=k%900,y=(k>>>10)%370;svg+='<rect x="'+x+'" y="'+y+'" width="'+(16+k%25)+'" height="'+(12+k%21)+'" rx="2" fill="#47564b" stroke="#293b34" stroke-width="2"/>';}
+      const path='M'+pts.map(p=>p.x+' '+p.y).join(' L');svg+='<path d="'+path+'" stroke="#182521" stroke-width="25" fill="none" stroke-linejoin="round"/><path d="'+path+'" stroke="#84968a" stroke-width="3" stroke-dasharray="9 7" fill="none"/>';
+      const done=Math.max(0,Math.min(10,profile.unlocked-chapter*10));if(done>1)svg+='<path d="M'+pts.slice(0,done).map(p=>p.x+' '+p.y).join(' L')+'" stroke="#b7d59b" stroke-width="5" fill="none"/>';
+      world.innerHTML=svg+'</svg>';nodes=[];
+      for(let i=0;i<10;i++){const num=chapter*10+i+1,p=pts[i],el=document.createElement('button');el.className='gm-map-node '+(profile.cleared.includes(num)?'cleared ':'')+(num%10===0?'major ':'')+(num>profile.unlocked?'locked ':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.textContent=num;el.onclick=()=>{if(!swiped)choose(num);};world.append(el);nodes.push({n:num,el});}
+      choose(n||chapter*10+1);draw();
+    }
+    previous.onclick=()=>sectorMap(chapter-1);next.onclick=()=>sectorMap(chapter+1);home.onclick=()=>sectorMap(Math.floor((profile.unlocked-1)/10),profile.unlocked);
     map.addEventListener('pointerdown',e=>{swiped=false;dragMap={id:e.pointerId,p:logicalPoint(e,map),x:offset.x,y:offset.y};});
     map.addEventListener('pointermove',e=>{if(!dragMap||dragMap.id!==e.pointerId)return;const p=logicalPoint(e,map),dx=p.x-dragMap.p.x,dy=p.y-dragMap.p.y;if(Math.hypot(dx,dy)>6){swiped=true;map.setPointerCapture(e.pointerId);}if(swiped){offset.x=dragMap.x+dx;offset.y=dragMap.y+dy;draw();}});
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(ev,()=>{dragMap=null;});
     const tools=document.createElement('div');tools.className='gm-map-tools';
-    for(const [label,f] of [['−',()=>{zoom=Math.max(.35,zoom-.12);center(selectedLevel);}],['+',()=>{zoom=Math.min(1.3,zoom+.12);center(selectedLevel);}],['К цели',()=>center(Math.min(profile.unlocked,100))]]){const b=document.createElement('button');b.textContent=label;b.onclick=f;tools.append(b);}map.append(tools);
+    for(const [label,f] of [['−',()=>{zoom=Math.max(1,zoom-.4);draw();}],['+',()=>{zoom=Math.min(3,zoom+.4);draw();}],['Вся карта',()=>{zoom=1;draw();}]]){const e=document.createElement('button');e.textContent=label;e.onclick=f;tools.append(e);}map.append(tools);
     launch.onclick=()=>{if(selectedLevel<=profile.unlocked){panel.hidden=true;eventMode=false;start();}};
-    choose(Math.min(selectedLevel,100));center(selectedLevel);
+    sectorMap(chapter,profile.unlocked);
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
@@ -427,14 +432,19 @@
   }
   function settings(){openPanel('НАСТРОЙКИ');btn('Настроить управление',controlEditor);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровой прогресс и настройки сохраняются локально на устройстве. Игра не требует регистрации, не содержит встроенной аналитики или реальных платежей. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('Удалить локальный прогресс можно через очистку данных сайта или приложения. Политика относится к текущей тестовой версии.');btn('Назад к настройкам',settings);};panel.append(legal);}
   function controlEditor(){
-    openPanel('УПРАВЛЕНИЕ');panel.classList.add('gm-control-editor');msg('Перетаскивай кнопки. Выбери кнопку и меняй её размер.');
-    const area=document.createElement('div');area.className='gm-control-area';panel.append(area);let current='stick',moving=null;const nodes={};
-    const range=document.createElement('input');range.type='range';range.min='40';range.max='150';range.value=profile.controls.stick.size;
-    function paint(){for(const [k,n] of Object.entries(nodes)){const c=profile.controls[k];n.style.left=c.x+'%';n.style.top=c.y+'%';n.style.width=(c.size*.75)+'px';n.style.height=(c.size*.75)+'px';n.classList.toggle('selected',k===current);}applyControls();}
-    for(const [k,label] of [['stick','✥'],['fire','ОГОНЬ'],['reload','↻']]){const n=document.createElement('button');n.textContent=label;n.className='gm-edit-control';nodes[k]=n;area.append(n);n.addEventListener('pointerdown',e=>{current=k;range.value=profile.controls[k].size;moving=e.pointerId;n.setPointerCapture(e.pointerId);paint();});n.addEventListener('pointermove',e=>{if(moving!==e.pointerId)return;const p=logicalPoint(e,area);profile.controls[k].x=clamp(p.x/area.clientWidth*100,8,92);profile.controls[k].y=clamp(p.y/area.clientHeight*100,12,88);paint();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(ev,()=>{moving=null;save();});}
-    range.oninput=()=>{profile.controls[current].size=Number(range.value);paint();save();};panel.append(range);btn('Сбросить',()=>{profile.controls=JSON.parse(JSON.stringify(defaultControls));range.value=profile.controls[current].size;paint();save();});btn('Готово',()=>{save();settings();});paint();
+    openPanel('НАСТРОЙКА УПРАВЛЕНИЯ');panel.classList.add('gm-control-editor');
+    const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
+    const edit=document.createElement('div');edit.className='gm-edit-settings';panel.append(edit);let current='stick',moving=null;const nodes={},fields={};
+    const selector=document.createElement('div');selector.className='gm-control-select';edit.append(selector);
+    function choose(k){current=k;for(const [id,f] of Object.entries(fields))f.input.value=profile.controls[k][id]??100;paint();}
+    function paint(){for(const [k,n] of Object.entries(nodes)){const c=profile.controls[k];n.style.left=c.x+'%';n.style.top=c.y+'%';const size=Math.min(c.size,Math.max(40,height*.4))*.7;n.style.width=size+'px';n.style.height=size+'px';n.style.opacity=String((c.opacity??100)/100);n.classList.toggle('selected',k===current);}for(const [id,f] of Object.entries(fields)){f.input.value=profile.controls[current][id]??100;f.value.textContent=f.input.value+(id==='size'?' px':'%');}applyControls();}
+    for(const [k,label] of [['stick','Джойстик'],['fire','Огонь'],['reload','Перезарядка']]){const sel=document.createElement('button');sel.textContent=label;sel.onclick=()=>choose(k);selector.append(sel);const n=document.createElement('button');n.textContent=k==='stick'?'✥':k==='fire'?'ОГОНЬ':'↻';n.className='gm-edit-control';nodes[k]=n;area.append(n);n.addEventListener('pointerdown',e=>{choose(k);moving=e.pointerId;n.setPointerCapture(e.pointerId);});n.addEventListener('pointermove',e=>{if(moving!==e.pointerId)return;const p=logicalPoint(e,area);profile.controls[k].x=Math.round(clamp(p.x/area.clientWidth*100,8,92));profile.controls[k].y=Math.round(clamp(p.y/area.clientHeight*100,12,88));paint();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(ev,()=>{moving=null;save();});}
+    for(const [id,label,min,max] of [['size','Размер',40,150],['opacity','Прозрачность',25,100],['x','Позиция X',8,92],['y','Позиция Y',12,88]]){const row=document.createElement('label'),name=document.createElement('span'),input=document.createElement('input'),value=document.createElement('small');name.textContent=label;input.type='range';input.min=min;input.max=max;input.oninput=()=>{profile.controls[current][id]=Number(input.value);paint();save();};row.append(name,input,value);edit.append(row);fields[id]={input,value};}
+    const actions=document.createElement('div');actions.className='gm-control-select';edit.append(actions);
+    for(const [label,fn] of [['Сбросить',()=>{profile.controls=JSON.parse(JSON.stringify(defaultControls));paint();save();}],['Готово',()=>{save();settings();}]]){const n=document.createElement('button');n.textContent=label;n.onclick=fn;actions.append(n);}
+    paint();
   }
-  function applyControls(){for(const [k,el] of [['stick',stick],['fire',fire],['reload',get('.gm-reload')]]){const c=profile.controls[k];const size=Math.min(c.size,Math.max(40,height*.4));el.style.width=size+'px';el.style.height=size+'px';el.style.left='clamp('+size/2+'px, '+c.x+'%, calc(100% - '+size/2+'px))';el.style.top='clamp('+size/2+'px, '+c.y+'%, calc(100% - '+size/2+'px))';}}
+  function applyControls(){for(const [k,el] of [['stick',stick],['fire',fire],['reload',get('.gm-reload')]]){const c=profile.controls[k];const size=Math.min(c.size,Math.max(40,height*.4));el.style.width=size+'px';el.style.height=size+'px';el.style.opacity=String((c.opacity??100)/100);el.style.left='clamp('+size/2+'px, '+c.x+'%, calc(100% - '+size/2+'px))';el.style.top='clamp('+size/2+'px, '+c.y+'%, calc(100% - '+size/2+'px))';}}
   get('[data-settings]').onclick=settings;
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');btn('Начать событие',()=>{panel.hidden=true;eventMode=true;start();});}
   get('[data-armory]').onclick=armory;get('[data-events]').onclick=events;
