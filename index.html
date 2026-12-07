@@ -40,7 +40,7 @@
     <div class="gm-loading" hidden role="status">Загрузка миссии…</div>
     <div class="gm-hud" hidden><button type="button" class="gm-interact" hidden>Войти</button>
       <div class="gm-mission"><small>ЗАДАНИЕ</small><strong data-objective aria-live="polite"></strong></div>
-      <div class="gm-stats"><div><small>ЗДОРОВЬЕ</small><b data-hp>100</b></div><div><small>ПАТРОНЫ</small><b data-ammo>8 / 24</b></div><div><small>МОНЕТЫ</small><b class="gm-wallet">0</b></div></div>
+      <div class="gm-stats"><div><small>ЗДОРОВЬЕ</small><b data-hp>100</b></div><div><small>ПАТРОНЫ</small><b data-ammo>8 / 24</b></div><div><small>ДЕНЬГИ</small><b class="gm-wallet">0</b></div><div><small>КРИСТАЛЛЫ</small><b data-gems>0</b></div><div><small>ОПЫТ</small><b data-xp>0</b></div></div>
       <button type="button" class="gm-close cursor-interaction" aria-label="Выйти в меню">×</button>
       <div class="gm-radio"><small>◉ РАЦИЯ</small><span data-radio aria-live="polite"></span></div>
       <div class="gm-controls">
@@ -56,7 +56,7 @@
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle>Миссия «Сигнал». В пустом городе кто-то выходит на связь.</p>
-        <div class="gm-actions"><button type="button" data-play class="cursor-interaction">Играть</button></div>
+        <div class="gm-actions"><button type="button" data-play class="cursor-interaction">Играть</button><button type="button" data-levels>Уровни</button></div>
         <div class="gm-extra"><button type="button" data-armory>Арсенал</button><button type="button" data-settings>Настройки</button><button type="button" data-events hidden disabled>События</button></div><div class="gm-panel" hidden></div><small class="gm-help">Джойстик и «Огонь» · На ПК WASD, пробел и R</small>
       </div>
     </div>
@@ -121,6 +121,14 @@
 #gorod-molchit [data-hp]{color:#a3d3a0}#gorod-molchit [data-ammo]{color:#e7dfcf}
 #gorod-molchit .gm-fire{width:66px;height:66px}#gorod-molchit .gm-reload{width:49px;height:49px}
 @media(display-mode:standalone){main{width:100%;}#gorod-molchit .gm-screen{height:100svh;border-radius:0;}#gorod-molchit .gm-stats,#gorod-molchit .gm-close{top:max(10px,env(safe-area-inset-top));}#gorod-molchit .gm-mission{top:calc(max(10px,env(safe-area-inset-top)) + 52px)}#gorod-molchit .gm-controls{bottom:max(15px,env(safe-area-inset-bottom));}}
+#gorod-molchit .gm-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px}
+#gorod-molchit .gm-stats>div+div{padding-left:5px}
+#gorod-molchit .gm-stats small{font-size:clamp(7px,1.3vw,9px);letter-spacing:0;white-space:nowrap}
+#gorod-molchit .gm-stats b{font-size:clamp(11px,1.8vw,15px)}
+#gorod-molchit [data-gems]{color:#a1e2f1}#gorod-molchit [data-xp]{color:#b4d99e}
+#gorod-molchit .gm-level-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:7px}
+#gorod-molchit .gm-level-grid button{min-height:44px}
+#gorod-molchit .gm-level-grid button:disabled{opacity:.42}
 </style>
 <script>
 (() => {
@@ -144,7 +152,7 @@
   const crate = {x:274,y:288};
   const survivor = {x:1700,y:273};
   const exit = {x:6500,y:279};
-  const tileCount=Math.ceil((exit.x+200)/1100);
+  const tileCount=7;
   const buildings = [
     [16,25,169,178,62],[205,5,122,192,47],[368,31,140,165,83],[563,15,158,176,66],[758,21,117,180,52],[907,30,122,160,68],
     [12,374,170,172,74],[221,387,154,150,95],[408,382,122,145,62],[572,369,150,176,86],[752,392,126,145,63],[904,373,130,175,79]
@@ -168,64 +176,110 @@
     const yy=i>=6?Math.max(y,405):y;
     houses.push({id:tile*12+i,x:wx,y:yy,w,h,z:Math.min(z,42),i,door:{x:wx+w/2,y:i>=6?374:y+h+14},enterable:(i===1&&tile%2===0)||(i===9&&tile%2===1)});
   }
-  const coins=Array.from({length:44},(_,i)=>({id:i,x:340+i*148,y:[283,246,332][i%3]}));
-  const defaults={coins:0,level:0,speedLevel:0,reloadLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
+  const LEVELS=[
+ [2600,850,1,2,10,7.8,1,6,2,9,1,4],
+ [2950,1030,1,3,14,7.1,1,7,2,12,1,5],
+ [3350,1190,2,4,19,6.5,1,8,3,14,1,5],
+ [3950,1480,2,5,25,6,1.5,8,3,17,2,6],
+ [4400,1700,2,6,32,5.5,1.5,9,3,20,2,6],
+ [4850,1900,3,7,40,5,2,10,4,23,2,7],
+ [5250,2060,3,8,48,4.7,2,11,4,26,2,8],
+ [5700,2250,3,9,57,4.3,2.5,12,4,30,3,8],
+ [6100,2470,4,10,68,4,3,13,5,34,3,9],
+ [6500,2800,4,12,80,3.6,3,14,5,38,3,10]
+ ].map(([end,rescue,wave,cap,limit,interval,hp,damage,loot,cash,gems,xp])=>({end,rescue,wave,cap,limit,interval,hp,damage,loot,cash,gems,xp}));
+ let selectedLevel=1;
+ const cfg=()=>LEVELS[(game?.missionLevel||selectedLevel)-1];
+ function configureMap(level){
+   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=290;exit.y=290;
+   const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-100&&openAt(b.door.x,b.door.y,8));
+   return new Set(available.slice(0,c.loot).map(b=>b.id));
+ }
+  const defaults={coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
   let profile={...defaults};
   try{const v=JSON.parse(localStorage.getItem('vars-city-v2')||'null');if(v)profile={...defaults,...v};}catch{}
   function save(){try{localStorage.setItem('vars-city-v2',JSON.stringify(profile));}catch{}}
-  const wallet=get('.gm-wallet'),interact=get('.gm-interact'),panel=get('.gm-panel');
+  selectedLevel=Math.min(10,Math.max(1,profile.unlocked||1));
+  const wallet=get('.gm-wallet'),gemHud=get('[data-gems]'),xpHud=get('[data-xp]'),interact=get('.gm-interact'),panel=get('.gm-panel');
   const weapons={'Пистолет':[8,.19,1],'ПП':[18,.105,1],'Дробовик':[5,.5,2],'Винтовка':[12,.24,2]};
   const gun=()=>weapons[profile.gun]||weapons['Пистолет'];
   const EVENTS_ENABLED=false;
   let eventMode=false;
-  function earn(n,pickup=false){profile.coins+=n;wallet.textContent=String(profile.coins);save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
+  function refreshWallet(){wallet.textContent=String(profile.coins);gemHud.textContent=String(profile.crystals);xpHud.textContent=String(profile.xp);}
+  function earn(n,pickup=false){profile.coins+=n;refreshWallet();save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
+  function addXP(n){profile.xp+=n;profile.totalXp+=n;refreshWallet();save();}
+  function addCrystals(n){profile.crystals+=n;refreshWallet();save();}
+  function killReward(e,indoor=false){
+    game.kills++;addXP(cfg().xp);
+    if(!indoor&&Math.random()<.10)game.moneyDrops.push({x:e.x,y:e.y,value:2+Math.floor(game.missionLevel/3)});
+  }
+  function showLevels(){openPanel('КАМПАНИЯ · 10 УРОВНЕЙ');msg('Открыто '+profile.unlocked+' из 10 · выбран '+selectedLevel);const grid=document.createElement('div');grid.className='gm-level-grid';panel.append(grid);
+    LEVELS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.disabled=i+1>profile.unlocked;b.textContent=(profile.cleared.includes(i+1)?'✓ ':i+1>profile.unlocked?'🔒 ':'')+'Уровень '+(i+1);b.onclick=()=>{selectedLevel=i+1;panel.hidden=true;get('[data-play]').textContent='Играть · '+selectedLevel;};grid.append(b);});
+    msg('С каждым уровнем растут волны, здоровье заражённых и ценность припасов.');
+  }
+  get('[data-levels]').onclick=showLevels;
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
   function openPanel(t){panel.hidden=false;panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>panel.hidden=true);}
   let activeTab='Оружие',notice='';
-  function buy(cost,fn){if(profile.coins<cost){notice='Недостаточно монет.';armory();return;}profile.coins-=cost;fn();save();armory();}
+  function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   function item(name,desc,label,fn){
     const row=document.createElement('div');row.className='gm-item';
     const info=document.createElement('div'),h=document.createElement('strong'),sub=document.createElement('small'),b=document.createElement('button');
     h.textContent=name;sub.textContent=desc;info.append(h,sub);b.type='button';b.textContent=label;b.onclick=fn;row.append(info,b);panel.append(row);
   }
-  function gear(field,owned,name,cost,desc){const own=profile[owned].includes(name);item(name,desc,profile[field]===name?'Выбрано':own?'Выбрать':cost+' монет',()=>{if(own){profile[field]=name;save();armory();}else buy(cost,()=>{profile[owned].push(name);profile[field]=name;});});}
-  function chest(name,cost,drops){
-    const desc=drops.map(d=>d[1]).join(', ')+' · шанс каждого '+(100/drops.length).toFixed(1)+'%. За повтор возврат монет.';
-    item(name,desc,'Открыть · '+cost,()=>{if(profile.coins<cost){notice='Недостаточно монет.';armory();return;}const [k,v]=drops[Math.floor(Math.random()*drops.length)];profile.coins-=cost;if(profile[k].includes(v)){profile.coins+=cost;notice='Уже есть: '+v+'. Монеты возвращены.';}else{profile[k].push(v);notice='Получено: '+v;}save();armory();});
+  const catalog={'Пистолет':[0,1],'ПП':[110,3],'Дробовик':[230,5],'Винтовка':[410,7]};
+  function gear(field,owned,name,cost,desc,unlock=1){
+    const own=profile[owned].includes(name),locked=profile.unlocked<unlock;
+    const label=profile[field]===name?'Выбрано':own?'Выбрать':locked?'С уровня '+unlock:cost===null?'Из сундука':cost+' денег';
+    item(name,desc,label,()=>{if(own){profile[field]=name;save();armory();}else if(locked){notice='Сначала открой уровень '+unlock;armory();}else if(cost!==null)buy(cost,()=>{profile[owned].push(name);profile[field]=name;});else{notice='Можно получить из соответствующего сундука.';armory();}});
+  }
+  function chest(name,cost,drops,unlock){
+    const available=drops.filter(d=>!profile[d[0]].includes(d[1])&&profile.unlocked>=(d[2]||1));
+    const label=profile.unlocked<unlock?'С уровня '+unlock:!available.length?'Нет доступных наград':'Открыть · '+cost+' 💎';
+    const desc=available.length?available.map(d=>d[1]).join(', ')+' · шанс каждого '+(100/available.length).toFixed(1)+'%. Без повторов.':'Новые награды открываются по ходу кампании.';
+    item(name,desc,label,()=>{if(profile.unlocked<unlock||!available.length)return;if(profile.crystals<cost){notice='Недостаточно кристаллов.';armory();return;}const [k,v]=available[Math.floor(Math.random()*available.length)];buy(cost,()=>{profile[k].push(v);notice='Получено: '+v;},'crystals');});
+  }
+  function upgrade(name,field,max,base,step,desc,unlock=1){
+    const n=profile[field];const cost=base+step*n;
+    item(name,desc,n>=max?'Максимум':profile.unlocked<unlock?'С уровня '+unlock:cost+' XP',()=>{if(n<max&&profile.unlocked>=unlock)buy(cost,()=>profile[field]++,'xp');});
   }
   function armory(){
-    openPanel('АРСЕНАЛ VΛRS');msg('Баланс: '+profile.coins+' монет');
+    openPanel('АРСЕНАЛ VΛRS');msg('Деньги: '+profile.coins+' · Кристаллы: '+profile.crystals+' · Опыт: '+profile.xp+' XP');
     const tabs=document.createElement('div');tabs.className='gm-tabs';panel.append(tabs);
     for(const t of ['Оружие','Скины','Питомцы','Прокачка','Сундуки']){
       const b=document.createElement('button');b.type='button';b.textContent=t;b.className=t===activeTab?'active':'';b.onclick=()=>{activeTab=t;notice='';armory();};tabs.append(b);
     }
     if(notice){msg(notice);notice='';}
-    if(activeTab==='Оружие')for(const [name,w] of Object.entries(weapons))gear('gun','guns',name,100,'Магазин '+w[0]+' · урон '+w[2]+' · выстрел каждые '+w[1]+' с');
+    if(activeTab==='Оружие')for(const [name,w] of Object.entries(weapons)){const [price,lvl]=catalog[name];gear('gun','guns',name,price,'Магазин '+w[0]+' · урон '+w[2]+' · интервал '+w[1]+' с',lvl);}
     if(activeTab==='Скины'){
-      msg('Главный герой');for(const n of ['Разведчик','Спецназ','Пустыня'])gear('skin','skins',n,60,'Внешний вид героя');
-      msg('Заражённые');for(const n of ['Обычный','Мутант','Ледяной'])gear('enemy','enemies',n,40,'Внешний вид заражённых');
+      msg('Главный герой');for(const n of ['Разведчик','Спецназ','Пустыня'])gear('skin','skins',n,null,'Внешний вид героя');
+      msg('Заражённые');for(const n of ['Обычный','Мутант','Ледяной'])gear('enemy','enemies',n,null,'Внешний вид заражённых');
     }
-    if(activeTab==='Питомцы'){for(const n of ['Нет','Собака','Мини-зомби'])gear('pet','pets',n,80,n==='Нет'?'Без спутника':'Помогает в бою');item('Боевой дрон','Атакует заражённых на расстоянии',profile.drone?'Куплен':'150 монет',()=>{if(!profile.drone)buy(150,()=>profile.drone=true);});}
+    if(activeTab==='Питомцы'){
+      for(const n of ['Нет','Собака','Мини-зомби'])gear('pet','pets',n,null,n==='Нет'?'Без спутника':'Помогает в бою');
+      item('Боевой дрон','Атакует на расстоянии; открывается с 6 уровня',profile.drone?'Куплен':profile.unlocked<6?'С уровня 6':'360 денег',()=>{if(!profile.drone&&profile.unlocked>=6)buy(360,()=>profile.drone=true);});
+    }
     if(activeTab==='Прокачка'){
-      item('Здоровье','Максимум '+(100+profile.level*10),' +10 · '+(50+40*profile.level),()=>buy(50+40*profile.level,()=>profile.level++));
-      item('Скорость бега','Уровень '+profile.speedLevel+'/8 · '+(82+profile.speedLevel*6)+' ед./с',profile.speedLevel>=8?'Максимум':'+6 · '+(45+35*profile.speedLevel),()=>{if(profile.speedLevel<8)buy(45+35*profile.speedLevel,()=>profile.speedLevel++);});
-      item('Перезарядка','Уровень '+profile.reloadLevel+'/5 · '+(.7-profile.reloadLevel*.07).toFixed(2)+' с',profile.reloadLevel>=5?'Максимум':'Ускорить · '+(50+40*profile.reloadLevel),()=>{if(profile.reloadLevel<5)buy(50+40*profile.reloadLevel,()=>profile.reloadLevel++);});
+      upgrade('Здоровье','level',10,35,25,'Максимум '+(100+profile.level*10)+' · +10 HP');
+      upgrade('Скорость бега','speedLevel',8,40,30,(82+profile.speedLevel*6)+' ед./с · +6');
+      upgrade('Перезарядка','reloadLevel',5,55,40,(.7-profile.reloadLevel*.07).toFixed(2)+' с · −0.07 с',2);
     }
-    if(activeTab==='Сундуки'){msg('Только монеты, заработанные в игре. Реальных платежей нет.');
-      chest('Оружейный ящик',50,[['guns','ПП'],['guns','Дробовик'],['guns','Винтовка']]);
-      chest('Сундук скинов',40,[['skins','Спецназ'],['skins','Пустыня'],['enemies','Мутант'],['enemies','Ледяной']]);
-      chest('Сундук питомцев',60,[['pets','Собака'],['pets','Мини-зомби']]);
+    if(activeTab==='Сундуки'){
+      msg('Сундуки открываются исключительно за найденные кристаллы. Без реальных платежей.');
+      chest('Оружейный ящик',12,[['guns','ПП',3],['guns','Дробовик',5],['guns','Винтовка',7]],3);
+      chest('Сундук скинов',8,[['skins','Спецназ',2],['skins','Пустыня',4],['enemies','Мутант',4],['enemies','Ледяной',6]],2);
+      chest('Сундук питомцев',14,[['pets','Собака',4],['pets','Мини-зомби',6]],4);
     }
   }
   function settings(){openPanel('НАСТРОЙКИ');for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});}
   get('[data-settings]').onclick=settings;
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');btn('Начать событие',()=>{panel.hidden=true;eventMode=true;start();});}
   get('[data-armory]').onclick=armory;get('[data-events]').onclick=events;
-  function nearDoor(p){return houses.find(b=>b.enterable&&distance(p,b.door)<32);}
+  function nearDoor(p){return houses.find(b=>game.lootIds.has(b.id)&&distance(p,b.door)<32);}
   function useDoor(){if(!playing||game.flight||game.boarding||eventMode)return;
     if(game.room){game.room=null;interact.hidden=true;transmit('Возвращаюсь на улицу.');return;}
-    const b=nearDoor(game.player);if(b){game.room=b;game.rx=0;game.ry=50;game.roomShots=[];if(!game.roomEnemies.has(b.id)){game.roomEnemies.set(b.id,Math.floor(b.id/12)%2===0?[{x:72,y:-32,life:2,angle:0}]:[]);}transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');}
+    const b=nearDoor(game.player);if(b){game.room=b;game.rx=0;game.ry=50;game.roomShots=[];if(!game.roomEnemies.has(b.id)){game.roomEnemies.set(b.id,(game.missionLevel>1&&Math.floor(b.id/12)%2===0)?[{x:72,y:-32,life:Math.ceil(cfg().hp),angle:0}]:[]);}transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');}
   }
   interact.onclick=useDoor;
   const supply={x:busX+70,y:381};
@@ -251,7 +305,7 @@
   function beginMission(){
     if(playing||screen.dataset.scene!=='loading')return;
     clearTimeout(introTimeout);introTimeout=null;
-    intro.hidden=true;try{video.pause();}catch{}introSeen=true;screen.dataset.scene='title';menu.hidden=false;loading.hidden=true;
+    intro.hidden=true;try{video.pause();}catch{}introSeen=true;screen.dataset.scene='title';menu.hidden=false;loading.hidden=true;get('[data-play]').textContent='Играть · '+selectedLevel;
   }
   get('.gm-intro button').addEventListener('click',beginMission);
   video.addEventListener('ended',beginMission);video.addEventListener('error',beginMission);video.addEventListener('abort',beginMission);
@@ -291,7 +345,8 @@
   let game, playing=false, lastTime=0, lookTime=0, width=0, height=0, scale=1, camera=0, cameraY=0, ratio=1, firing=null, drag=null, axis={x:0,y:0};
 
   function reset(){
-    game={room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:4.8,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10,player:{x:105,y:300,angle:0,hp:100+profile.level*10},people:[],shots:[],particles:[],time:0,trail:[],spawn:3,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3,cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    const lootIds=configureMap(selectedLevel);
+    game={missionLevel:selectedLevel,lootIds,moneyDrops:[],spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:4.8,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10,player:{x:105,y:300,angle:0,hp:100+profile.level*10},people:[],shots:[],particles:[],time:0,trail:[],spawn:3,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3,cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     objective.textContent=mission;
@@ -307,7 +362,7 @@
     reset(); release();
     playing=true;
     menu.hidden=true; hud.hidden=false;
-    hp.textContent=String(game.maxHp);ammo.textContent=game.clip+' / '+game.reserve;wallet.textContent=String(profile.coins);panel.hidden=true;interact.hidden=true;
+    hp.textContent=String(game.maxHp);ammo.textContent=game.clip+' / '+game.reserve;refreshWallet();panel.hidden=true;interact.hidden=true;
     if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else setMission('Высадка','Вертолёт доставляет группу в город.');
   }
   function start(){
@@ -328,10 +383,10 @@
   }
   function showMenu(won){
     screen.dataset.scene=won===null?'title':'result';
-    playing=false; hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true)earn(50);eventMode=false;
+    playing=false; hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true){addXP(10+game.missionLevel*3);if(!profile.cleared.includes(game.missionLevel))profile.cleared.push(game.missionLevel);profile.unlocked=Math.min(10,Math.max(profile.unlocked,game.missionLevel+1));selectedLevel=Math.min(10,game.missionLevel+1);save();}eventMode=false;
     const title=get('[data-title]');
     const subtitle=get('[data-subtitle]');
-    get('[data-play]').textContent=won===null?'Играть':'Сыграть ещё';
+    get('[data-play]').textContent=won===true&&game.missionLevel<10?'Следующий уровень · '+selectedLevel:'Играть · '+selectedLevel;
     if(won===null){
       title.lang='en';
       title.innerHTML='THE CITY<br>IS SILENT';
@@ -339,7 +394,7 @@
     }else{
       title.lang='ru';
       title.innerHTML=won?'ВЫЖИВШИЙ<br>СПАСЁН':'СВЯЗЬ<br>ПОТЕРЯНА';
-      subtitle.textContent='Сигнал · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых повержено: '+game.kills+'.';
+      subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых повержено: '+game.kills+(won&&game.missionLevel===10?' · Кампания завершена!':'.');
     }
   }
   function openAt(x,y,r){
@@ -360,7 +415,7 @@
   }
   function spawn(){
     const p=game.player;
-    if(game.people.length>=12)return;
+    if(game.people.length>=cfg().cap||game.spawned>=cfg().limit)return false;
     const front=game.wave++%3===1;
     const tx=clamp(p.x+(front?260:-155),65,exit.x+80);
     const candidates=[];
@@ -369,8 +424,8 @@
       for(const y of [153,425])if(openAt(x,y,5)&&openAt(x,y<200?225:345,5))candidates.push({x,y,score:Math.abs(x-tx)+Math.random()*40});
     }
     candidates.sort((a,b)=>a.score-b.score);
-    const start=candidates[0];if(!start)return;
-    game.people.push({x:start.x,y:start.y,emerge:start.y<200?233:338,life:game.stage===2?2:1,speed:front?66:91,angle:start.y<200?Math.PI/2:-Math.PI/2});
+    const start=candidates[0];if(!start)return false;
+    game.people.push({x:start.x,y:start.y,emerge:start.y<200?233:338,life:cfg().hp,speed:(front?48:57)+game.missionLevel*3,angle:start.y<200?Math.PI/2:-Math.PI/2});game.spawned++;return true;
   }
   function reload(){
     if(!playing || game.flight || game.boarding || game.reload || game.clip===gun()[0] || !game.reserve) return;
@@ -385,7 +440,7 @@
     if(game.cooldown || game.reload) return;
     if(!game.clip){ tone(800,240,.035,.045,'square');game.cooldown=.4;reload();return; }
     if(game.flight||game.boarding)return;
-    if(game.room){const p={x:game.rx,y:game.ry};const angle=target?Math.atan2(target.y-p.y,target.x-p.x):game.player.angle;game.player.angle=angle;game.clip--;game.cooldown=gun()[1];tone(160,36,.105,.13,'sawtooth');buzz(12);game.roomShots.push({x:p.x,y:p.y,xx:target?target.x:p.x+Math.cos(angle)*90,yy:target?target.y:p.y+Math.sin(angle)*90,ttl:.16});if(target){target.life-=gun()[2];if(target.life<=0){game.roomEnemies.set(game.room.id,game.roomEnemies.get(game.room.id).filter(e=>e!==target));game.kills++;earn(2);}}return;}
+    if(game.room){const p={x:game.rx,y:game.ry};const angle=target?Math.atan2(target.y-p.y,target.x-p.x):game.player.angle;game.player.angle=angle;game.clip--;game.cooldown=gun()[1];tone(160,36,.105,.13,'sawtooth');buzz(12);game.roomShots.push({x:p.x,y:p.y,xx:target?target.x:p.x+Math.cos(angle)*90,yy:target?target.y:p.y+Math.sin(angle)*90,ttl:.16});if(target){target.life-=gun()[2];if(target.life<=0){game.roomEnemies.set(game.room.id,game.roomEnemies.get(game.room.id).filter(e=>e!==target));killReward(target,true);}}return;}
     const p=game.player;
     const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.angle;
     p.angle=angle;
@@ -396,7 +451,7 @@
     game.shots.push({x:p.x,y:p.y,xx:p.x+Math.cos(angle)*reach,yy:p.y+Math.sin(angle)*reach,ttl:.13});
     if(target && (target.life-=gun()[2])<=0){
       game.people=game.people.filter(e=>e!==target);
-      game.kills++;earn(eventMode?3:1);
+      killReward(target);
       game.particles.push({x:target.x,y:target.y,ttl:.55});
     }
   }
@@ -439,13 +494,13 @@
       interact.hidden=false;interact.textContent='Выйти';
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04)p.angle=Math.atan2(dy,dx);
-      for(const e of enemies){const d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(d>13){const step=Math.min(d-13,dt*38);e.x+=Math.cos(e.angle)*step;e.y+=Math.sin(e.angle)*step;}if(d<18&&!game.hit){p.hp=Math.max(0,p.hp-9);game.hit=.75;buzz(30);}}
+      for(const e of enemies){const d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(d>13){const step=Math.min(d-13,dt*38);e.x+=Math.cos(e.angle)*step;e.y+=Math.sin(e.angle)*step;}if(d<18&&!game.hit){p.hp=Math.max(0,p.hp-Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}}
       if(firing!==null||keys.has('Space'))shoot(nearestTarget());game.roomShots=game.roomShots.filter(v=>(v.ttl-=dt)>0);if(!p.hp){showMenu(false);return;}
-      if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx,game.ry+35)<22){game.looted.add(game.room.id);const kind=game.room.id%3;const bullets=24+kind*8;game.reserve+=bullets;earn(10+kind*5,true);if(kind!==0)p.hp=Math.min(game.maxHp,p.hp+25);transmit('Лут: +'+bullets+' патронов, +'+(10+kind*5)+' монет'+(kind!==0?', аптечка':'')+'.');}
+      if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx,game.ry+35)<22){game.looted.add(game.room.id);const kind=game.room.id%3;const bullets=12+game.missionLevel*2+kind*4;game.reserve+=bullets;earn(cfg().cash,true);addCrystals(cfg().gems);if(kind!==0)p.hp=Math.min(game.maxHp,p.hp+20);transmit('Лут: +'+bullets+' патронов, +'+cfg().cash+' денег, +'+cfg().gems+' кристалл(а)'+(kind!==0?', аптечка':'')+'.');}
       hp.textContent=String(p.hp);ammo.textContent=game.reload?'ЗАРЯЖАЮ…':game.clip+' / '+game.reserve;return;
     }
     const door=!eventMode&&nearDoor(p);interact.hidden=!door;interact.textContent='Войти';
-    for(const c of coins){if(!game.collected.has(c.id)&&Math.abs(c.x-p.x)<24&&distance(c,p)<18&&openAt(c.x,c.y,2)){game.collected.add(c.id);earn(2,true);}}
+    game.moneyDrops=game.moneyDrops.filter(c=>{if(distance(c,p)<19){earn(c.value,true);return false;}return true;});
     if(length>.04){
       p.angle=Math.atan2(dy,dx);
       const pace=(82+profile.speedLevel*6)*dt/Math.max(1,length);
@@ -456,7 +511,7 @@
 
     }
     if(game.stage===0 && distance(p,crate)<25){
-      game.stage=1; game.reserve+=24;
+      game.stage=1; game.reserve+=16+game.missionLevel*2;
       setMission('Найди выжившего →','Патроны в рюкзаке. Двигаюсь на твой сигнал.');
     }
     if(!eventMode && game.stage===1 && distance(p,survivor)<24){
@@ -467,7 +522,7 @@
     }
     if(game.stage>=1){
       game.spawn-=dt;
-      if(game.spawn<=0){spawn();game.spawn=eventMode?Math.max(.85,3-Math.floor(game.kills/5)*.2):game.stage===2?3.8:7;}
+      if(game.spawn<=0){for(let i=0;i<cfg().wave;i++)if(!spawn())break;game.spawn=cfg().interval+(game.stage===1?1.5:0);}
       game.people=game.people.filter(e=>Math.abs(e.x-p.x)<600);
     }
     if(game.ally){
@@ -493,7 +548,7 @@
     }
     const target=game.stage===0?crate:game.stage===1?survivor:exit;
     const meters=Math.ceil(distance(p,target)/10);
-    objective.textContent=eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?'Сигнал из дома':'Эвакуация')+' · '+meters+' м '+(target.x>=p.x?'→':'←');
+    objective.textContent=eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?'Сигнал из дома':'Эвакуация')+' · Ур. '+game.missionLevel+' · '+meters+' м '+(target.x>=p.x?'→':'←');
     if(firing!==null||keys.has('Space')) shoot(nearestTarget());
     for(const e of game.people){
       e.flash=Math.max(0,(e.flash||0)-dt);
@@ -507,13 +562,13 @@
       e.angle=Math.atan2(targetY-e.y,p.x-e.x);
       if(d>16){const ox=e.x,oy=e.y;move(e,Math.cos(e.angle)*e.speed*dt,Math.sin(e.angle)*e.speed*dt,4);if(Math.hypot(e.x-ox,e.y-oy)<.2&&blocked)move(e,0,Math.sign(283-e.y)*e.speed*dt,4);}
       if(d<21 && !game.hit){
-        p.hp=Math.max(0,p.hp-11);
+        p.hp=Math.max(0,p.hp-cfg().damage);
         game.hit=.45;buzz(35);
       }
     }
     game.droneCooldown-=dt;game.petCooldown-=dt;game.petAnim=Math.max(0,game.petAnim-dt);
     game.helperShots=game.helperShots.filter(v=>(v.ttl-=dt)>0);
-    const assistHit=(e,damage)=>{e.flash=.18;e.life-=damage;if(e.life<=0){game.people=game.people.filter(v=>v!==e);game.kills++;earn(1);game.particles.push({x:e.x,y:e.y,ttl:.55});}};
+    const assistHit=(e,damage)=>{e.flash=.18;e.life-=damage;if(e.life<=0){game.people=game.people.filter(v=>v!==e);killReward(e);game.particles.push({x:e.x,y:e.y,ttl:.55});}};
     if(profile.drone&&game.droneCooldown<=0){const e=game.people.find(e=>distance(e,p)<180&&straight(p,e));if(e){game.droneCooldown=2.7;game.helperShots.push({x:p.x+20,y:p.y-24,xx:e.x,yy:e.y-8,ttl:.32});tone(530,230,.09,.045,'triangle');assistHit(e,.35);}}
     if(profile.pet!=='Нет'&&game.petCooldown<=0){const e=game.people.find(e=>distance(e,p)<65&&straight(p,e));if(e){game.petCooldown=2.1;game.petAnim=.42;game.petTarget={x:e.x,y:e.y};assistHit(e,.65);}}
     if(!p.hp){ showMenu(false); return; }
@@ -592,8 +647,8 @@
       if(!game.stock)marker(supply.x,supply.y,'#e2ae65','ПРИПАСЫ');
     }
     if(playing){
-      for(const b of houses){if(!b.enterable||b.x+b.w<camera-40||b.x>camera+view+40)continue;const d=b.door;ctx.fillStyle='#b4a26d';ctx.fillRect(d.x-7,d.y-4,14,8);if(!game.looted.has(b.id))marker(d.x,d.y,'#bfc58b','ЛУТ');}
-      for(const c of coins){if(c.x<camera-20||c.x>camera+view+20||game.collected.has(c.id)||!openAt(c.x,c.y,2))continue;oval(c.x,c.y-2,5,5,'#d6ac4c');oval(c.x,c.y-2,2,3,'#ffdb85');}
+      for(const b of houses){if(!game.lootIds.has(b.id)||b.x+b.w<camera-40||b.x>camera+view+40)continue;const d=b.door;ctx.fillStyle='#b4a26d';ctx.fillRect(d.x-7,d.y-4,14,8);if(!game.looted.has(b.id))marker(d.x,d.y,'#bfc58b','ЛУТ');}
+      for(const c of game.moneyDrops){if(c.x<camera-20||c.x>camera+view+20)continue;oval(c.x,c.y-2,5,5,'#d6ac4c');oval(c.x,c.y-2,2,3,'#ffdb85');}
     }
     if(!playing){
       for(const [x,y] of [[498,259],[545,315],[674,267],[736,252],[824,304],[859,240]]) actor(x,y,2,'infected');
