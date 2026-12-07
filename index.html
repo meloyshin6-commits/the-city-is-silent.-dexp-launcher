@@ -174,7 +174,7 @@
     const wx=tile*1100+x;
     if(wx<busX+350&&wx+w>busX-190)continue;
     const yy=i>=6?Math.max(y,405):y;
-    houses.push({id:tile*12+i,x:wx,y:yy,w,h,z:Math.min(z,42),i,door:{x:wx+w/2,y:i>=6?365:y+h+14},enterable:(i===1&&tile%2===0)||(i===9&&tile%2===1)});
+    houses.push({id:tile*12+i,x:wx,y:yy,w,h,z:Math.min(z,42),i,door:{x:wx+w/2,y:i>=6?365:y+h+14},enterable:(i===1&&tile%2===0)||(i===9&&tile%2===1)||(tile===4&&i===4)});
   }
   const LEVELS=[
  [2600,850,1,2,10,7.8,1,6,2,9,1,4],
