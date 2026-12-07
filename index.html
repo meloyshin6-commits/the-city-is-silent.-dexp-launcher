@@ -174,7 +174,7 @@
     const wx=tile*1100+x;
     if(wx<busX+350&&wx+w>busX-190)continue;
     const yy=i>=6?Math.max(y,405):y;
-    houses.push({id:tile*12+i,x:wx,y:yy,w,h,z:Math.min(z,42),i,door:{x:wx+w/2,y:i>=6?374:y+h+14},enterable:(i===1&&tile%2===0)||(i===9&&tile%2===1)});
+    houses.push({id:tile*12+i,x:wx,y:yy,w,h,z:Math.min(z,42),i,door:{x:wx+w/2,y:i>=6?365:y+h+14},enterable:(i===1&&tile%2===0)||(i===9&&tile%2===1)});
   }
   const LEVELS=[
  [2600,850,1,2,10,7.8,1,6,2,9,1,4],
@@ -191,7 +191,7 @@
  let selectedLevel=1;
  const cfg=()=>LEVELS[(game?.missionLevel||selectedLevel)-1];
  function configureMap(level){
-   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=290;exit.y=290;
+   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-100&&openAt(b.door.x,b.door.y,8));
    return new Set(available.slice(0,c.loot).map(b=>b.id));
  }
@@ -228,7 +228,7 @@
     const info=document.createElement('div'),h=document.createElement('strong'),sub=document.createElement('small'),b=document.createElement('button');
     h.textContent=name;sub.textContent=desc;info.append(h,sub);b.type='button';b.textContent=label;b.onclick=fn;row.append(info,b);panel.append(row);
   }
-  const catalog={'Пистолет':[0,1],'ПП':[110,3],'Дробовик':[230,5],'Винтовка':[410,7]};
+  const catalog={'Пистолет':[0,1],'ПП':[80,3],'Дробовик':[145,5],'Винтовка':[260,7]};
   function gear(field,owned,name,cost,desc,unlock=1){
     const own=profile[owned].includes(name),locked=profile.unlocked<unlock;
     const label=profile[field]===name?'Выбрано':own?'Выбрать':locked?'С уровня '+unlock:cost===null?'Из сундука':cost+' денег';
@@ -258,7 +258,7 @@
     }
     if(activeTab==='Питомцы'){
       for(const n of ['Нет','Собака','Мини-зомби'])gear('pet','pets',n,null,n==='Нет'?'Без спутника':'Помогает в бою');
-      item('Боевой дрон','Атакует на расстоянии; открывается с 6 уровня',profile.drone?'Куплен':profile.unlocked<6?'С уровня 6':'360 денег',()=>{if(!profile.drone&&profile.unlocked>=6)buy(360,()=>profile.drone=true);});
+      item('Боевой дрон','Атакует на расстоянии; открывается с 6 уровня',profile.drone?'Куплен':profile.unlocked<6?'С уровня 6':'240 денег',()=>{if(!profile.drone&&profile.unlocked>=6)buy(240,()=>profile.drone=true);});
     }
     if(activeTab==='Прокачка'){
       upgrade('Здоровье','level',10,35,25,'Максимум '+(100+profile.level*10)+' · +10 HP');
