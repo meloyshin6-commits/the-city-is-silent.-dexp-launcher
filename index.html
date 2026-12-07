@@ -466,7 +466,7 @@
     ][type];
   }
   function nearDoor(p){return houses.find(b=>game.lootIds.has(b.id)&&distance(p,b.door)<32);}
-  function useDoor(){if(!playing||game.flight||game.boarding||eventMode)return;
+  function useDoor(){if(!playing||game.flight||game.boarding||game.landing||eventMode)return;
     if(game.room){game.room=null;interact.hidden=true;transmit('Возвращаюсь на улицу.');return;}
     const b=nearDoor(game.player);if(b){game.room=b;game.rx=0;game.ry=50;game.roomShots=[];if(!game.roomEnemies.has(b.id)){game.roomEnemies.set(b.id,(game.missionLevel>1&&Math.floor(b.id/12)%2===0)?[{x:72,y:-32,life:Math.ceil(cfg().hp),angle:0}]:[]);}transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');}
   }
@@ -614,7 +614,7 @@
   }
   function nearGeometry(x,tiles){const i=Math.floor(x/1100);return [...(tiles[i]||[]),...(x%1100<48?tiles[i-1]||[]:[]),...(x%1100>1052?tiles[i+1]||[]:[])];}
   function openAt(x,y,r){
-    const blockedGate=playing&&game&&game.gate&&!game.gate.open&&Math.abs(x-game.gate.x)<10+r;
+    const blockedGate=playing&&game&&game.gate&&Math.abs(x-game.gate.x)<10+r&&(!game.gate.open||y<230+r||y>365-r);
     return !blockedGate&&x>19+r && x<exit.x+140-r && y>55+r && y<535-r &&
       !nearGeometry(x,houseTiles).some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-(b.i>=6?b.z*.56:0)-r&&y<b.y+b.h+r) &&
       ![bus,barrier,...nearGeometry(x,carTiles)].some(([bx,by,w,h])=>x>bx-r&&x<bx+w+r&&y>by-r&&y<by+h+r);
@@ -660,7 +660,7 @@
     for(let x=g.x-50;x>=g.x-290;x-=24)for(const y of [286,300,340,267,355,248]){
       if(openAt(x,y,8)&&distance({x,y},p)>65&&game.people.every(e=>distance(e,{x,y})>16)){const i=game.nav?closestNav({x,y},game.nav):-1;if(!game.nav||i>=0&&game.nav.dist[i]>=0)spots.push({x,y});}
     }
-    const a=spots[0]||(()=>{for(let x=g.x-30;x>=g.x-360;x-=12)for(const y of [286,300,340,267,355,248])if(openAt(x,y,5))return{x,y};return null;})();
+    const a=spots[0]||(()=>{for(let x=g.x-30;x>=g.x-360;x-=12)for(const y of [286,300,340,267,355,248,200,390,160,440])if(openAt(x,y,6)&&(!game.nav||(()=>{const i=closestNav({x,y},game.nav);return i>=0&&game.nav.dist[i]>=0;})()))return{x,y};return null;})();
     if(!a)return false;
     const b=bossCfg();game.people.push({...a,boss,life:boss?b.hp:c.hp,maxLife:boss?b.hp:c.hp,speed:boss?b.speed:Math.min(77,52+game.missionLevel*.5),angle:Math.PI});
     return true;
@@ -677,7 +677,7 @@
     }
   }
   function reload(){
-    if(!playing || game.flight || game.boarding || game.reload || game.clip===gun()[0] || !game.reserve) return;
+    if(!playing || game.flight || game.boarding || game.landing || game.reload || game.clip===gun()[0] || !game.reserve) return;
     game.reload=.7-profile.reloadLevel*.07;game.reloadDuration=game.reload;
   }
   function nearestTarget(){
@@ -713,10 +713,10 @@
     game.stage=2;game.taskPoints=[];game.samples=[];setMission('Эвакуация','Задание выполнено. Двигайся к воротам.');
   }
   function beginObjective(){
-    const c=cfg();game.stage=1;game.taskBase=game.kills;game.taskCount=0;
+    const c=cfg();game.stage=1;game.taskBase=game.kills;game.taskCount=game.task==='loot'?game.looted.size:0;
     if(['relay','cargo'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x),safeTaskPoint(Math.min(exit.x-500,survivor.x+560))];
     else if(['intel','clear','samples'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x)];
-    setMission(c.task.title,c.description);
+    setMission(c.task.title,c.description);if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
   }
   function advanceObjective(){
     const p=game.player,c=cfg();if(game.stage!==1)return;
@@ -823,7 +823,7 @@
         game.checkpoint=1;game.upgraded=true;transmit('Прошли автобус. Вижу зелёный свет в конце улицы.');
       }
     }
-    const target=game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):exit;
+    const target=game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:290};
     const meters=Math.ceil(distance(p,target)/10);
     objective.textContent=eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?cfg().task.title+(game.task==='clear'?' '+Math.min(cfg().killGoal,game.kills-game.taskBase)+'/'+cfg().killGoal:game.task==='samples'?' '+game.taskCount+'/'+Math.min(6,2+Math.floor(game.missionLevel/15)):game.task==='loot'?' '+game.taskCount+'/'+Math.min(2,game.lootIds.size):''):'Эвакуация')+' · Ур. '+game.missionLevel+' · '+meters+' м '+(target.x>=p.x?'→':'←');
     if(game.gate.active&&!game.gate.open){const boss=game.people.find(e=>e.boss);objective.textContent=boss?bossCfg().name.toUpperCase()+' · '+Math.ceil(boss.life)+' / '+boss.maxLife:'Зачистка ворот · осталось '+(game.people.length+game.gate.remaining);}
@@ -914,6 +914,7 @@
     }
     for(const b of houseTiles[tile]||[]){
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
+      ctx.save();if(playing&&p.x>b.x-12&&p.x<b.x+w+z*.2+12&&p.y>=y-z*.56-12&&p.y<y+3)ctx.globalAlpha=.55;
       block(x,y,w,h,z,index%3===0?theme[0]:theme[1],'#252827','#1b2021');
       const top=y-z*.56, left=x+z*.2; if(w>70){const grad=ctx.createLinearGradient(left,top,left+w,top+h);grad.addColorStop(0,'#e1e3cc10');grad.addColorStop(1,'#080e132c');ctx.fillStyle=grad;ctx.fillRect(left,top,w,h);for(let j=0;j<12;j++){const k=hash(b.detail*331+b.id*971+j*79),rx=left+5+k%Math.max(1,Math.floor(w-10)),ry=top+5+(k>>>8)%Math.max(1,Math.floor(h-10));ctx.fillStyle=j%3?'#131a1c24':'#d1c9a91c';ctx.fillRect(rx,ry,Math.min(10,w-(rx-left)),2+k%3);}}
       ctx.fillStyle='#b8b7a52a';ctx.fillRect(left,top,w,2);ctx.fillRect(left,top,2,h);ctx.fillStyle='#11191b30';ctx.fillRect(left+w-4,top,4,h);
@@ -928,6 +929,7 @@
       }
       if((index+district+tile)%3===0&&w>90){const bx=x+w*.54,by=y+h-5;ctx.fillStyle='#777468';ctx.fillRect(bx,by,29,9);ctx.strokeStyle='#a5a099';ctx.lineWidth=1;ctx.strokeRect(bx,by,29,7);for(let j=5;j<29;j+=6){ctx.beginPath();ctx.moveTo(bx+j,by);ctx.lineTo(bx+j,by+7);ctx.stroke();}}
       if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}
+      ctx.restore();
     }
     for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}
     ctx.restore();
@@ -951,7 +953,7 @@
       const g=game.gate,x=g.x;ctx.fillStyle='#444b49';ctx.fillRect(x-13,55,26,480);
       ctx.fillStyle='#252b2b';ctx.fillRect(x-12,225,24,145);
       if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,231,16,136);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=235;y<364;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
-      else {ctx.fillStyle='#799d73';ctx.fillRect(x-10,225,20,16);ctx.fillRect(x-10,354,20,16);}
+      else {ctx.clearRect(x-12,230,24,135);ctx.fillStyle='#303638';ctx.fillRect(x-13,230,26,135);ctx.fillStyle='#799d73';ctx.fillRect(x-10,215,20,15);ctx.fillRect(x-10,365,20,15);}
       marker(x,225,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':'ЗАЧИСТИ ЗОНУ');
       ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('H',exit.x,exit.y+10);
     }
@@ -1113,7 +1115,7 @@
     const dt=Math.min(.04,(now-(lastTime||now))/1000);
     lastTime=now;lookTime+=dt;
     if(playing)update(dt);
-    render();musicTick();
+    if(screen.dataset.scene!=='title'||!menu.hidden)render();musicTick();
     requestAnimationFrame(frame);
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); requestAnimationFrame(frame); showIntro();
