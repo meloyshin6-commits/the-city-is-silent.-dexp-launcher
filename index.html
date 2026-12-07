@@ -99,7 +99,7 @@
 #gorod-molchit .gm-intro{position:absolute;inset:0;z-index:5;background:#090a0a}
 #gorod-molchit .gm-intro video{width:100%;height:100%;object-fit:contain}
 #gorod-molchit .gm-intro button{position:absolute;bottom:15px;right:15px;background:#17191a;color:white;padding:10px;border:1px solid #777;border-radius:5px}
-#gorod-molchit .gm-reload.empty{color:#fff;background:#ae4436;border-color:#fff}
+#gorod-molchit .gm-reload.reloading{border-color:#e0b765;background:#59492f}#gorod-molchit .gm-reload.empty{color:#fff;background:#ae4436;border-color:#fff}
 </style>
 <script>
 (() => {
@@ -305,7 +305,7 @@
     }
   }
   function reload(){
-    if(game.reload || game.clip===gun()[0] || !game.reserve) return;
+    if(!playing || game.flight || game.room || game.reload || game.clip===gun()[0] || !game.reserve) return;
     game.reload=.7;
   }
   function nearestTarget(){
@@ -393,6 +393,7 @@
     const meters=Math.ceil(distance(p,target)/10);
     objective.textContent=eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?'Сигнал из дома':'Эвакуация')+' · '+meters+' м '+(target.x>=p.x?'→':'←');
     get('.gm-reload').classList.toggle('empty',game.clip===0);
+    get('.gm-reload').classList.toggle('reloading',game.reload>0);
     game.cooldown=Math.max(0,game.cooldown-dt);
     game.hit=Math.max(0,game.hit-dt);
     if(game.reload){
@@ -570,7 +571,12 @@
     fire.addEventListener(type,e=>{if(e.pointerId===firing)firing=null;});
   }
   fire.addEventListener('pointerdown',e=>{if(firing!==null)return;firing=e.pointerId;fire.setPointerCapture(firing);shoot(nearestTarget());});
-  get('.gm-reload').addEventListener('click',reload);
+  const reloadButton=get('.gm-reload');
+  reloadButton.addEventListener('pointerdown',e=>{
+    if(!playing)return;
+    e.preventDefault();e.stopPropagation();reload();
+  });
+  reloadButton.addEventListener('click',e=>{if(e.detail===0&&playing)reload();});
   get('.gm-close').addEventListener('click',()=>showMenu(null));
   get('[data-play]').addEventListener('click',()=>{eventMode=false;start();});
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR','KeyE'];
