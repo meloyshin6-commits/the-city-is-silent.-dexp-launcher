@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'studio.varden.cityissilent'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'studio.varden.cityissilent'
+  minSdk 23
+  targetSdk 35
+  versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+  versionName "0.1.${versionCode}"
+ }
+ signingConfigs {
+  release {
+   if (System.getenv('ANDROID_KEYSTORE_PATH')) {
+    storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+    storePassword System.getenv('ANDROID_STORE_PASSWORD')
+    keyAlias System.getenv('ANDROID_KEY_ALIAS')
+    keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  debug { applicationIdSuffix '.test'; versionNameSuffix '-test' }
+  release { minifyEnabled false; if (System.getenv('ANDROID_KEYSTORE_PATH')) signingConfig signingConfigs.release }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+def stageGame = tasks.register('stageGame', Copy) {
+ from(rootProject.projectDir.parentFile) {
+  include 'index.html', 'manifest.webmanifest', 'sw.js', 'assets/**'
+ }
+ into(layout.buildDirectory.dir('generated/gameAssets'))
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/gameAssets'))
+tasks.named('preBuild').configure { dependsOn(stageGame) }
