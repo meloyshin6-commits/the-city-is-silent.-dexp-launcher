@@ -193,7 +193,7 @@
  function configureMap(level){
    const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;
    busX=level<=3?[1420,1580,1840][level-1]:3650;bus[0]=busX;barrier[0]=busX+45;supply.x=busX+80;supply.y=345;
-   const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-100&&openAt(b.door.x,b.door.y,8));
+   const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    return new Set(available.slice(0,c.loot).map(b=>b.id));
  }
   const defaults={coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
@@ -454,7 +454,7 @@
     const tx=clamp(p.x+(front?260:-155),65,exit.x+80);
     const candidates=[];
     for(let tile=0;tile<tileCount;tile++)for(const x0 of [190,342,540,731,887,1055]){
-      const x=x0+tile*1100;if(Math.abs(x-p.x)<100||Math.abs(x-tx)>310)continue;
+      const x=x0+tile*1100;if(x>game.gate.x-25||Math.abs(x-p.x)<100||Math.abs(x-tx)>310)continue;
       for(const y of [153,425])if(openAt(x,y,5)&&openAt(x,y<200?225:345,5))candidates.push({x,y,score:Math.abs(x-tx)+Math.random()*40});
     }
     candidates.sort((a,b)=>a.score-b.score);
@@ -659,6 +659,7 @@
     const district=game.missionLevel-1;
     const themes=[['#51504b','#39474b','#6f7054'],['#64564d','#4c4845','#9d795a'],['#3c4d48','#47544e','#698065'],['#55545d','#444451','#8586a1'],['#675f49','#49493b','#a89b66'],['#35454c','#3d515a','#60818e'],['#5b4341','#4b3737','#aa654e'],['#444b59','#353a49','#7786a6'],['#5c5851','#53544e','#b3a68a'],['#49403b','#392e30','#b36a4c']];
     const theme=themes[district];
+    const districtSigns=['ЖИЛОЙ КВАРТАЛ','СТАРЫЙ ГОРОД','ЗЕЛЁНЫЙ РАЙОН','ДЕЛОВОЙ ЦЕНТР','СКЛАДЫ','ПРОМЗОНА','ВЫГОРЕВШИЙ КВАРТАЛ','СЕВЕРНЫЙ РАЙОН','БЛОКПОСТ','ЗОНА КАРАНТИНА'];
     const view=width/scale;
     const follow=playing?p.x:493+Math.sin(lookTime*.19)*83;
     camera=clamp(follow-view*.46,-46,Math.max(-46,exit.x+150-view));
@@ -670,6 +671,8 @@
     for(let tile=first;tile<=last;tile++){
     ctx.save();ctx.translate(tile*1100,0);
     ctx.drawImage(ground,0,0);
+    ctx.fillStyle=theme[1];ctx.fillRect(28,209,196,18);ctx.fillStyle='#cec9b5';ctx.font='bold 11px system-ui';ctx.textAlign='left';ctx.fillText(districtSigns[district],36,222);
+    for(let k=0;k<4;k++){const x=85+k*257+((district*41+tile*17)%90);if(district===2){oval(x,198,16,10,'#354f38');oval(x+6,194,10,8,'#52714b');}else if(district===4||district===5){block(x,205,23,12,10,theme[2],'#44413b','#303131');}else if(district>=8){ctx.fillStyle='#a18f62';ctx.fillRect(x,226,25,3);ctx.fillStyle='#363a39';ctx.fillRect(x+4,219,17,5);}else if(district===6){oval(x,222,21,5,'#2f2927');}else if(district===7){oval(x,222,20,5,'#9babb0');}}
     ctx.globalAlpha=.16;ctx.fillStyle=theme[2];ctx.fillRect(0,0,1100,565);ctx.globalAlpha=1;
     for(let k=0;k<6;k++){const x=((k*193+district*83+tile*27)%1040)+30,y=232+((k*41+district*17)%125);ctx.strokeStyle=theme[0];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12,y+5);ctx.lineTo(x+20,y-3);ctx.stroke();}
     for(const [x,y] of lamps){
