@@ -527,6 +527,22 @@
     get('[data-weapon-icon]').innerHTML=art(profile.gun);get('[data-weapon-name]').textContent=profile.gun.toUpperCase();hp.textContent=String(game.maxHp);ammo.textContent=game.clip+' / '+game.reserve;refreshWallet();panel.hidden=true;interact.hidden=true;
     if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else setMission('Высадка','Вертолёт доставляет группу в город.');
   }
+  function loadingArt(c){
+    const pal=[['#25353a','#637b78','#b9ac85'],['#332c29','#82694e','#c5a27c'],['#23352d','#637e50','#b2b894'],['#242e40','#62778b','#afbbcb'],['#3c3526','#89784c','#c7aa70'],['#243a42','#5f7c82','#9aafac'],['#342b29','#92634d','#d5a064'],['#263744','#8b9daa','#e0e0d1'],['#333632','#818778','#c0bba0'],['#342a2b','#87595b','#d0aa86']][c.district];
+    const [dark,mid,light]=pal;const n=c.n;
+    let a='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+mid+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient><radialGradient id="glow"><stop stop-color="'+light+'" stop-opacity=".6"/><stop offset="1" stop-color="'+light+'" stop-opacity="0"/></radialGradient></defs><rect width="960" height="420" fill="url(#sky)"/><circle cx="'+(100+n*67%760)+'" cy="92" r="115" fill="url(#glow)"/>';
+    for(let i=0;i<16;i++){const w=38+(n*17+i*31)%48,x=i*64-10,h=68+(n*29+i*47)%110,y=215-h;a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+dark+'" opacity=".65"/>';}
+    a+='<path d="M0 420L385 203H575L960 420Z" fill="#252c2e"/><path d="M0 420L385 203H409L125 420ZM835 420L551 203H575L960 420Z" fill="'+mid+'" opacity=".65"/><path d="M473 420L478 223H483L492 420Z" fill="'+light+'" opacity=".28"/>';
+    for(let side of [-1,1])for(let i=0;i<5;i++){const size=1-i*.15,x=side<0?i*74:960-i*74,y=80+i*20,w=160*size,h=240*size;const xx=side<0?x-w*.25:x-w*.75;const color=i%2?dark:'#273033';a+='<rect x="'+xx+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+color+'" stroke="'+mid+'" stroke-width="2"/><path d="M'+xx+' '+y+'h'+w+'" stroke="'+light+'" opacity=".4" stroke-width="4"/>';
+      for(let j=0;j<3;j++)for(let k=0;k<4;k++){const wx=xx+12+j*w*.29,wy=y+15+k*h*.21;a+='<rect x="'+wx+'" y="'+wy+'" width="'+w*.19+'" height="'+h*.12+'" fill="'+((j+k+i+n)%7===0?light:'#111a1d')+'" opacity=".8"/>';if((j+k+n+i)%4===0)a+='<path d="M'+wx+' '+wy+'l'+w*.17+' '+h*.1+'" stroke="#8c9a99" opacity=".65"/>';}
+    }
+    const bx=360+(n*41)%150,by=300;a+='<g transform="translate('+bx+' '+by+') rotate('+((n%5-2)*9)+')"><ellipse cy="15" rx="47" ry="12" fill="#131819" opacity=".7"/><path d="M-39 6L-25 -14H19L38 4V14H-39Z" fill="'+mid+'" stroke="#171e21" stroke-width="3"/><path d="M-20 -10H15L27 3H-29Z" fill="#283a41"/><circle cx="-24" cy="14" r="9" fill="#151a1a"/><circle cx="23" cy="14" r="9" fill="#151a1a"/></g>';
+    if(c.district===6||c.district===9)a+='<g opacity=".8"><path d="M120 210Q100 158 126 145Q119 184 144 189Q162 155 160 210Z" fill="#d77a41"/><path d="M124 209Q119 187 137 177L145 209Z" fill="#f3c477"/><circle cx="137" cy="124" r="28" fill="#22282a" opacity=".7"/><circle cx="155" cy="90" r="38" fill="#22282a" opacity=".5"/></g>';
+    if(c.district===2)a+='<g fill="#4a664a"><circle cx="210" cy="209" r="36"/><circle cx="740" cy="198" r="45"/><path d="M205 198h7v93h-7ZM736 190h7v92h-7Z" fill="#4b4638"/></g>';
+    if(c.district===7)for(let i=0;i<55;i++)a+='<circle cx="'+((i*179+n*11)%960)+'" cy="'+((i*97)%420)+'" r="'+(1+i%3)+'" fill="#d6e0e1" opacity=".5"/>';
+    a+='<path d="M0 380Q220 350 480 370T960 355V420H0Z" fill="#151d20" opacity=".3"/><text x="935" y="35" text-anchor="end" fill="'+light+'" font-family="sans-serif" font-size="17" letter-spacing="3">VΛRS / '+String(n).padStart(3,'0')+'</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a);
+  }
   function start(){
     if(screen.dataset.scene==='loading'||playing) return;
     try{
@@ -537,9 +553,9 @@
     const id=++loadJob,c=LEVELS[selectedLevel-1];screen.dataset.scene='loading';menu.hidden=true;panel.hidden=true;loading.hidden=false;
     const tips=['Обыскивай здания: деньги есть в каждом тайнике.','Кристаллы нужны только для сундуков.','Перед воротами пополни боезапас.','Питомцы и дрон прокачиваются за опыт.','Элитные заражённые появляются с 16 уровня.','Стреляй по ближайшему противнику, сохраняя дистанцию.'];
     loading.innerHTML='<div class="gm-load-card"><strong>'+c.sector+'</strong><span>Миссия '+selectedLevel+' · '+c.task.title+'</span><div class="gm-progress"><i></i></div><small>'+tips[(selectedLevel-1)%tips.length]+'</small></div>';
-    loading.style.backgroundImage='linear-gradient(0deg,#101416f0,transparent 95%),url(./assets/loading-street.webp)';loading.style.setProperty('--load-hue',String((selectedLevel*29)%80-40)+'deg');
+    loading.style.backgroundImage='linear-gradient(0deg,#101416d9,transparent 95%),url("'+loadingArt(c)+'")';
     const bar=loading.querySelector('i');bar.style.width='15%';
-    requestAnimationFrame(()=>{if(id!==loadJob)return;reset();bar.style.width='80%';requestAnimationFrame(()=>{if(id!==loadJob)return;bar.style.width='100%';finishStart(true);});});
+    requestAnimationFrame(()=>{if(id!==loadJob)return;reset();bar.style.width='80%';requestAnimationFrame(()=>{if(id!==loadJob)return;bar.style.width='100%';requestAnimationFrame(()=>{if(id===loadJob)finishStart(true);});});});
   }
   function showIntro(){
     if(introSeen||playing)return;
