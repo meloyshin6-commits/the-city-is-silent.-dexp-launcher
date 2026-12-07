@@ -152,6 +152,7 @@
 #gorod-molchit .gm-infected-motion{transform-box:fill-box;transform-origin:50% 100%;animation:gm-infected-sway 2.4s ease-in-out infinite}@keyframes gm-infected-sway{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-.7px)}}@media(prefers-reduced-motion:reduce){#gorod-molchit .gm-infected-motion{animation:none}}
 #gorod-molchit .gm-screen[data-scene="playing"] .gm-shade{background:radial-gradient(ellipse at 50% 48%,transparent 55%,#090f1559 100%)}
 #gorod-molchit .gm-mission{max-width:calc(100% - var(--safe-l) - var(--safe-r) - 245px)}#gorod-molchit .gm-menu-status{font-size:10px;letter-spacing:.07em;color:#d0b998;margin:10px 0 0;max-width:330px;line-height:1.4}#gorod-molchit .gm-route-progress{position:absolute;top:calc(var(--safe-t) + 52px);right:calc(var(--safe-r) + 90px);display:flex;align-items:center;gap:3px;pointer-events:none;background:#111b20da;border:1px solid #53635c;border-radius:4px;padding:4px 6px;font-size:9px;color:#c2cbbf}#gorod-molchit .gm-route-progress i{width:12px;height:3px;background:#58615b}#gorod-molchit .gm-route-progress[data-step="0"] i:nth-child(1),#gorod-molchit .gm-route-progress[data-step="1"] i:nth-child(-n+2),#gorod-molchit .gm-route-progress[data-step="2"] i:nth-child(-n+3),#gorod-molchit .gm-route-progress[data-step="3"] i{background:#e0b77c}#gorod-molchit .gm-chapter-card{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;gap:5px;width:min(78%,400px);background:linear-gradient(90deg,transparent,#111a1dcc 15%,#111a1dcc 85%,transparent);padding:16px 8px;pointer-events:none;animation:gm-card-in .35s ease-out}#gorod-molchit .gm-chapter-card small{letter-spacing:.24em;color:#e0b77c;font-size:10px}#gorod-molchit .gm-chapter-card strong{font-size:clamp(22px,4vw,36px);line-height:1.05;letter-spacing:.03em}#gorod-molchit .gm-chapter-card span{font-size:12px;color:#ccd4cb}#gorod-molchit .gm-tutorial{position:absolute;top:calc(var(--safe-t) + 102px);left:50%;transform:translateX(-50%);max-width:55%;width:310px;background:#17242be8;border:1px solid #8e9b91;border-left:3px solid #dcb277;border-radius:5px;padding:7px 10px;pointer-events:none;display:flex;flex-direction:column;gap:4px;animation:gm-card-in .25s ease-out}#gorod-molchit .gm-tutorial strong{font-size:11px;color:#e8c18a;letter-spacing:.08em}#gorod-molchit .gm-tutorial span{font-size:11px;line-height:1.3}#gorod-molchit .gm-target-direction{position:absolute;right:calc(var(--safe-r) + 90px);top:calc(var(--safe-t) + 78px);font-size:10px;color:#e5ca93;display:flex;gap:5px;align-items:center;padding:2px 6px;background:#101b20cc;border-radius:4px}#gorod-molchit .gm-target-direction:before{content:'';width:10px;height:10px;background:#e5ca93;clip-path:polygon(0 10%,100% 50%,0 90%,25% 50%);transform:rotate(var(--bearing,0rad))}#gorod-molchit .gm-feedback{position:absolute;left:50%;bottom:calc(var(--safe-b) + 66px);transform:translateX(-50%);padding:7px 10px;background:#1f332bea;border:1px solid #8ab092;border-radius:4px;color:#e2ecda;font-size:10px;font-weight:800;letter-spacing:.07em;white-space:nowrap;animation:gm-card-in .25s ease-out}@keyframes gm-card-in{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){#gorod-molchit .gm-chapter-card,#gorod-molchit .gm-tutorial,#gorod-molchit .gm-feedback{animation:none}}
+#gorod-molchit .gm-full-preview .gm-model-preview{display:block;width:100%;height:100%;max-width:320px;max-height:100%;object-fit:contain;min-height:0}#gorod-molchit .gm-showcase-card .gm-model-preview{display:block;width:100%;height:100%;object-fit:contain}
 </style>
 <script>
 (() => {
@@ -159,7 +160,9 @@
   const get = (selector) => root.querySelector(selector);
   const screen = get('.gm-screen');
   const canvas = get('canvas');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
+  const FLIGHT_TIME=3.9, LANDING_TIME=1.95, LIFT_TIME=1.05;
+  let armoryPreview=null,previewFrame=0;
   const menu = get('.gm-menu');
   const cover = get('.gm-cover');
   const loading = get('.gm-loading');let loadJob=0;
@@ -342,7 +345,7 @@
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
-  function openPanel(t){panel.hidden=false;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>panel.hidden=true);}
+  function openPanel(t){armoryPreview=null;panel.hidden=false;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>panel.hidden=true);}
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   const gunArt={'Пистолет':[8,7,0,'#939da0'],'ПП':[14,10,5,'#62797c'],'Дробовик':[22,10,7,'#a58155'],'Винтовка':[24,12,9,'#78856b']};
@@ -427,14 +430,29 @@
     const cards=[];
     function select(i){
       const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>b.classList.toggle('selected',j===i));
-      preview.replaceChildren();details.replaceChildren();
-      const artBox=document.createElement('div');artBox.className='gm-full-preview';artBox.innerHTML=skinColors[o.name]?skinPreview(o.name,false):'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62">'+itemArt(o.name)+'</svg>';preview.append(artBox);
+      armoryPreview=null;preview.replaceChildren();details.replaceChildren();
+      const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62">'+itemArt(o.name)+'</svg>';preview.append(artBox);
       const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ПРЕДПРОСМОТР ОБЛИКА':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
       const title=document.createElement('h2');title.textContent=o.name;const info=document.createElement('p');info.textContent=o.desc;const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
       const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Открытие только за кристаллы. Повторов нет.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
     }
-    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const image=document.createElement('div');image.innerHTML=skinColors[o.name]?skinPreview(o.name,true):art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
+    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
     if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{details.textContent='Новые предметы появятся по мере прохождения кампании.';}
+  }
+  function makeModelPreview(name,portrait){
+    const c=document.createElement('canvas');c.width=portrait?128:440;c.height=portrait?128:480;c.className='gm-model-preview';c.setAttribute('aria-label',name);paintModelPreview(c,name,portrait,0);return c;
+  }
+  function paintModelPreview(c,name,portrait,t){
+    const target=c.getContext('2d');if(!target)return;
+    const old=ctx;ctx=target;
+    try{
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.globalAlpha=1;
+      const z=['Обычный','Мутант','Ледяной'].includes(name);
+      const angle=Math.PI/2+Math.sin(t*.58)*.82,scale=portrait?6.1:Math.min(c.width/49,c.height/38);
+      ctx.translate(c.width*.5,portrait?c.height*.5+scale*21:c.height*.84);ctx.scale(scale,scale);
+      if(z)drawInfected({x:0,y:0,angle,visualSeed:4,life:1,maxLife:1,walk:0,motion:0,enemySkin:name});
+      else drawPlayer(0,0,angle,0,0,0,{skin:name,preview:true});
+    }finally{ctx=old;}
   }
   function infectedPreview(name,portrait){
     const [c,d,h]=skinColors[name],mut=name==='Мутант',ice=name==='Ледяной';
@@ -587,7 +605,7 @@
 
   function reset(){
     const lootIds=configureMap(selectedLevel);
-    game={missionLevel:selectedLevel,lootIds,startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:4.8,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10,player:{x:105,y:300,angle:0,hp:100+profile.level*10},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8)),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    game={missionLevel:selectedLevel,lootIds,startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10,player:{x:105,y:300,angle:0,hp:100+profile.level*10},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8)),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     objective.textContent=mission;
@@ -802,17 +820,17 @@
         if(b[flag])return;
         const d=distance(person,b.door);
         if(d<=2){b[flag]=true;return;}
-        const step=Math.min(d,dt*85);person.angle=Math.atan2(b.door.y-person.y,b.door.x-person.x);
+        const step=Math.min(d,dt*105);person.angle=Math.atan2(b.door.y-person.y,b.door.x-person.x);
         const ox=person.x,oy=person.y;move(person,Math.cos(person.angle)*step,Math.sin(person.angle)*step,4);
         const moved=Math.hypot(person.x-ox,person.y-oy);person.walk=(person.walk||0)+moved*.25;if(moved>.01)person.gait=1;
         if(distance(person,b.door)<=2)b[flag]=true;
       };
       board(p,'playerInside');if(game.ally)board(game.ally,'allyInside');else b.allyInside=true;
-      if(b.playerInside&&b.allyInside){game.evacuating=true;game.flight=4.8;game.boarding=null;transmit('Все на борту. Взлетаем.');setMission('Эвакуация','Все на борту. Взлетаем.');}
+      if(b.playerInside&&b.allyInside){game.evacuating=true;game.flight=FLIGHT_TIME;game.boarding=null;transmit('Все на борту. Взлетаем.');setMission('Эвакуация','Все на борту. Взлетаем.');}
       return;
     }
-    if(game.flight>0){game.rotorTimer-=dt;if(game.rotorTimer<=0){foley('rotor',.14);game.rotorTimer=.72;}game.flight=Math.max(0,game.flight-dt);if(!game.flight){if(game.evacuating){showMenu(true);return;}game.landing={x:p.x,y:p.y,remaining:2.4,walked:false};setMission('Высадка','Покидаем вертолёт.');}return;}
-    if(game.landing){const l=game.landing;l.remaining-=dt;if(l.remaining>1.3){const ox=p.x;move(p,dt*42,0,8);p.angle=0;p.walk=(p.walk||0)+Math.abs(p.x-ox)*.25;p.gait=1;}if(l.remaining<=0){game.landing=null;setMission('Припасы →',game.firstRun?'Борт 07: Ты на месте. Возьми боеприпасы в ящике впереди.':'Высадка завершена.');tutorial('move','ДВИЖЕНИЕ','Двигай джойстик. Дойди до отмеченного ящика.');}return;}
+    if(game.flight>0){game.rotorTimer-=dt;if(game.rotorTimer<=0){foley('rotor',.14);game.rotorTimer=.72;}game.flight=Math.max(0,game.flight-dt);if(!game.flight){if(game.evacuating){showMenu(true);return;}game.landing={x:p.x,y:p.y,remaining:LANDING_TIME,walked:false};setMission('Высадка','Покидаем вертолёт.');}return;}
+    if(game.landing){const l=game.landing;l.remaining-=dt;if(l.remaining>LIFT_TIME){const ox=p.x;move(p,dt*58,0,8);p.angle=0;p.walk=(p.walk||0)+Math.abs(p.x-ox)*.25;p.gait=1;}if(l.remaining<=0){game.landing=null;setMission('Припасы →',game.firstRun?'Борт 07: Ты на месте. Возьми боеприпасы в ящике впереди.':'Высадка завершена.');tutorial('move','ДВИЖЕНИЕ','Двигай джойстик. Дойди до отмеченного ящика.');}return;}
     get('.gm-reload').classList.toggle('empty',game.clip===0);
     get('.gm-reload').classList.toggle('reloading',game.reload>0);
     game.cooldown=Math.max(0,game.cooldown-dt);
@@ -1053,7 +1071,7 @@
        if(game.bossLoot){const l=game.bossLoot;block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;oval(px,py,8,5,profile.pet==='Собака'?'#9e7950':'#77965d');oval(px-6,py-4,4,4,profile.pet==='Собака'?'#c2a783':'#92b66e');for(const j of [-5,5])oval(px+j,py+3+Math.sin(lookTime*16+j)*2,2,3,'#554b36');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.drone){const hx=p.x+20,hy=p.y-24+Math.sin(lookTime*5)*2;oval(hx,hy,12,4,'#727b7e');oval(hx,hy,4,4,'#d6ecec');for(const j of [-10,10])oval(hx+j,hy-3,6,1.5+Math.abs(Math.sin(lookTime*30))*2,'#a8b5b5');if(game.helperShots.length)oval(hx,hy,5,4,'#ffe6a3');}
-      if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/4.8);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/4.8);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/1.3));}
+      if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/FLIGHT_TIME);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME));}
       const actors=game.people.map(e=>({...e,kind:'infected'}));
       if(!game.evacuating&&(!game.boarding||!game.boarding.playerInside)&&!game.flight)actors.push({...p,kind:'player'});
       if(game.ally&&!game.evacuating&&(!game.boarding||!game.boarding.allyInside)) actors.push({...game.ally,kind:'ally'});
@@ -1132,11 +1150,11 @@
     if(cap)polygon([[x-w*.8,y-h*.25],[x-w*.67,y-h*.85],[x-w*.26,y-h],[x+w*.46,y-h*.91],[x+w*.82,y-h*.35],[x+w*.78,y-h*.18]],cap);
     if(ay>-.6){ctx.fillStyle='#b8b59b';ctx.fillRect(x+shift-.8,y+.4,1.3,1.4);}
   }
-  function drawPlayer(x,y,angle,walk=0,motion=0,recoil=0){
-    const name=profile.skin,[cloth,vest,helmet]=skinColors[name]||skinColors['Разведчик'];
+  function drawPlayer(x,y,angle,walk=0,motion=0,recoil=0,options={}){
+    const name=options.skin??profile.skin,[cloth,vest,helmet]=skinColors[name]||skinColors['Разведчик'];
     const stride=Math.sin(walk)*5*motion,bob=Math.abs(Math.sin(walk))*1.5*motion+Math.sin(lookTime*2.7)*.38;
     const ax=Math.cos(angle),ay=Math.sin(angle),sx=-ay,sy=ax;
-    const stepAngle=game.player.moveAngle??angle,mx=Math.cos(stepAngle),my=Math.sin(stepAngle);
+    const stepAngle=options.preview?angle:(game.player.moveAngle??angle),mx=Math.cos(stepAngle),my=Math.sin(stepAngle);
     oval(x+3,y+3,12,5,'#080b0bb5');ctx.save();ctx.translate(x,y);
     function seg(a,b,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
     function joint(a,b,k,w,c){anatomy(a,b,w*.49,w*.36,c);anatomy(b,k,w*.36,w*.26,c);}
@@ -1144,7 +1162,7 @@
     for(const l of legs){joint(l.hip,l.k,l.f,5.6,vest);if(name==='Спецназ')oval(l.k[0],l.k[1],2.7,2.4,'#59616a');oval(l.f[0]+mx*1.5,l.f[1]+.5,3.8,2.2,'#141b1c');}
     ctx.translate(0,-bob);
     const sh=[0,-17],gunName=profile.gun,[len,receiver,stock,c]=gunArt[gunName]||gunArt['Пистолет'],long=stock>0;
-    const reloadPhase=playing&&game.reload>0?Math.sin(Math.PI*game.reload/(game.reloadDuration||.7)):0;
+    const reloadPhase=!options.preview&&playing&&game.reload>0?Math.sin(Math.PI*game.reload/(game.reloadDuration||.7)):0;
     const back=recoil*1.8,reach=(long?10:8)-back-reloadPhase*4;
     // Projection of the weapon direction onto ground plane. Vertical body axis stays vertical.
     const wp=(along,side=0,z=0)=>[ax*along+sx*side,sh[1]+(ay*along+sy*side)*.56+z];
@@ -1172,7 +1190,7 @@
     ctx.fillStyle='#bec6bf';ctx.fillRect(1,-2,Math.max(2,receiver-2),.7);
     if(recoil>.66){polygon([[len+2,0],[len+9,-3],[len+6,0],[len+9,3]],'#ffe0a2');}
     ctx.restore();ctx.restore();
-    if(playing&&game.hit>.35){oval(x,y-11,9,5,'#e5a09930');}
+    if(!options.preview&&playing&&game.hit>.35){oval(x,y-11,9,5,'#e5a09930');}
   }
   function tickInfected(e,dt){e.flash=Math.max(0,(e.flash||0)-dt);e.attack=Math.max(0,(e.attack||0)-dt);e.motion=Math.max(0,(e.motion||0)-dt*6);e.arrive=Math.max(0,(e.arrive||0)-dt);const a=e.angle-(e.visualAngle??e.angle);e.visualAngle=(e.visualAngle??e.angle)+Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12);}
   const infectedStyles=[
@@ -1190,7 +1208,7 @@
   function infectedLook(e){
     const seed=e.visualSeed??hash(Math.round(e.x*31+e.y*17)),type=e.boss?(game.missionLevel-1)%10:e.elite?[2,4,5,6,7,8][seed%6]:[0,1,3,7][seed%4],v=infectedStyles[type];
     let [cloth,pants,skin,w,h,detail]=v;
-    if(!e.boss&&!e.elite&&profile.enemy==='Мутант'){cloth='#65764c';skin='#a6be71';detail='growth';w*=1.13;}else if(!e.boss&&!e.elite&&profile.enemy==='Ледяной'){cloth='#536f81';skin='#afcfce';detail='ice';}
+    if(!e.boss&&!e.elite&&(e.enemySkin??profile.enemy)==='Мутант'){cloth='#65764c';skin='#a6be71';detail='growth';w*=1.13;}else if(!e.boss&&!e.elite&&(e.enemySkin??profile.enemy)==='Ледяной'){cloth='#536f81';skin='#afcfce';detail='ice';}
     const size=e.boss?bossCfg().size:e.elite?1.35:1;return{seed,type,cloth,pants,skin,w,h,detail,size};
   }
   function drawInfected(e,fallen=false){
@@ -1293,7 +1311,7 @@
     const dt=Math.min(.04,(now-(lastTime||now))/1000);
     lastTime=now;lookTime+=dt;
     if(playing)update(dt);
-    if(screen.dataset.scene!=='title'||!menu.hidden)render();musicTick();ambience();
+    if(screen.dataset.scene!=='title'||!menu.hidden)render();if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     requestAnimationFrame(frame);
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); requestAnimationFrame(frame); refreshMenuStatus();showIntro();
