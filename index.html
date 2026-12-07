@@ -51,7 +51,7 @@
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle>Миссия «Сигнал». В пустом городе кто-то выходит на связь.</p>
         <div class="gm-actions"><button type="button" data-play class="cursor-interaction">Играть</button></div>
-        <div class="gm-extra"><button type="button" data-armory>Арсенал</button><button type="button" data-events>События</button></div><div class="gm-panel" hidden></div><small class="gm-help">Джойстик и «Огонь» · На ПК WASD, пробел и R</small>
+        <div class="gm-extra"><button type="button" data-armory>Арсенал</button><button type="button" data-events hidden disabled>События</button></div><div class="gm-panel" hidden></div><small class="gm-help">Джойстик и «Огонь» · На ПК WASD, пробел и R</small>
       </div>
     </div>
   </div>
@@ -154,6 +154,7 @@
   const wallet=get('.gm-wallet'),interact=get('.gm-interact'),panel=get('.gm-panel');
   const weapons={'Пистолет':[8,.19,1],'ПП':[18,.105,1],'Дробовик':[5,.5,2],'Винтовка':[12,.24,2]};
   const gun=()=>weapons[profile.gun]||weapons['Пистолет'];
+  const EVENTS_ENABLED=false;
   let eventMode=false;
   function earn(n){profile.coins+=n;wallet.textContent='Монеты: '+profile.coins;save();}
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
@@ -170,7 +171,7 @@
     msg('Контейнер · 50 заработанных монет. Пять призов с шансом 20% каждый. За повтор возвращаются 50 монет. Без реальных платежей.');
     btn('Открыть контейнер',()=>{if(profile.coins<50){msg('Недостаточно монет.');return;}const drops=[['guns','ПП'],['guns','Дробовик'],['skins','Спецназ'],['skins','Пустыня'],['pets','Собака']];const [k,v]=drops[Math.floor(Math.random()*drops.length)];profile.coins-=50;if(profile[k].includes(v))profile.coins+=50;else profile[k].push(v);save();armory();msg('Получено: '+v);});
   }
-  function events(){openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');btn('Начать событие',()=>{panel.hidden=true;eventMode=true;start();});}
+  function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');btn('Начать событие',()=>{panel.hidden=true;eventMode=true;start();});}
   get('[data-armory]').onclick=armory;get('[data-events]').onclick=events;
   function nearDoor(p){return houses.find(b=>b.enterable&&distance(p,b.door)<32);}
   function useDoor(){if(!playing||game.flight||eventMode)return;
