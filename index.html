@@ -18,9 +18,11 @@
 <body>
 <main>
 <div id="gorod-molchit" class="viz-dotted-background">
-  <div class="gm-screen">
+  <div class="gm-screen" data-scene="title">
     <canvas aria-label="Игровая карта заброшенного города с видом сверху"></canvas>
+    <img class="gm-cover" src="./assets/loading-street.webp" alt="" fetchpriority="high" decoding="async">
     <div class="gm-shade"></div>
+    <div class="gm-loading" hidden role="status">Загрузка миссии…</div>
     <div class="gm-hud" hidden>
       <div class="gm-mission"><small>ЗАДАНИЕ</small><strong data-objective aria-live="polite"></strong></div>
       <div class="gm-stats"><div><small>ЗДОРОВЬЕ</small><b data-hp>100</b></div><div><small>ПАТРОНЫ</small><b data-ammo>8 / 24</b></div></div>
@@ -50,9 +52,12 @@
 #gorod-molchit [hidden]{display:none!important}
 #gorod-molchit .gm-screen{position:relative;width:100%;height:clamp(395px,62vw,565px);overflow:hidden;background:#0e1012;border-radius:14px;isolation:isolate}
 #gorod-molchit canvas,#gorod-molchit .gm-shade,#gorod-molchit .gm-hud,#gorod-molchit .gm-menu{position:absolute;inset:0;width:100%;height:100%}
+#gorod-molchit .gm-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:61% 50%;background:#151719;pointer-events:none}
+#gorod-molchit .gm-screen[data-scene="playing"] .gm-cover,#gorod-molchit .gm-screen[data-scene="result"] .gm-cover{visibility:hidden}
+#gorod-molchit .gm-loading{position:absolute;inset:0;display:grid;place-items:end start;padding:clamp(23px,7vw,75px);box-sizing:border-box;background:linear-gradient(0deg,#0a0b0def,transparent 40%);color:#f1eee7;font-size:14px;font-weight:700}
 #gorod-molchit .gm-shade{pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 42%,#07090bb9 100%)}
 #gorod-molchit .gm-hud{pointer-events:none}
-#gorod-molchit .gm-menu{box-sizing:border-box;display:flex;align-items:center;padding:clamp(23px,7vw,75px);background:linear-gradient(90deg,#0a0b0df5,#0c0f11be 40%,#0a0b0d24)}
+#gorod-molchit .gm-menu{box-sizing:border-box;display:flex;align-items:center;padding:clamp(23px,7vw,75px);background:linear-gradient(90deg,#0a0b0de8,#0c0f11ad 40%,#0a0b0d14)}
 #gorod-molchit .gm-studio{color:#e3aaa1;font-size:11px;font-weight:750;letter-spacing:.24em;display:flex;align-items:center;gap:9px}
 #gorod-molchit .gm-studio span{width:19px;height:2px;background:#dd6052}
 #gorod-molchit h2{color:#f1eee7;font-size:clamp(43px,8.5vw,82px);font-weight:900;line-height:.9;letter-spacing:-.065em;margin:17px 0 16px}
@@ -78,6 +83,7 @@
 #gorod-molchit .gm-fire,#gorod-molchit .gm-reload{height:54px;border-radius:50%;background:#872d2aed;border:1px solid #ec8a78;color:white;font-size:10px;font-weight:800;width:54px}
 #gorod-molchit .gm-reload{width:44px;height:44px;background:#171b1ee8;border-color:#fbf6e365;font-size:23px}
 @media(max-width:600px){
+  #gorod-molchit .gm-cover{object-position:76% center}
   #gorod-molchit .gm-stats{top:64px;left:12px;right:auto}
   #gorod-molchit .gm-radio{bottom:105px;left:12px;transform:none;max-width:calc(100% - 24px)}
 }
@@ -90,6 +96,8 @@
   const canvas = get('canvas');
   const ctx = canvas.getContext('2d');
   const menu = get('.gm-menu');
+  const cover = get('.gm-cover');
+  const loading = get('.gm-loading');
   const hud = get('.gm-hud');
   const stick = get('.gm-joystick');
   const knob = get('.gm-joystick i');
@@ -146,14 +154,37 @@
   function release(){
     keys.clear(); firing=null; drag=null; axis={x:0,y:0}; knob.style.transform='';
   }
-  function start(){
+  function finishStart(){
+    screen.dataset.scene='playing';
+    loading.hidden=true;
     reset(); release();
     playing=true;
     menu.hidden=true; hud.hidden=false;
     hp.textContent='100'; ammo.textContent='8 / 24';
     setMission('Забери припасы →','…если слышишь, я на восточной улице.');
   }
+  function start(){
+    if(screen.dataset.scene==='loading'||playing) return;
+    if(cover.complete || screen.dataset.scene==='result'){
+      finishStart();
+      return;
+    }
+    screen.dataset.scene='loading';
+    menu.hidden=true;
+    loading.hidden=false;
+    let timeout;
+    function enter(){
+      clearTimeout(timeout);
+      cover.removeEventListener('load',enter);
+      cover.removeEventListener('error',enter);
+      finishStart();
+    }
+    cover.addEventListener('load',enter);
+    cover.addEventListener('error',enter);
+    timeout=setTimeout(enter,1500);
+  }
   function showMenu(won){
+    screen.dataset.scene=won===null?'title':'result';
     playing=false; hud.hidden=true; menu.hidden=false; release();
     const title=get('[data-title]');
     const subtitle=get('[data-subtitle]');
@@ -300,7 +331,7 @@
     polygon([a,b,c,d],roof);
   }
   function render(){
-    if(!width||!height) return;
+    if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
     const p=game.player;
     const view=width/scale;
     const follow=playing?p.x:493+Math.sin(lookTime*.19)*83;
