@@ -496,7 +496,7 @@
 #gorod-molchit .gm-menu .gm-showcase-card>div{width:36px;height:36px}
 #gorod-molchit .gm-menu .gm-settings-panel>.gm-item{grid-template-columns:28px minmax(0,1fr) auto;min-height:36px;padding:3px 7px}
 }
-@media(max-width:520px) and (orientation:portrait){
+@media(max-width:520px) and (orientation:portrait) and (pointer:fine){
 #gorod-molchit .gm-menu .gm-showcase{grid-template-columns:minmax(90px,36%) minmax(0,1fr);grid-template-rows:minmax(100px,1fr) auto;overflow-y:auto}
 #gorod-molchit .gm-menu .gm-showcase-details{grid-column:1/-1;min-height:100px}
 #gorod-molchit .gm-menu .gm-skill-grid{grid-template-columns:1fr}
@@ -562,7 +562,7 @@
 #gorod-molchit .gm-menu .gm-menu-text{padding:10px 18px}
 #gorod-molchit .gm-menu .gm-showcase-card>div{height:28px;min-height:28px}
 }
-@media(max-width:520px) and (orientation:portrait){
+@media(max-width:520px) and (orientation:portrait) and (pointer:fine){
 #gorod-molchit .gm-menu{--vars-nav:82px}
 #gorod-molchit .gm-menu>.gm-menu-nav button{font-size:9px;gap:3px;padding:5px 1px}
 #gorod-molchit .gm-menu>.gm-menu-nav button>.gm-ui-icon{width:13px;height:13px}
@@ -595,11 +595,33 @@
 #gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>span{font-size:9px}
 #gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>small{font-size:8px}
 }
-@media(max-width:520px) and (orientation:portrait){
+@media(max-width:520px) and (orientation:portrait) and (pointer:fine){
 #gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) 76px minmax(90px,auto);overflow-y:auto}
 #gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-preview{grid-column:1;grid-row:1}
 #gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-list{grid-column:1;grid-row:2}
 #gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-details{grid-column:1;grid-row:3}
+}
+</style>
+<style id="vars-armory-fit-v2">
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-rows:minmax(0,1fr) 76px;min-height:0;min-width:0}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-weapon-picker{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:30px minmax(0,1fr) 30px;gap:4px;min-width:0;min-height:0;overflow:hidden}
+#gorod-molchit .gm-menu .gm-weapon-picker>.gm-showcase-list{grid-column:2;grid-row:1;min-width:0;min-height:0;max-width:100%;height:100%;padding:0 0 3px;touch-action:pan-x}
+#gorod-molchit .gm-menu .gm-weapon-picker>.gm-weapon-arrow{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;background:#29392f;border:1px solid #617064;font-size:23px;border-radius:4px;color:#e3c69d}
+#gorod-molchit .gm-menu .gm-weapon-picker>.gm-weapon-arrow:disabled{opacity:.35}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card{flex:0 0 90px;width:90px;max-width:90px;height:100%;min-height:0;grid-template-rows:minmax(0,1fr) 12px 11px}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card>div{height:100%;min-height:0;width:100%}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card>span,#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
+#gorod-molchit .gm-menu .gm-armory>h3{display:flex;align-items:center;gap:6px;min-width:0}
+#gorod-molchit .gm-menu .gm-armory>h3 .gm-ui-revision{font-size:8px;font-weight:600;letter-spacing:0;color:#a7b3a9;white-space:nowrap}
+@media(max-height:360px) and (orientation:landscape),(max-width:360px) and (orientation:portrait) and (pointer:coarse){
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-rows:minmax(0,1fr) 60px}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card{flex-basis:78px;width:78px;max-width:78px;grid-template-rows:minmax(0,1fr) 11px 10px}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card>span{font-size:9px}
+#gorod-molchit .gm-menu .gm-weapon-picker .gm-showcase-card>small{font-size:8px}
+}
+@media(max-width:520px) and (orientation:portrait) and (pointer:fine){
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-rows:minmax(90px,1fr) 76px minmax(90px,auto)}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-weapon-picker{grid-column:1;grid-row:2}
 }
 </style>
 <script>
@@ -1192,10 +1214,10 @@
     const list=document.createElement('div');list.className='gm-showcase-list';if(weaponStrip)list.setAttribute('aria-label','Выбор оружия · горизонтальная прокрутка');
     const preview=document.createElement('div');preview.className='gm-showcase-preview';
     const details=document.createElement('div');details.className='gm-showcase-details';
-    body.append(list,preview,details);panel.append(body);
+    const revision=document.createElement('span');revision.className='gm-ui-revision';revision.textContent='UI 1.0.2';panel.querySelector('h3').append(revision);let prev=null,nextWeapon=null;if(weaponStrip){const picker=document.createElement('div');picker.className='gm-weapon-picker';prev=document.createElement('button');prev.type='button';prev.className='gm-weapon-arrow';prev.textContent='‹';prev.setAttribute('aria-label','Предыдущее оружие');nextWeapon=document.createElement('button');nextWeapon.type='button';nextWeapon.className='gm-weapon-arrow';nextWeapon.textContent='›';nextWeapon.setAttribute('aria-label','Следующее оружие');prev.onclick=()=>select(Math.max(0,(armorySelected[activeTab]||0)-1));nextWeapon.onclick=()=>select(Math.min(items.length-1,(armorySelected[activeTab]||0)+1));prev.disabled=nextWeapon.disabled=items.length<2;picker.append(prev,list,nextWeapon);body.append(preview,details,picker);}else body.append(list,preview,details);panel.append(body);
     const cards=[];
     function select(i){
-      const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){const card=cards[i];if(card){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
+      const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){prev.disabled=i===0;nextWeapon.disabled=i===items.length-1;const card=cards[i];if(card){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
       if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
