@@ -30,9 +30,6 @@
 @media(max-width:600px){#gorod-molchit .gm-mission{max-width:calc(100% - 70px)}#gorod-molchit .gm-wallet{top:64px;right:12px}}
 </style><style>
 #gorod-molchit .gm-ad-demo-banner{grid-column:1;grid-row:3;justify-self:start;pointer-events:auto;min-height:32px;padding:5px 9px;border:1px solid #579ca8;border-radius:5px;background:#13262c;color:#a1e2f1;font-size:11px;font-weight:800}
-#gorod-molchit .gm-ad-demo-overlay{position:absolute;inset:0;z-index:100;display:grid;place-items:center;background:#080e12f5;text-align:center;padding:15px;pointer-events:auto}
-#gorod-molchit .gm-ad-demo-overlay>div{max-width:420px;width:90%;padding:20px;border:1px solid #536b70;border-radius:8px;background:#19272c}
-#gorod-molchit .gm-ad-demo-overlay small{color:#97bac0;font-size:10px}#gorod-molchit .gm-ad-demo-overlay h3{font-size:26px;margin:10px 0}#gorod-molchit .gm-ad-demo-overlay p{max-width:none;margin:10px auto}#gorod-molchit .gm-ad-demo-overlay progress{display:block;width:100%;accent-color:#91d4df;margin:12px 0}#gorod-molchit .gm-ad-demo-overlay button{background:#283b40;border:1px solid #83acb5;border-radius:5px;padding:9px 14px}
 </style></head>
 <body>
 <main>
@@ -438,8 +435,8 @@
  }
   const defaultControls={stick:{x:12,y:77,size:90,opacity:85},fire:{x:89,y:76,size:76,opacity:92},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
-  const adDemo=new URLSearchParams(location.search).get('ad-demo')==='1';
-  const saveKey=adDemo?'vars-city-ad-demo-v1':'vars-city-v2';
+  const nativeAds=typeof window.CityAds?.showRewarded==='function';
+  const saveKey='vars-city-v2';
   let profile={...defaults,adViews:{}};
   try{const v=JSON.parse(localStorage.getItem(saveKey)||'null');if(v)profile={...defaults,...v};}catch{}
   function save(){try{localStorage.setItem(saveKey,JSON.stringify(profile));}catch{}}
@@ -455,20 +452,19 @@
   const adBanner=document.createElement('button');
   adBanner.className='gm-ad-demo-banner';adBanner.type='button';adBanner.hidden=true;
   get('.gm-hud-top').append(adBanner);
-  const adOverlay=document.createElement('div');adOverlay.className='gm-ad-demo-overlay';adOverlay.hidden=true;
-  adOverlay.innerHTML='<div><small>ДЕМО · НЕ РЕКЛАМА ЯНДЕКСА</small><h3>THE CITY IS SILENT</h3><p>Тест рекламного ролика · +3 кристалла</p><progress max="5" value="0"></progress><button data-ad-close>Закрыть без награды</button></div>';
-  screen.append(adOverlay);
-  let adPaused=false,adTimer=null,adLevel=0,adReady=false;
+  let adPaused=false,adLevel=0,adToken=0,adGranted=false;
   function adCount(level){return Math.min(5,Math.max(0,Number(profile.adViews?.[level])||0));}
-  function refreshAd(){const level=game?.missionLevel;adBanner.hidden=!adDemo||!playing||eventMode||!level||profile.cleared.includes(level)||adCount(level)>=5;adBanner.textContent='▶  +3 кристалла · '+adCount(level)+'/5';}
-  function closeAd(){if(!adPaused)return;clearInterval(adTimer);adTimer=null;const level=adLevel;
-    if(adReady&&playing&&game.missionLevel===level&&!profile.cleared.includes(level)&&adCount(level)<5){profile.adViews={...profile.adViews,[level]:adCount(level)+1};addCrystals(3);feedback('+3 КРИСТАЛЛА');}
-    adReady=false;adOverlay.hidden=true;adPaused=false;release();refreshAd();}
-  adOverlay.querySelector('[data-ad-close]').onclick=closeAd;
-  adBanner.onclick=()=>{if(!adDemo||adPaused||!playing||eventMode||profile.cleared.includes(game.missionLevel)||adCount(game.missionLevel)>=5)return;
-    adPaused=true;release();adReady=false;adLevel=game.missionLevel;adOverlay.hidden=false;
-    const bar=adOverlay.querySelector('progress'),button=adOverlay.querySelector('button');bar.value=0;button.textContent='Закрыть без награды';let t=0;
-    adTimer=setInterval(()=>{bar.value=++t;if(t>=5){clearInterval(adTimer);adTimer=null;adReady=true;button.textContent='Получить +3 кристалла';}},1000);};
+  function refreshAd(){const level=game?.missionLevel;adBanner.hidden=!nativeAds||!playing||eventMode||!level||profile.adsAllowed===false||profile.cleared.includes(level)||adCount(level)>=5;adBanner.disabled=adPaused;adBanner.textContent=adPaused?'Загрузка рекламы…':'▶  +3 кристалла · '+adCount(level)+'/5';}
+  window.cityAdEvent=(token,status)=>{if(!adPaused||token!==adToken)return;
+    if(status==='reward'){if(!adGranted&&playing&&game.missionLevel===adLevel&&!profile.cleared.includes(adLevel)&&adCount(adLevel)<5){adGranted=true;profile.adViews={...profile.adViews,[adLevel]:adCount(adLevel)+1};addCrystals(3);}return;}
+    if(status==='shown'){adBanner.textContent='Реклама';return;}
+    adPaused=false;release();refreshAd();if(playing){if(adGranted)feedback('+3 КРИСТАЛЛА');else if(status==='error')feedback('Реклама недоступна. Попробуй позже.',3);else feedback('Просмотр не завершён',2);}
+  };
+  adBanner.onclick=()=>{if(!nativeAds||adPaused||!playing||eventMode||profile.adsAllowed===false||profile.cleared.includes(game.missionLevel)||adCount(game.missionLevel)>=5)return;
+    if(profile.adsAllowed!==true){if(!confirm('Добровольная реклама Яндекса. Для показа SDK может обрабатывать технические данные устройства и соединения, рекламные идентификаторы и события показа. Персонализация и геолокация отключены. Разрешить показ? Отказ не влияет на игру.')){profile.adsAllowed=false;save();refreshAd();return;}profile.adsAllowed=true;save();}
+    adPaused=true;release();adGranted=false;adLevel=game.missionLevel;adToken++;refreshAd();
+    try{window.CityAds.showRewarded(adToken);}catch{window.cityAdEvent(adToken,'error');}
+  };
   function earn(n,pickup=false){profile.coins+=n;refreshWallet();save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
   function addXP(n){profile.xp+=n;profile.totalXp+=n;refreshWallet();save();}
   function addCrystals(n){profile.crystals+=n;refreshWallet();save();}
@@ -709,7 +705,7 @@
     const extras={'Разведчик':'<path d="M24 24L19 25L16 36L24 37M52 25L57 25L62 36L55 38" fill="#8ca99a"/><rect x="34" y="30" width="12" height="8" rx="2" fill="#233b3a"/><path d="M47 25V17" stroke="#9cae98" stroke-width="2"/>','Спецназ':'<path d="M25 25L15 27L15 34L27 36M55 25L65 27V34L53 36" fill="#363e49" stroke="#a0a9ac"/><path d="M30 21L50 21L47 28H33Z" fill="#172429"/><rect x="34" y="13" width="12" height="4" rx="2" fill="#586c72"/><path d="M28 34H52M32 29V38M48 29V38" stroke="#859095" stroke-width="2"/>','Пустыня':'<path d="M28 18Q25 4 40 4Q54 4 52 20L47 29L32 29Z" fill="#bfa577"/><path d="M30 20L50 20L47 26L34 26Z" fill="#775d3c"/><path d="M26 26L54 39L50 44L25 31Z" fill="#d5b986"/><path d="M32 13H48" stroke="#344b4d" stroke-width="4"/>','Обычный':'<path d="M27 29L35 33L31 38M49 24L45 31L53 34" stroke="#b2be81" fill="none"/>','Мутант':'<path d="M26 22L17 24L12 36L25 40L30 31M54 22L63 24L68 36L55 40L50 31" fill="#718d3e" stroke="#354926"/><path d="M32 10L29 3L39 8L47 2L50 12" fill="#a4bc55"/><path d="M30 27L36 33L40 26L45 34L51 26" stroke="#a8d05a" stroke-width="3"/>','Ледяной':'<path d="M24 26L14 17L18 37L27 38M54 26L66 17L62 39L52 38" fill="#a0d4de" stroke="#557b95"/><path d="M29 12L33 2L41 8L48 1L52 13" fill="#a6dfea"/><path d="M30 30L41 40L51 29M40 26V43" stroke="#b2e8e7" stroke-width="2" fill="none"/>'};body+=extras[name]||'';body+='<path d="M31 29L34 29M44 29L47 29M31 49H37M44 49H50" stroke="#e1e2ca" stroke-opacity=".35" stroke-width="1.2"/>';if(!portrait)body='<g class="gm-skin-motion">'+body+'</g>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(portrait?'14 2 52 41':'0 0 80 64')+'" aria-hidden="true">'+(!portrait?'<ellipse cx="40" cy="58" rx="24" ry="3" fill="#101819"/><ellipse cx="40" cy="58" rx="22" ry="2" fill="none" stroke="#6c9181" opacity=".65"/>':'')+body+'</svg>';
   }
-  function settings(){openPanel('НАСТРОЙКИ');btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровой прогресс и настройки сохраняются локально на устройстве. Игра не требует регистрации, не содержит встроенной аналитики или реальных платежей. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');if(adDemo)msg('В режиме проверки рекламы используется отдельное локальное сохранение. Тестовый ролик имитирует просмотр и не передаёт данные Яндексу. Настоящая мобильная реклама пока не подключена.');msg('Удалить локальный прогресс можно через очистку данных сайта или приложения. Политика относится к текущей тестовой версии.');btn('Назад к настройкам',settings);};panel.append(legal);}
+  function settings(){openPanel('НАСТРОЙКИ');btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация и реальные платежи не предусмотрены. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');btn('Назад к настройкам',settings);};panel.append(legal);}
   function controlEditor(){
     openPanel('НАСТРОЙКА УПРАВЛЕНИЯ');panel.classList.add('gm-control-editor');
     const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
@@ -1591,8 +1587,8 @@
     if(!playing||adPaused)return;
     e.preventDefault();e.stopPropagation();reload();
   });
-  reloadButton.addEventListener('click',e=>{if(e.detail===0&&playing)reload();});
-  get('.gm-close').addEventListener('click',()=>showMenu(null));
+  reloadButton.addEventListener('click',e=>{if(e.detail===0&&playing&&!adPaused)reload();});
+  get('.gm-close').addEventListener('click',()=>{if(!adPaused)showMenu(null);});
   get('[data-play]').addEventListener('click',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&get('[data-play]').textContent==='Повторить миссию'?game.missionLevel:profile.unlocked);});
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR','KeyE'];
   window.addEventListener('keydown',e=>{

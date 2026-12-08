@@ -1,5 +1,18 @@
 package studio.varden.cityissilent;
 import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import com.yandex.mobile.ads.common.YandexAds;
+import com.yandex.mobile.ads.common.AdError;
+import com.yandex.mobile.ads.common.AdRequest;
+import com.yandex.mobile.ads.common.AdRequestError;
+import com.yandex.mobile.ads.common.ImpressionData;
+import com.yandex.mobile.ads.rewarded.Reward;
+import com.yandex.mobile.ads.rewarded.RewardedAd;
+import com.yandex.mobile.ads.rewarded.RewardedAdEventListener;
+import com.yandex.mobile.ads.rewarded.RewardedAdLoadListener;
+import com.yandex.mobile.ads.rewarded.RewardedAdLoader;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -13,6 +26,62 @@ import java.io.ByteArrayInputStream;
 
 public class MainActivity extends Activity {
  private WebView web;
+ private final Handler handler=new Handler(Looper.getMainLooper());
+ private RewardedAdLoader adLoader;
+ private RewardedAd currentAd;
+ private boolean sdkReady, busy, showing, destroyed;
+ private int activeToken=-1;
+ private Runnable loadTimeout;
+ private static final String AD_UNIT=BuildConfig.DEBUG?"demo-rewarded-yandex":"R-M-20612483-1";
+ private final class CityAdsBridge {
+  @JavascriptInterface public void showRewarded(int token){runOnUiThread(()->requestRewarded(token));}
+ }
+ private void event(int token,String status){
+  if(web!=null&&!destroyed)web.evaluateJavascript("window.cityAdEvent&&window.cityAdEvent("+token+",'"+status+"')",null);
+ }
+ private boolean valid(int token){return !destroyed&&busy&&activeToken==token;}
+ private void finishAd(int token,String status){
+  if(!valid(token))return;
+  if(loadTimeout!=null){handler.removeCallbacks(loadTimeout);loadTimeout=null;}
+  if(!showing&&adLoader!=null)adLoader.cancelLoading();
+  if(currentAd!=null){currentAd.setAdEventListener(null);currentAd=null;}
+  busy=false;showing=false;event(token,status);
+ }
+ private void requestRewarded(int token){
+  if(destroyed||busy){event(token,"error");return;}
+  busy=true;activeToken=token;
+  loadTimeout=()->{if(valid(token)&&!showing)finishAd(token,"error");};
+  handler.postDelayed(loadTimeout,20000);
+  try{
+   if(sdkReady){loadRewarded(token);return;}
+   YandexAds.setUserConsent(false);
+   YandexAds.setLocationTracking(false);
+   YandexAds.initialize(this,()->{sdkReady=true;if(valid(token))loadRewarded(token);});
+  }catch(Exception e){finishAd(token,"error");}
+ }
+ private void loadRewarded(int token){
+  try{
+   if(adLoader==null)adLoader=new RewardedAdLoader(this);
+   adLoader.loadAd(new AdRequest.Builder(AD_UNIT).build(),new RewardedAdLoadListener(){
+    @Override public void onAdLoaded(RewardedAd ad){
+     if(!valid(token))return;
+     currentAd=ad;
+     if(loadTimeout!=null){handler.removeCallbacks(loadTimeout);loadTimeout=null;}
+     ad.setAdEventListener(new RewardedAdEventListener(){
+      private boolean rewarded;
+      @Override public void onAdShown(){event(token,"shown");}
+      @Override public void onAdFailedToShow(AdError error){finishAd(token,"error");}
+      @Override public void onAdDismissed(){finishAd(token,"closed");}
+      @Override public void onAdClicked(){}
+      @Override public void onAdImpression(ImpressionData data){}
+      @Override public void onRewarded(Reward reward){if(valid(token)&&!rewarded){rewarded=true;event(token,"reward");}}
+     });
+     try{showing=true;ad.show(MainActivity.this);}catch(Exception e){finishAd(token,"error");}
+    }
+    @Override public void onAdFailedToLoad(AdRequestError error){finishAd(token,"error");}
+   });
+  }catch(Exception e){finishAd(token,"error");}
+ }
  private static final String HOST="appassets.androidplatform.net";
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
@@ -34,6 +103,7 @@ public class MainActivity extends Activity {
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest req){return !("https".equals(req.getUrl().getScheme())&&HOST.equals(req.getUrl().getHost()));}
   });
   web.setWebChromeClient(new WebChromeClient());
+  web.addJavascriptInterface(new CityAdsBridge(),"CityAds");
   web.loadUrl("https://"+HOST+"/assets/index.html");
   immersive();
  }
@@ -46,5 +116,5 @@ public class MainActivity extends Activity {
  @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
  @Override protected void onPause(){super.onPause();if(web!=null){web.onPause();web.pauseTimers();}}
  @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.resumeTimers();}immersive();}
- @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){destroyed=true;handler.removeCallbacksAndMessages(null);if(adLoader!=null)adLoader.cancelLoading();if(currentAd!=null)currentAd.setAdEventListener(null);if(web!=null){web.removeJavascriptInterface("CityAds");web.destroy();web=null;}super.onDestroy();}
 }

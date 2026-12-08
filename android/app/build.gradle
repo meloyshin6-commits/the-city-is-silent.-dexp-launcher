@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
 android {
  namespace 'studio.varden.cityissilent'
+ buildFeatures { buildConfig true }
  compileSdk 35
  defaultConfig {
   applicationId 'studio.varden.cityissilent'
@@ -26,7 +27,7 @@ android {
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+dependencies { implementation 'androidx.webkit:webkit:1.12.1'; implementation 'com.yandex.android:mobileads:8.7.1' }
 def stageGame = tasks.register('stageGame', Copy) {
  from(rootProject.projectDir.parentFile) {
   include 'index.html', 'manifest.webmanifest', 'sw.js', 'assets/**'
