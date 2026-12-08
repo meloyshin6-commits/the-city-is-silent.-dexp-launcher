@@ -45,7 +45,7 @@ jobs:
           import {chromium} from 'playwright';
           import assert from 'node:assert/strict';
           const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-          const page=await browser.newPage({viewport:{width:1280,height:720}});
+          const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});
           const failures=[];
           page.on('pageerror',e=>failures.push(e.message));
           try {
@@ -59,28 +59,30 @@ jobs:
             assert.equal(await page.locator('#extraPanel section').count(),24);
             await page.getByRole('button',{name:'Начать операцию'}).click();
             await page.getByRole('button',{name:'Пропустить',exact:true}).click();
+            await page.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
             const before=await page.locator('#ammo').textContent();
-            await page.waitForTimeout(800);
-            await page.keyboard.down('KeyW');
+            await page.keyboard.down('KeyS');
             await page.waitForTimeout(900);
-            await page.keyboard.up('KeyW');
+            await page.keyboard.up('KeyS');
+            const beforeShot=await page.locator('#ammo').textContent();
             await page.keyboard.down('Space');
             await page.waitForTimeout(700);
             await page.keyboard.up('Space');
-            assert.notEqual(await page.locator('#ammo').textContent(),before);
+            assert.notEqual(await page.locator('#ammo').textContent(),beforeShot);
             assert.deepEqual(failures,[]);
             await page.screenshot({path:'desktop.png',timeout:90000});
             assert.deepEqual(failures,[]);
+            await page.close();
             const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
             mobile.on('pageerror',e=>failures.push(e.message));
             await mobile.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await mobile.getByRole('button',{name:'Начать операцию'}).waitFor({timeout:90000});
             await mobile.getByRole('button',{name:'Начать операцию'}).tap();
             await mobile.getByRole('button',{name:'Пропустить',exact:true}).tap();
-            await mobile.waitForTimeout(800);
+            await mobile.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
             await mobile.screenshot({path:'mobile.png',timeout:90000});
             assert.deepEqual(failures,[]);
-          } catch(e) { await page.screenshot({path:'failure.png'}).catch(()=>{}); throw e; }
+          } catch(e) { await page.screenshot({path:'failure.png',timeout:15000}).catch(()=>{}); throw e; }
           finally { await browser.close(); }
           JS
       - uses: actions/upload-artifact@v4
