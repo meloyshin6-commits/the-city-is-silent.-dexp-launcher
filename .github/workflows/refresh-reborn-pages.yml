@@ -1,0 +1,17 @@
+name: Refresh Reborn Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['reborn-preview/**', '.github/workflows/refresh-reborn-pages.yml']
+permissions:
+  contents: read
+  pages: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request build of current publishing branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
