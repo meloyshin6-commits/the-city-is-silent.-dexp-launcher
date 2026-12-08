@@ -249,7 +249,91 @@ function car(x,z,rot,color,type){
  obstacles.push({x,z,w:1.3,d:2.5});
 }
 car(-4.7,-6,.12,0x465054,'sedan');car(4.5,9,-.12,0x655b4e,'hatch');car(-4.8,24,.08,0x59463b,'utility');
-const lampCover=mat(0x9ca49a,.5,.1),lampPole=mat(0x515956,.76,.25);if(weather==='night'){lampCover.emissive.set(0xffd6a0);lampCover.emissiveIntensity=1.4}if(weather==='rain'){asphalt.roughness=.56;asphalt.metalness=.08;glass.roughness=.21}for(let side of [-1,1])for(let z=-48;z<53;z+=16){const g=new T.Group();g.position.set(side*8,0,z);scene.add(g);cyl(.14,.20,.25,trim,0,.125,0,g);cyl(.055,.075,4.7,lampPole,0,2.6,0,g);const arm=box(1.12,.065,.065,lampPole,-side*.50,4.98,0,g);arm.rotation.z=-side*.11;box(.46,.13,.24,lampPole,-side*1.05,4.92,0,g);box(.37,.025,.18,lampCover,-side*1.05,4.84,0,g,false)}
+// Street furniture is decorative. Preserve the existing walkable corridor and door approaches.
+const lampCover=mat(0x9ca49a,.5,.1),lampPole=mat(0x515956,.76,.25),lampHousing=mat(0x414945,.79,.21);
+const nightLamp=weather==='night',streetLow=profile.settings.graphics==='low';
+if(nightLamp){lampCover.emissive.set(0xffd6a0);lampCover.emissiveIntensity=1.4}
+if(weather==='rain'){asphalt.roughness=.56;asphalt.metalness=.08;glass.roughness=.21}
+const lampPools=[];
+for(let side of [-1,1])for(let z=-48;z<53;z+=16){
+ const g=new T.Group();g.position.set(side*8,0,z);scene.add(g);
+ cyl(.14,.20,.25,trim,0,.125,0,g);
+ cyl(.105,.13,.48,lampHousing,0,.44,0,g);
+ cyl(.055,.075,4.7,lampPole,0,2.6,0,g);
+ const arm=box(1.12,.065,.065,lampPole,-side*.50,4.98,0,g);arm.rotation.z=-side*.11;
+ const neck=cyl(.045,.045,.30,lampPole,-side*.96,4.96,0,g);neck.rotation.z=Math.PI/2;
+ box(.46,.13,.24,lampHousing,-side*1.05,4.92,0,g);
+ box(.37,.025,.18,lampCover,-side*1.05,4.84,0,g,false);
+ if(!streetLow){box(.065,.19,.12,lampHousing,-side*.068,.67,0,g,false);box(.10,.024,.10,lampPole,0,1.30,0,g,false);for(let i=0;i<3;i++)box(.26,.018,.018,lampPole,-side*1.05,4.817,(i-1)*.056,g,false)}
+ if(nightLamp)lampPools.push([side*5.7,z]);
+}
+// Baked, softly feathered night illumination without extra realtime shadow lights.
+if(nightLamp){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+ const ctx=canvas.getContext('2d'),gradient=ctx.createRadialGradient(32,32,1,32,32,31);
+ gradient.addColorStop(0,'rgba(255,208,139,0.25)');gradient.addColorStop(.40,'rgba(255,196,121,0.11)');gradient.addColorStop(1,'rgba(255,185,112,0)');
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ const material=new T.MeshBasicMaterial({map,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const pools=new T.InstancedMesh(new T.PlaneGeometry(1,1),material,lampPools.length),dummy=new T.Object3D();
+ for(let i=0;i<lampPools.length;i++){dummy.position.set(lampPools[i][0],.024,lampPools[i][1]);dummy.rotation.set(-Math.PI/2,0,0);dummy.scale.set(6.6,8.5,1);dummy.updateMatrix();pools.setMatrixAt(i,dummy.matrix)}
+ pools.instanceMatrix.needsUpdate=true;pools.computeBoundingSphere();scene.add(pools);
+}
+function streetFurniture(){
+ const steelPaint=mat(0x545e58,.85,.18),rustSteel=mat(0x6a5441,.94,.13),wood=mat(0x766d59,.96),seat=mat(0x545b54,.91),wornRoof=mat(0x596360,.86),binPaint=mat(0x475747,.91);
+ const safeZ=(side,z,margin)=>roomDoors.every(d=>Math.sign(d.x)!==side||Math.abs(d.z-z)>margin);
+ const groundY=.15;
+ // Flush road drains and covers, with no raised barriers in the playable lane.
+ const drain=mat(0x383e3c,.92,.16);
+ for(const side of [-1,1])for(let z=-44;z<=44;z+=22){
+  box(.28,.008,.53,drain,side*6.65,.018,z,scene,false);
+  if(!streetLow)for(let k=0;k<4;k++)box(.23,.009,.023,rustSteel,side*6.65,.023,z-.16+k*.10,scene,false)
+ }
+ const coverGeo=new T.CircleGeometry(.33,streetLow?12:24);
+ for(const z of [-32,4,36]){
+  const cover=new T.Mesh(coverGeo,drain);cover.rotation.x=-Math.PI/2;cover.position.set(1.6,.02,z);scene.add(cover);
+  if(!streetLow)for(let k=-1;k<=1;k++)box(.36,.009,.018,rustSteel,1.6,.024,z+k*.12,scene,false)
+ }
+ if(streetLow)return;
+ const shelterGlass=mat(0x344c50,.38,.06);shelterGlass.transparent=true;shelterGlass.opacity=.38;shelterGlass.depthWrite=false;shelterGlass.side=T.DoubleSide;
+ for(const side of [-1,1]){
+  const available=[-40,-24,-8,8,24,40].filter(z=>safeZ(side,z,3.8));
+  if(!available.length)continue;
+  const z=available[side<0?0:available.length-1],g=new T.Group();g.position.set(side*10.75,groundY,z);scene.add(g);
+  // Stop canopy and glazed shelter; inner edge remains outside x=9.6.
+  if([0,1,2,6,7].includes(cfg.chapter)){
+   for(const a of [-1,1])for(const b of [-1,1])box(.065,2.25,.065,steelPaint,a*.66,1.125,b*1.52,g,false);
+   box(1.45,.09,3.30,wornRoof,0,2.27,0,g,false);
+   for(const b of [-1,1]){box(.06,.08,3.22,rustSteel,b*.70,2.16,0,g,false);box(1.39,.06,.065,steelPaint,0,1.02,b*1.52,g,false)}
+   const back=new T.Mesh(new T.PlaneGeometry(2.94,1.46),shelterGlass);back.rotation.y=Math.PI/2;back.position.set(side*.64,1.24,0);g.add(back);
+   box(.39,.075,2.12,wood,side*.38,.48,0,g,false);
+   for(const b of [-1,1])box(.075,.48,.075,steelPaint,side*.39,.24,b*.77,g,false);
+   const poleZ=z+(z<0?2.45:-2.45);
+   if(safeZ(side,poleZ,1.45)){cyl(.045,.055,2.68,steelPaint,side*10.4,groundY+1.34,poleZ,scene);box(.08,.38,.50,wornRoof,side*10.4,groundY+2.55,poleZ,scene,false);box(.015,.24,.31,carChrome,side*10.4-side*.047,groundY+2.55,poleZ,scene,false)}
+  }
+  for(const other of available){
+   if(Math.abs(other-z)<4)continue;
+   const x=side*10.55;
+   box(.49,.69,.52,binPaint,x,groundY+.345,other,scene,false);
+   box(.54,.075,.56,steelPaint,x,groundY+.71,other,scene,false);
+   box(.022,.11,.31,black,x-side*.252,groundY+.58,other,scene,false);
+   if(profile.settings.graphics==='high'&&[0,2,6,7].includes(cfg.chapter)){
+    const bz=other+1.4;
+    if(safeZ(side,bz,2.5)){box(.42,.075,1.28,wood,x,groundY+.43,bz,scene,false);box(.065,.34,1.28,seat,x+side*.19,groundY+.68,bz,scene,false);for(const off of [-.47,.47])box(.31,.38,.07,steelPaint,x,groundY+.19,bz+off,scene,false)}
+   }
+  }
+ }
+ // Industrial perimeter railings use short sections with door gaps.
+ if([3,4,5,8,9].includes(cfg.chapter)){
+  for(const side of [-1,1])for(let z=-50;z<=50;z+=5){
+   if(!safeZ(side,z,4.25))continue;
+   for(const offset of [-2,2])box(.075,1.12,.075,steelPaint,side*11.05,groundY+.56,z+offset,scene,false);
+   for(const y of [.36,.86])box(.055,.055,4,steelPaint,side*11.05,groundY+y,z,scene,false);
+   for(let j=0;j<5;j++)box(.045,.67,.045,rustSteel,side*11.05,groundY+.59,z-1.6+j*.8,scene,false)
+  }
+ }
+}
+streetFurniture();
 // Static city batching. All original obstacle data and coordinates stay intact.
 function batchStaticCity(){const unitBox=new T.BoxGeometry(1,1,1),buckets=new Map();scene.updateMatrixWorld(true);const originals=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.geometry?.type!=='BoxGeometry'||Array.isArray(o.material)||o.material.transparent)return;const p=o.geometry.parameters,k=o.material.uuid+'|'+Number(o.castShadow)+'|'+Number(o.receiveShadow);let list=buckets.get(k);if(!list){list=[];buckets.set(k,list)}const m=o.matrixWorld.clone().scale(new T.Vector3(p.width,p.height,p.depth));list.push({o,m});});for(const list of buckets.values()){if(list.length<4)continue;const first=list[0].o,mesh=new T.InstancedMesh(unitBox,first.material,list.length);mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;for(let i=0;i<list.length;i++){mesh.setMatrixAt(i,list[i].m);originals.push(list[i].o)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}for(const o of originals){o.removeFromParent();o.geometry.dispose()}}
 if(profile.settings.graphics!=='low'){
