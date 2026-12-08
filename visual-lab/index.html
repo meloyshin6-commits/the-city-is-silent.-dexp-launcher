@@ -2066,9 +2066,9 @@
     }
 
   }
-  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',key=tile+':'+mode+':'+district+':'+game.gate.open;const overlap=playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+b.z*.2+12&&p.y>=b.y-b.z*.56-12&&p.y<b.y+3);
+  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=labEnhanced&&mode!=='low'?Math.min(2,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,key=tile+':'+mode+':'+district+':'+game.gate.open+':'+k;const overlap=playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+b.z*.2+12&&p.y>=b.y-b.z*.56-12&&p.y<b.y+3);
     if(overlap){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
-    else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');const k=mode==='low'?.75:mode==='high'?1.25:1;c.width=Math.ceil(1160*k);c.height=Math.ceil(650*k);const original=ctx;try{ctx=c.getContext('2d');ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,650);}
+    else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil(650*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,650);}
     if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
   }
   function render(){
@@ -2168,17 +2168,17 @@
   function labLighting(){
     ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
     // Broad color grading and soft light pools. No grain or pixel postprocessing.
-    ctx.fillStyle=labNight?'#07142149':'#28394412';ctx.fillRect(0,0,width,height);
+    ctx.fillStyle=labNight?'#07142137':'#2839440a';ctx.fillRect(0,0,width,height);
     if(labNight){
       const vx=(game.player.x-camera)*scale,vy=game.player.y*scale+cameraY;
-      const v=ctx.createRadialGradient(vx,vy,Math.min(width,height)*.13,vx,vy,Math.max(width,height)*.64);v.addColorStop(0,'#080e1900');v.addColorStop(.5,'#080e1920');v.addColorStop(1,'#030910a0');ctx.fillStyle=v;ctx.fillRect(0,0,width,height);
+      const v=ctx.createRadialGradient(vx,vy,Math.min(width,height)*.13,vx,vy,Math.max(width,height)*.64);v.addColorStop(0,'#080e1900');v.addColorStop(.5,'#080e1913');v.addColorStop(1,'#03091082');ctx.fillStyle=v;ctx.fillRect(0,0,width,height);
       ctx.globalCompositeOperation='screen';
       const first=Math.max(0,Math.floor(camera/1100)),last=Math.min(tileCount-1,Math.floor((camera+width/scale)/1100));
       for(let tile=first;tile<=last;tile++){const street=streetTiles[tile];if(!street)continue;
         for(const [x,oldY] of lamps){const edge=streetBounds(street,x),y=oldY>285?edge.bottom+7:edge.top-7;
           if(!roadside(street,x,y,2)||!openAt(tile*1100+x,y,8)||hash(street.seed+x)%4===0)continue;
-          const sx=(tile*1100+x+12-camera)*scale,sy=(y-22)*scale+cameraY,rad=67*scale;if(sx<-rad||sx>width+rad)continue;
-          const g=ctx.createRadialGradient(sx,sy,1,sx,sy,rad);g.addColorStop(0,'#f8b25b64');g.addColorStop(.30,'#de94403a');g.addColorStop(1,'#d58d3000');ctx.fillStyle=g;ctx.fillRect(sx-rad,sy-rad,rad*2,rad*2);
+          const sx=(tile*1100+x+12-camera)*scale,sy=(y-22)*scale+cameraY,rad=56*scale;if(sx<-rad||sx>width+rad)continue;
+          const g=ctx.createRadialGradient(sx,sy,1,sx,sy,rad);g.addColorStop(0,'#f8b25b59');g.addColorStop(.30,'#de94402a');g.addColorStop(1,'#d58d3000');ctx.fillStyle=g;ctx.fillRect(sx-rad,sy-rad,rad*2,rad*2);
         }
       }
       ctx.globalCompositeOperation='source-over';
@@ -2347,9 +2347,9 @@
   }
   function layout(){
     const rect=screen.getBoundingClientRect();
-    width=screen.clientWidth||rect.width;height=screen.clientHeight||rect.height;ratio=Math.min(devicePixelRatio||1,profile.graphics==='low'?.85:profile.graphics==='high'?2:1.25);
+    width=screen.clientWidth||rect.width;height=screen.clientHeight||rect.height;ratio=labEnhanced&&profile.graphics!=='low'?Math.min(devicePixelRatio||1,2.5,Math.sqrt(2400000/Math.max(1,width*height))):Math.min(devicePixelRatio||1,profile.graphics==='low'?.85:profile.graphics==='high'?2:1.25);
     const cw=Math.round(width*ratio),ch=Math.round(height*ratio);const resized=canvas.width!==cw||canvas.height!==ch;if(resized){canvas.width=cw;canvas.height=ch;}
-    scale=Math.max(.66,Math.min(1.22,height/440));
+    scale=Math.max(.66,Math.min(1.22,height/440));ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';
     if(!adPaused&&!document.hidden){applyControls();if(resized||!playing)render();}else if(!adPaused)applyControls();
   }
   const joystickOrigins={stick:null,fire:null};
@@ -2427,8 +2427,8 @@
     startFrameLoop();
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();
-  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB</span><button type="button">Новый визуал</button><button type="button">Ночь</button>';
-  const [labToggle,labTime]=labBar.querySelectorAll('button');labToggle.onclick=()=>{labEnhanced=!labEnhanced;labToggle.textContent=labEnhanced?'Новый визуал':'Оригинал';tileCache.clear();carArtCache.clear();roomArtCache.clear();render();};labTime.onclick=()=>{labNight=!labNight;labTime.textContent=labNight?'Ночь':'День';render();};screen.append(labBar);
+  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB · 1.1</span><button type="button">Новый визуал</button><button type="button">Ночь</button>';
+  const [labToggle,labTime]=labBar.querySelectorAll('button');labToggle.onclick=()=>{labEnhanced=!labEnhanced;labToggle.textContent=labEnhanced?'Новый визуал':'Оригинал';tileCache.clear();carArtCache.clear();roomArtCache.clear();layout();render();};labTime.onclick=()=>{labNight=!labNight;labTime.textContent=labNight?'Ночь':'День';render();};screen.append(labBar);
   // Start the real first mission immediately; only demo progress is stored.
   profile.graphics='normal';profile.storyFilms=[0];introSeen=true;finishStart(true);game.flight=0;game.firstRun=false;game.spawn=.7;setMission('Визуальный тест','Исследуй улицу. Сравни оригинал и новый визуал.');
 })();
