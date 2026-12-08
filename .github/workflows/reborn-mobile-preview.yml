@@ -7,20 +7,21 @@ on:
 permissions:
   contents: write
   pages: write
+  actions: read
 concurrency:
   group: reborn-mobile-preview
   cancel-in-progress: false
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
       - uses: actions/checkout@v4
         with:
-          ref: 952c7006fb8cc4a71ab79358c2126ebde8619d5d
+          ref: 1c5a6fdf3434e7427f0e7b23616d5e34247d7111
           path: reborn-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -67,7 +68,7 @@ jobs:
                 const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1});
                 const errors=[],external=[];
                 page.on('pageerror',e=>errors.push(e.message));
-                await page.route('**/*',r=>{if(!r.request().url().startsWith('http://127.0.0.1:8765/')){external.push(r.request().url());return r.abort()}return r.continue()});
+                await page.route('**/*',r=>{if(!r.request().url().startsWith('http://127.0.0.1:8765/')&&!r.request().url().startsWith('blob:http://127.0.0.1:8765/')&&!r.request().url().startsWith('data:')){external.push(r.request().url());return r.abort()}return r.continue()});
                 await page.goto(url,{waitUntil:'domcontentloaded'});
                 await page.getByRole('button',{name:'Начать операцию',exact:true}).waitFor({timeout:90000});
                 assert.equal(await page.locator('#error').textContent(),'');
@@ -77,12 +78,27 @@ jobs:
                 const start=page.locator('#start');
                 async function visibleStart(){const r=await start.boundingBox();assert(r&&r.x>=-1&&r.y>=-1&&r.x+r.width<=width+1&&r.y+r.height<=height+1,JSON.stringify(r))}
                 await visibleStart();
-                for(const [id,expected] of [['mapButton','Кампания'],['armoryButton','Монеты'],['skillsButton','Уровень'],['storyButton',''],['baseButton','Уровень'],['settingsButton','Настройка управления']]){
+                assert.equal(await page.locator('#menuActions button').count(),4);
+                for(const [id,expected] of [['mapButton','Кампания'],['armoryButton','Монеты'],['skillsButton','Уровень'],['settingsButton','Настройка управления']]){
                   await page.locator('#'+id).tap();
                   await page.locator('#extraPanel').waitFor({state:'visible'});
                   assert((await page.locator('#extraPanel').textContent()).includes(expected),id);
                   await visibleStart();
+                  if(id==='armoryButton'){
+                    for(const [label,body] of [['База','Уровень'],['Контракты','Контракты'],['События','События'],['Экипировка','Экипировка'],['Сундуки','Сундуки'],['Питомцы','Питомцы'],['Скины','Разведчик']]){
+                      await page.locator('#armoryButton').tap();
+                      await page.locator('#extraPanel').getByRole('button',{name:label,exact:true}).tap();
+                      assert((await page.locator('#extraPanel').textContent()).includes(body),label);
+                      await visibleStart();
+                    }
+                  }
+                  await page.locator('#panelBack').tap();
+                  assert(await page.locator('#extraPanel').isHidden());
                 }
+                await page.locator('#settingsButton').tap();
+                await page.locator('#extraPanel').getByRole('button',{name:'Настройка управления',exact:true}).tap();
+                assert((await page.locator('#extraPanel input[type=range]').count())>=12);
+                await page.locator('#panelBack').tap();
                 await page.locator('#start').tap();
                 await page.getByRole('button',{name:'Пропустить',exact:true}).tap();
                 await page.waitForFunction(()=>document.querySelector('#overlay').hidden,{},{timeout:20000});
@@ -90,11 +106,27 @@ jobs:
                 assert.deepEqual(external,[]);
                 await page.screenshot({path:name+'-'+width+'x'+height+'.png',timeout:45000});
                 await page.close();
-                console.log(name,width,height,'PASS: local assets, six menu buttons, visible start, landscape stage, intro');
+                console.log(name,width,height,'PASS: local assets, four main sections, seven armory submenus and back navigation, visible start, landscape stage, intro');
               }
             } finally {await browser.close()}
           }
           JS
+      - name: Require successful campaign regression for this exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          source=$(git -C reborn-source rev-parse HEAD)
+          for attempt in $(seq 1 90); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reborn-clean-test.yml/runs?head_sha=$source&event=push" --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) echo "All campaign regression jobs passed for $source"; exit 0 ;;
+              failure|cancelled|timed_out|action_required) echo "Campaign regression: $result"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Campaign regression not confirmed"
+          exit 1
       - name: Publish only new 3D preview
         run: |
           set -eux
