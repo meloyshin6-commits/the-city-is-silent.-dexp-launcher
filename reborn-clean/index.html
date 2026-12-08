@@ -197,20 +197,58 @@ const weather=level===1?'day':['day','night','rain','fog'][hash(level*113+Date.n
 // Beveled, cross-section vehicle shells. Dimensions in metres, matching character rigs.
 function vehicleShell(parent,sections,material){const verts=[],indices=[];for(const [z,w,b,t] of sections){const p=[[-w*.78,b],[-w,b+.12],[-w,t-.10],[-w*.84,t],[w*.84,t],[w,t-.10],[w,b+.12],[w*.78,b]];for(const [x,y] of p)verts.push(x,y,z)}for(let i=0;i<sections.length-1;i++)for(let j=0;j<8;j++){const a=i*8+j,b=i*8+(j+1)%8,c=b+8,d=a+8;indices.push(a,b,d,b,c,d)}for(let j=1;j<7;j++){indices.push(0,j,j+1);const a=(sections.length-1)*8;indices.push(a,a+j+1,a+j)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh}
 function vehiclePanel(parent,points,material){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);parent.add(mesh);return mesh}
-function car(x,z,rot,color){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);const paint=mat(color,.69,.22);paint.side=T.DoubleSide;const rubber=mat(0x171b1b,.98),rim=mat(0x7e8580,.48,.65),lamp=mat(0xc0c0af,.35),tail=mat(0x783c35,.42),windowMat=glass.clone();windowMat.side=T.DoubleSide;const panelMat=black.clone();panelMat.side=T.DoubleSide;
-vehicleShell(g,[[-2.08,.72,.39,.69],[-1.88,.89,.34,.86],[-1.24,.91,.33,.93],[.8,.91,.33,.91],[1.68,.87,.35,.83],[2.08,.75,.40,.65]],paint);
-vehicleShell(g,[[-1.35,.76,.80,.95],[-.86,.75,.85,1.40],[-.60,.69,.85,1.49],[.40,.69,.85,1.48],[.93,.77,.84,.99]],paint);
-vehiclePanel(g,[[-.64,1.43,.44],[.64,1.43,.44],[.74,1.00,.92],[-.74,1.00,.92]],windowMat);
-vehiclePanel(g,[[-.66,1.40,-.88],[-.73,.97,-1.34],[.73,.97,-1.34],[.66,1.40,-.88]],windowMat);
-for(const side of [-1,1]){const a=side;for(const [za,zb,wa,wb,ya,yb] of [[-.83,-.12,.70,.70,1.38,1.43],[-.03,.82,.70,.77,1.43,1.06]]){vehiclePanel(g,[[a*wa,ya,za],[a*wb,yb,zb],[a*.785,.97,zb],[a*.785,.97,za]],windowMat)}
-for(const zz of [-1.32,1.32]){const arch=cyl(.39,.39,.22,black,a*.83,.36,zz,g);arch.rotation.z=Math.PI/2;const wheel=cyl(.345,.345,.25,rubber,a*.89,.345,zz,g);wheel.rotation.z=Math.PI/2;const hub=cyl(.21,.21,.025,rim,a*1.025,.345,zz,g);hub.rotation.z=Math.PI/2;const cap=cyl(.075,.075,.035,steel,a*1.043,.345,zz,g);cap.rotation.z=Math.PI/2}
-for(const zz of [-.65,.25])box(.035,.035,.15,steel,a*.923,.80,zz,g,false);
-box(.20,.11,.21,paint,a*.95,1.04,.67,g);box(.055,.075,.13,glass,a*1.052,1.04,.67,g,false);
-box(.44,.13,.06,lamp,a*.53,.67,2.09,g);box(.40,.12,.06,tail,a*.54,.69,-2.09,g);box(.025,.055,.83,black,a*.916,.47,0,g,false);
+// Vehicle models are visual-only; all three retain their original collision bounds.
+const carTireGeo=new T.CylinderGeometry(.345,.345,.245,24);
+const carHubGeo=new T.CylinderGeometry(.211,.211,.028,24);
+const carArchGeo=new T.CylinderGeometry(.385,.385,.12,24);
+const carWheelRubber=mat(0x171b1b,.98),carWheelAlloy=mat(0x727975,.52,.62);
+const carWindow=mat(0x24353c,.32,.16);carWindow.side=T.DoubleSide;
+const carSeal=mat(0x242a28,.91),carBumper=mat(0x333936,.83),carChrome=mat(0x858780,.54,.42);
+const carLamp=mat(0xbab9a5,.38),carTail=mat(0x793f38,.52),carIndicator=mat(0x92603b,.67);
+function carWheelMesh(geo,m,x,y,z,g){const mesh=new T.Mesh(geo,m);mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=true;g.add(mesh);return mesh}
+function car(x,z,rot,color,type){
+ const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ const paint=mat(color,.73,.19);paint.side=T.DoubleSide;
+ const isHatch=type==='hatch',isUtility=type==='utility',height=isUtility?1.69:isHatch?1.49:1.42;
+ const top=isUtility?.98:.89,roofRear=isHatch?-1.40:isUtility?-1.36:-.86,roofFront=isUtility?.67:.41,rearFoot=isHatch?-1.80:isUtility?-1.73:-1.35,frontFoot=isUtility?1.14:.96;
+ vehicleShell(g,[[-2.08,.72,.39,.69],[-1.88,.89,.34,top-.03],[-1.24,.91,.33,top],[.8,.91,.33,top],[1.68,.87,.35,top-.06],[2.08,.75,.40,.65]],paint);
+ vehicleShell(g,[[rearFoot,.76,top-.08,top+.025],[roofRear,.75,top-.04,height-.045],[roofRear+.14,.71,top-.04,height],[roofFront,.70,top-.04,height],[frontFoot,.77,top-.04,top+.06]],paint);
+ // Separate windscreens, slightly outside the sloping cabin surface.
+ vehiclePanel(g,[[-.55,height-.055,roofFront+.015],[.55,height-.055,roofFront+.015],[.64,top+.07,frontFoot+.025],[-.64,top+.07,frontFoot+.025]],carWindow);
+ vehiclePanel(g,[[-.56,height-.087,roofRear-.018],[-.66,top+.07,rearFoot-.027],[.66,top+.07,rearFoot-.027],[.56,height-.087,roofRear-.018]],carWindow);
+ for(const a of [-1,1]){
+  const frontZ=roofFront+.05,rearZ=roofRear+.16,mid=-.23;
+  for(const [za,zb] of [[rearZ,mid-.055],[mid+.055,frontZ]]){
+   const f0=(za-rearZ)/Math.max(.01,frontZ-rearZ),f1=(zb-rearZ)/Math.max(.01,frontZ-rearZ);
+   const upperX0=.704+(1-f0)*.025,upperX1=.704+(1-f1)*.025;
+   vehiclePanel(g,[[a*upperX0,height-.15,za],[a*upperX1,height-.15,zb],[a*.778,top+.035,zb],[a*.778,top+.035,za]],carWindow)
+  }
+  // Tires and hubs stay within the established vehicle footprint.
+  for(const zz of [-1.32,1.32]){
+   carWheelMesh(carArchGeo,carSeal,a*.89,.345,zz,g);
+   carWheelMesh(carTireGeo,carWheelRubber,a*.91,.345,zz,g);
+   carWheelMesh(carHubGeo,carWheelAlloy,a*1.043,.345,zz,g);
+   if(profile.settings.graphics!=='low'){
+    const hub=new T.Group();hub.position.set(a*1.065,.345,zz);g.add(hub);
+    for(let i=0;i<5;i++){const spoke=box(.015,.035,.28,carBumper,0,0,0,hub,false);spoke.rotation.x=i*Math.PI/5}
+    carWheelMesh(new T.CylinderGeometry(.063,.063,.029,12),carChrome,a*1.074,.345,zz,g)
+   }
+  }
+  box(.028,.052,1.02,carSeal,a*.917,.44,-.02,g,false);
+  for(const zz of [-.67,.27])box(.04,.035,.145,carChrome,a*.925,top-.105,zz,g,false);
+  box(.20,.10,.20,paint,a*.95,top+.13,.66,g);box(.055,.075,.13,carWindow,a*1.052,top+.13,.66,g,false);
+  box(.43,.125,.065,carLamp,a*.52,.69,2.095,g,false);box(.11,.125,.067,carIndicator,a*.74,.69,2.09,g,false);
+  box(.39,.115,.063,carTail,a*.54,.70,-2.095,g,false);
+  if(profile.settings.graphics!=='low'){box(.025,.35,.025,carSeal,a*.919,.65,-.18,g,false);box(.022,.035,.54,carBumper,a*.916,.43,-.69,g,false)}
+ }
+ box(1.56,.145,.12,carBumper,0,.465,2.065,g);box(1.56,.145,.12,carBumper,0,.465,-2.065,g);
+ box(.66,.17,.055,carSeal,0,.69,2.105,g,false);
+ for(let i=0;i<3;i++)box(.56,.012,.018,carChrome,0,.644+i*.042,2.138,g,false);
+ box(.31,.10,.045,carChrome,0,.54,-2.126,g,false);box(.31,.10,.04,carChrome,0,.54,2.13,g,false);
+ if(profile.settings.graphics!=='low'&&isUtility){for(const a of [-1,1])box(.06,.06,1.55,carSeal,a*.50,height+.02,-.24,g,false)}
+ obstacles.push({x,z,w:1.3,d:2.5});
 }
-box(1.58,.13,.12,black,0,.47,2.07,g);box(1.58,.13,.12,black,0,.47,-2.07,g);box(.65,.17,.055,black,0,.68,2.10,g);box(.28,.11,.055,rim,0,.54,-2.13,g);
-obstacles.push({x,z,w:1.3,d:2.5})}
-car(-4.7,-6,.12,0x465054);car(4.5,9,-.12,0x655b4e);car(-4.8,24,.08,0x59463b);
+car(-4.7,-6,.12,0x465054,'sedan');car(4.5,9,-.12,0x655b4e,'hatch');car(-4.8,24,.08,0x59463b,'utility');
 const lampCover=mat(0x9ca49a,.5,.1),lampPole=mat(0x515956,.76,.25);if(weather==='night'){lampCover.emissive.set(0xffd6a0);lampCover.emissiveIntensity=1.4}if(weather==='rain'){asphalt.roughness=.56;asphalt.metalness=.08;glass.roughness=.21}for(let side of [-1,1])for(let z=-48;z<53;z+=16){const g=new T.Group();g.position.set(side*8,0,z);scene.add(g);cyl(.14,.20,.25,trim,0,.125,0,g);cyl(.055,.075,4.7,lampPole,0,2.6,0,g);const arm=box(1.12,.065,.065,lampPole,-side*.50,4.98,0,g);arm.rotation.z=-side*.11;box(.46,.13,.24,lampPole,-side*1.05,4.92,0,g);box(.37,.025,.18,lampCover,-side*1.05,4.84,0,g,false)}
 // Static city batching. All original obstacle data and coordinates stay intact.
 function batchStaticCity(){const unitBox=new T.BoxGeometry(1,1,1),buckets=new Map();scene.updateMatrixWorld(true);const originals=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.geometry?.type!=='BoxGeometry'||Array.isArray(o.material)||o.material.transparent)return;const p=o.geometry.parameters,k=o.material.uuid+'|'+Number(o.castShadow)+'|'+Number(o.receiveShadow);let list=buckets.get(k);if(!list){list=[];buckets.set(k,list)}const m=o.matrixWorld.clone().scale(new T.Vector3(p.width,p.height,p.depth));list.push({o,m});});for(const list of buckets.values()){if(list.length<4)continue;const first=list[0].o,mesh=new T.InstancedMesh(unitBox,first.material,list.length);mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;for(let i=0;i<list.length;i++){mesh.setMatrixAt(i,list[i].m);originals.push(list[i].o)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}for(const o of originals){o.removeFromParent();o.geometry.dispose()}}
