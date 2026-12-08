@@ -108,10 +108,15 @@
       <div class="gm-menu-text">
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
-        <p data-subtitle>Город замолчал. Но из карантинной зоны всё ещё приходит сигнал.</p><div class="gm-menu-status" data-menu-status></div>
-        <div class="gm-actions"><button type="button" data-play class="cursor-interaction">Играть</button></div>
-        <div class="gm-extra"><button type="button" data-armory>Арсенал</button><button type="button" data-settings>Настройки</button><button type="button" data-events hidden disabled>События</button></div><div class="gm-panel" hidden></div><small class="gm-help">Два джойстика · На ПК WASD, пробел и R</small>
+        <p data-subtitle><strong class="gm-tagline-lead">Город замолчал.</strong><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
+        <div class="gm-menu-status" data-menu-status></div>
+        <small class="gm-help">Два джойстика · На ПК WASD, пробел и R</small>
       </div>
+      <nav class="gm-menu-nav" aria-label="Главное меню">
+        <div class="gm-actions"><button type="button" data-play class="cursor-interaction">Играть</button></div>
+        <div class="gm-extra"><button type="button" data-armory>Арсенал</button><button type="button" data-settings>Настройки</button><button type="button" data-events hidden disabled>События</button></div>
+      </nav>
+      <div class="gm-panel" hidden></div>
     </div>
   </div>
 </div>
@@ -318,6 +323,27 @@
 #gorod-molchit .gm-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;min-width:0;gap:4px}
 #gorod-molchit .gm-tabs button{flex:1 0 auto;min-width:0;font-size:11px;padding:5px 7px;white-space:nowrap}
 </style>
+<style>
+#gorod-molchit .gm-menu{display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,26%);align-items:center;column-gap:clamp(12px,4vw,42px);padding:calc(var(--safe-t) + 12px) calc(var(--safe-r) + clamp(15px,4vw,42px)) calc(var(--safe-b) + 12px) calc(var(--safe-l) + clamp(15px,4vw,42px));background:linear-gradient(90deg,#080f12ea 0%,#0a1117b8 39%,#0a111744 64%,#080e12b8 100%)}
+#gorod-molchit .gm-menu-text{padding:0;max-width:100%;min-width:0;overflow:visible}
+#gorod-molchit .gm-menu-text h2{font-size:clamp(30px,7vw,74px);line-height:.94;margin:12px 0 15px;letter-spacing:-.035em;text-shadow:0 2px 15px #0009}
+#gorod-molchit .gm-menu-text [data-subtitle]{font-size:clamp(12px,2vw,17px);line-height:1.45;max-width:390px;color:#d3dcd4;margin:0 0 8px}
+#gorod-molchit .gm-tagline-lead{display:block;font-size:1.12em;color:#eee9df;margin-bottom:4px}
+#gorod-molchit .gm-tagline-phrase{display:block;min-height:2.95em;transition:opacity .65s ease,transform .65s ease;opacity:1;transform:translateY(0)}
+#gorod-molchit .gm-tagline-phrase.fading{opacity:0;transform:translateY(3px)}
+#gorod-molchit .gm-menu-nav{width:100%;max-width:230px;justify-self:end;display:flex;flex-direction:column;gap:8px;min-width:0}
+#gorod-molchit .gm-menu-nav .gm-actions,#gorod-molchit .gm-menu-nav .gm-extra{display:flex;flex-direction:column;align-items:stretch;width:100%;margin:0;gap:8px}
+#gorod-molchit .gm-menu-nav button{width:100%;min-width:0;height:clamp(34px,10vh,49px);min-height:34px;margin:0;padding:8px 12px;text-align:left;font-weight:700;font-size:clamp(11px,1.75vw,15px);border-radius:5px;letter-spacing:.04em;color:#e0e5dc;background:linear-gradient(100deg,#263a39f5,#19292ce8);border:1px solid #758e84;box-shadow:0 4px 9px #05090b66;white-space:normal}
+#gorod-molchit .gm-menu-nav button:after{content:'›';float:right;color:#b0c0b2;font-size:1.2em;line-height:1}
+#gorod-molchit .gm-menu-nav .gm-actions [data-play]{height:clamp(39px,11vh,54px);min-width:0;border-left:4px solid #efaa93;background:linear-gradient(100deg,#a43f35,#63302f);border-color:#c58071;color:#fff}
+#gorod-molchit .gm-menu-nav button:active{filter:brightness(1.25)}
+#gorod-molchit .gm-menu-nav button[hidden]{display:none!important}
+#gorod-molchit .gm-menu .gm-panel h2{font-size:clamp(14px,2.4vw,25px);line-height:1.15}
+#gorod-molchit .gm-screen[data-scene="result"] .gm-menu-text h2{font-size:clamp(24px,5.8vw,62px);overflow-wrap:anywhere}
+@media (max-height:350px) and (orientation:landscape){#gorod-molchit .gm-menu-nav{gap:5px}#gorod-molchit .gm-menu-nav .gm-actions,#gorod-molchit .gm-menu-nav .gm-extra{gap:5px}#gorod-molchit .gm-menu-text h2{margin:7px 0 8px}#gorod-molchit .gm-help{display:none}}
+@media (orientation:portrait) and (pointer:coarse){#gorod-molchit .gm-menu{grid-template-columns:minmax(0,1fr) minmax(128px,26%);column-gap:clamp(12px,4vh,42px)}#gorod-molchit .gm-menu-text h2{font-size:clamp(30px,7vh,74px)}#gorod-molchit .gm-menu-nav button{height:clamp(34px,10vw,49px);font-size:clamp(11px,1.75vh,15px)}}
+@media(prefers-reduced-motion:reduce){#gorod-molchit .gm-tagline-phrase{transition:none;transform:none!important}}
+</style>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -328,6 +354,11 @@
   const FLIGHT_TIME=3.9, LANDING_TIME=1.95, LIFT_TIME=1.05;
   let armoryPreview=null,previewFrame=0,mapResize=null;
   const menu = get('.gm-menu');
+  const taglines=['Но из карантинной зоны всё ещё приходит сигнал.','Радио молчит. За периметром кто-то ещё ждёт помощи.','Среди пустых улиц осталась надежда.','Здесь каждый вылет может стать последним.','Пока в эфире слышен голос, ещё не всё потеряно.','Город потерян. Но история ещё не закончена.'];
+  let taglineIndex=0,taglineClock=0,taglineFading=false,taglineVisible=false;
+  function resetTagline(){const sub=get('[data-subtitle]');sub.replaceChildren();const lead=document.createElement('strong'),phrase=document.createElement('span');lead.className='gm-tagline-lead';lead.textContent='Город замолчал.';phrase.className='gm-tagline-phrase';phrase.textContent=taglines[0];sub.append(lead,phrase);taglineIndex=0;taglineClock=0;taglineFading=false;}
+  function tickTagline(dt){const visible=screen.dataset.scene==='title'&&!menu.hidden&&panel.hidden&&!cinematic&&intro.hidden;if(!visible){taglineVisible=false;return;}if(!taglineVisible){resetTagline();taglineVisible=true;}const phrase=get('.gm-tagline-phrase');if(!phrase)return;taglineClock+=dt;if(!taglineFading&&taglineClock>=6){taglineFading=true;taglineClock=0;phrase.classList.add('fading');}else if(taglineFading&&taglineClock>=.65){taglineIndex=(taglineIndex+1)%taglines.length;phrase.textContent=taglines[taglineIndex];phrase.classList.remove('fading');taglineFading=false;taglineClock=0;}}
+
   const cover = get('.gm-cover');
   const loading = get('.gm-loading');let loadJob=0;
   const hud = get('.gm-hud');
@@ -1141,7 +1172,7 @@
     if(won===null){
       title.lang='en';
       title.innerHTML='THE CITY<br>IS SILENT';
-      subtitle.textContent='В эфире тишина. Но кто-то ещё зовёт на помощь.';
+      resetTagline();taglineVisible=false;
     }else{
       title.lang='ru';
       title.innerHTML=won?(game.missionLevel===100?'ГОРОД<br>МОЛЧИТ':game.missionLevel%10===0?'СЕКТОР<br>ПРОЙДЕН':'МИССИЯ<br>ВЫПОЛНЕНА'):'СВЯЗЬ<br>ПОТЕРЯНА';
@@ -1804,7 +1835,7 @@
   window.addEventListener('blur',release);
   function frame(now){
     const dt=Math.min(.04,(now-(lastTime||now))/1000);
-    lastTime=now;lookTime+=dt;
+    lastTime=now;lookTime+=dt;tickTagline(dt);
     if(cinematic){tickCinematic(dt);requestAnimationFrame(frame);return;}
     if(adPaused){requestAnimationFrame(frame);return;}
     if(playing)update(dt);
