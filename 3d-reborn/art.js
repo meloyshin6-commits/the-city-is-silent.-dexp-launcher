@@ -5,7 +5,7 @@ const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.13,.19,.20,1);sce
 const sky=new B.HemisphericLight('sky',V(0,1,0),scene);sky.intensity=.65;sky.diffuse=C('#d6d9df');sky.groundColor=C('#6e6253');const sun=new B.DirectionalLight('late sunlight',V(-.85,-1,.60),scene);sun.position=V(16,24,-15);sun.intensity=1.12;sun.diffuse=C('#f4dfbc');sun.shadowMinZ=1;sun.shadowMaxZ=75;let shadow=null;
 if(quality!=='low'){shadow=new B.ShadowGenerator(ultra?2048:1024,sun);shadow.bias=.0007;shadow.normalBias=.025;if(engine.webGLVersion>=2)shadow.usePercentageCloserFiltering=true;else shadow.usePoissonSampling=true;shadow.darkness=.20;}
 let pipeline=null;if(hi&&engine.webGLVersion>=2&&B.DefaultRenderingPipeline){try{pipeline=new B.DefaultRenderingPipeline('smooth',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.samples=ultra?Math.max(1,Math.min(4,engine.getCaps().maxMSAASamples||1)):1;pipeline.bloomEnabled=false;scene.imageProcessingConfiguration.contrast=1.10;scene.imageProcessingConfiguration.exposure=1;scene.imageProcessingConfiguration.toneMappingEnabled=false;}catch(e){if(pipeline)try{pipeline.dispose()}catch{}pipeline=null}}
-const mats=new Map(),groups=new Map(),walls=[],colliders=[];function mat(name,color,shine=.06,em=null){const m=new B.StandardMaterial(name,scene);m.diffuseColor=C(color);m.specularColor=new B.Color3(shine,shine,shine);m.specularPower=64;if(em)m.emissiveColor=C(em);mats.set(name,m);return m}
+const mats=new Map(),groups=new Map(),walls=[],colliders=[];let interiorRoof=null;function mat(name,color,shine=.06,em=null){const m=new B.StandardMaterial(name,scene);m.diffuseColor=C(color);m.specularColor=new B.Color3(shine,shine,shine);m.specularPower=64;if(em)m.emissiveColor=C(em);mats.set(name,m);return m}
 function pattern(name,base,kind){const m=mat(name,'#ffffff');const size=ultra?2048:hi?1024:quality==='normal'?512:256,t=new B.DynamicTexture(name+' texture',{width:size,height:size},scene,true),g=t.getContext();g.scale(size/256,size/256);g.fillStyle=base;g.fillRect(0,0,256,256);
 if(kind==='brick'){g.fillStyle='#8b8070';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=16)for(let x=-32;x<256;x+=48){let xx=x+((y/16)%2?24:0),v=(x*7+y*13)%31;g.fillStyle='hsl(19, 27%, '+(46+v/6)+'%)';g.fillRect(xx+1,y+1,46,14);g.fillStyle='#d7bfa43c';g.fillRect(xx+1,y+1,46,1.2);g.fillStyle='#503c3133';g.fillRect(xx+1,y+14,46,.8);}}
 else if(kind==='pavers'){for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32){g.fillStyle=(x+y)%64?'#9c9b8e':'#929589';g.fillRect(x+1,y+1,30,30);g.fillStyle='#c6c1aa66';g.fillRect(x+1,y+1,30,1);}}
@@ -23,6 +23,9 @@ ng.putImageData(out,0,0);normal.update();normal.level=kind==='brick'?.62:.35;m.b
 }
 t.update();t.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=hi?16:4;m.diffuseTexture=t;return m}
 const M={brick:pattern('brick','#a07c62','brick'),plaster:mat('plaster','#a7a18f'),concrete:pattern('pavement','#858a80','pavers'),stone:mat('stone','#b8b6a7'),asphalt:pattern('road','#414a4c','road'),wood:pattern('wood','#8a755a','wood'),metal:mat('metal','#536164',.20),black:mat('rubber','#252b2e'),glass:mat('glass','#5a7983',.35),glint:mat('glass reflection','#a0bcc2',.22),warm:mat('lit glass','#d8b780',.13,'#9c7135'),gold:mat('brass','#b99a62',.14),white:mat('marking','#ddd6bd'),red:mat('red','#943e35'),green:mat('olive','#62734b'),leaf:mat('leaf','#70824e'),leaf2:mat('leaf2','#4d6246'),soil:mat('soil','#6b604b'),coat:mat('jacket','#72816b'),vest:mat('vest','#4f5b4c'),skin:mat('skin','#c0a07e'),hair:mat('hair','#4e4035'),pants:mat('trousers','#4a5353'),zskin:mat('infected skin','#93a18b'),zcoat:mat('infected cloth','#7e7771'),zcoat2:mat('infected blue','#586f7a'),zcoat3:mat('infected heavy','#655c51'),flash:mat('flash','#fff1c1',0,'#ffc971'),dark:mat('dark','#313b3b'),friend:mat('friend','#ae8a66')};
+// Textured skin and woven fabrics break up the toy-like flat colours.
+function actorSurface(m,base,cloth){const t=new B.DynamicTexture(m.name+' surface',{width:128,height:128},scene,true),g=t.getContext();g.fillStyle=base;g.fillRect(0,0,128,128);let s=173;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};for(let i=0;i<1800;i++){const x=rnd()*128,y=rnd()*128;g.fillStyle=i%2?'rgba(30,24,20,.14)':'rgba(237,218,182,.09)';g.fillRect(x,y,cloth?1.5:2.6,cloth?1:2.4)}if(cloth){for(let i=0;i<14;i++){const y=i*9+3;g.strokeStyle='rgba(15,17,16,.13)';g.lineWidth=.7;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(40,y+4,75,y-5,128,y+1);g.stroke()}}else{for(let i=0;i<12;i++){const x=rnd()*128,y=rnd()*128,r=7+rnd()*14,a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,'rgba(69,39,36,.19)');a.addColorStop(1,'rgba(69,39,36,0)');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}}t.update();m.diffuseTexture=t;m.diffuseColor=B.Color3.White();m.specularColor.set(.025,.025,.025)}
+for(const [m,b,cloth] of [[M.coat,'#626a55',true],[M.vest,'#454a3a',true],[M.pants,'#414744',true],[M.zcoat,'#77716b',true],[M.zcoat2,'#58636a',true],[M.zcoat3,'#625b54',true],[M.friend,'#8c7c67',true],[M.skin,'#b69275',false],[M.zskin,'#9b998b',false]])actorSurface(m,b,cloth);
 M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.12,.12,.12);M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
 function decalMat(name,paint){const m=mat(name,'#ffffff',0);const t=new B.DynamicTexture(name,{width:128,height:128},scene,true);const g=t.getContext();g.clearRect(0,0,128,128);paint(g);t.hasAlpha=true;t.update();m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveColor=B.Color3.Black();m.backFaceCulling=false;m.disableDepthWrite=true;return m}
 const dirt=decalMat('ground dirt',g=>{const a=g.createRadialGradient(64,64,2,64,64,63);a.addColorStop(0,'rgba(29,24,19,.56)');a.addColorStop(.5,'rgba(40,33,26,.28)');a.addColorStop(1,'rgba(40,33,26,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
@@ -180,12 +183,22 @@ for(const s of [-1,1]){box('sidewalk',s*4.73,.065,19,1.64,.13,59,M.concrete);box
 for(let z=-8;z<47;z+=4)box('faded lane',0,.018,z,.09,.008,1.55,M.white);for(let x=-3.15;x<3.3;x+=.64)box('crosswalk',x,.024,4,.37,.008,2.1,M.white);
 building(-8.4,1.0,5.9,9.4,4.9,-1);building(-8.4,12.0,5.9,9.6,5.6,-1);building(-8.4,24,5.9,9.7,4.5,-1);building(-8.4,36,5.9,9.8,5.8,-1);
 building(8.9,17,6.2,8.6,2.6,1);building(8.9,36,6.2,9,3.4,1);
-// A roofless room, actually traversable via the doorway. Interior walls are physical obstacles.
-box('room floor',7.3,.035,3.5,4.4,.07,5.6,M.wood);box('far wall',9.5,1.10,3.5,.18,2.2,5.6,M.brick);obstacle(9.5,3.5,.18,5.6);for(const zz of [.78,6.22]){box('end wall',7.3,.72,zz,4.4,1.44,.18,M.plaster);obstacle(7.3,zz,4.4,.18)}for(const zz of [1.6,5.4]){box('low cutaway',5.18,.44,zz,.18,.88,1.66,M.brick);obstacle(5.18,zz,.18,1.66)}box('sofa',8.37,.38,4.7,1.68,.72,.83,M.vest);box('sofa back',8.37,.80,5.03,1.68,.65,.20,M.vest);obstacle(8.37,4.7,1.68,.83);box('table',7.5,.62,3.15,1.0,.10,.68,M.wood);for(const x of [7.10,7.9])for(const z of [2.90,3.4])box('table leg',x,.29,z,.065,.58,.065,M.metal);obstacle(7.5,3.15,1,.68);box('cabinet',8.98,.94,1.65,.72,1.88,.62,M.wood);obstacle(8.98,1.65,.72,.62);
+// Enclosed room: complete roof and facade remain visible outdoors; only the room shell is hidden while the player is inside.
+box('room floor',7.3,.035,3.5,4.4,.07,5.6,M.wood);box('far wall',9.5,1.35,3.5,.18,2.7,5.6,M.brick);obstacle(9.5,3.5,.18,5.6);for(const zz of [.78,6.22]){box('end wall',7.3,1.35,zz,4.4,2.7,.18,M.plaster);obstacle(7.3,zz,4.4,.18)}for(const zz of [1.6,5.4]){box('low cutaway',5.18,.44,zz,.18,.88,1.66,M.brick);obstacle(5.18,zz,.18,1.66)}box('sofa',8.37,.38,4.7,1.68,.72,.83,M.vest);box('sofa back',8.37,.80,5.03,1.68,.65,.20,M.vest);obstacle(8.37,4.7,1.68,.83);box('table',7.5,.62,3.15,1.0,.10,.68,M.wood);for(const x of [7.10,7.9])for(const z of [2.90,3.4])box('table leg',x,.29,z,.065,.58,.065,M.metal);obstacle(7.5,3.15,1,.68);box('cabinet',8.98,.94,1.65,.72,1.88,.62,M.wood);obstacle(8.98,1.65,.72,.62);
 box('fridge',8.91,.88,5.72,.65,1.76,.66,M.stone);box('fridge seam',8.57,1.20,5.72,.025,.018,.59,M.dark);box('fridge handles',8.54,1.35,5.50,.06,.20,.045,M.metal);obstacle(8.91,5.72,.65,.66);
 for(const zz of [2.35,4.55]){box('room window',9.39,1.45,zz,.035,.86,.96,M.glass);for(const off of [-.48,.48])box('window frame',9.34,1.45,zz+off,.08,.91,.05,M.wood);box('window divider',9.34,1.45,zz,.08,.04,.96,M.wood);}
 cyl('table lantern base',7.4,.73,3.20,.13,.12,M.dark,null,true);cyl('table lantern glass',7.4,.84,3.20,.10,.12,M.warm,null,true);cyl('lantern cap',7.4,.91,3.20,.15,.04,M.dark);
 floorDecal('room warm light',7.45,3.2,3.3,3.0,lightPool,.073);
+interiorRoof=new B.TransformNode('complete exterior roof and upper facade',scene);
+const cover=(n,x,y,z,w,h,d,m)=>{const a=box(n,x,y,z,w,h,d,m,interiorRoof,false);a.receiveShadows=true;if(shadow)shadow.addShadowCaster(a);return a};
+cover('flat weathered roof',7.3,2.83,3.5,4.64,.24,5.88,M.dark);
+for(const x of [5.08,9.52])cover('roof edge',x,3.04,3.5,.16,.28,5.88,M.stone);
+for(const z of [.62,6.38])cover('roof edge',7.3,3.04,z,4.5,.28,.16,M.stone);
+for(const z of [1.6,5.4])cover('street facing full wall',5.18,1.79,z,.18,1.84,1.66,M.brick);
+cover('door lintel',5.18,2.49,3.5,.18,.42,2.16,M.brick);
+cover('roof vent',8.4,3.11,4.95,.64,.32,.60,M.metal);cover('vent cap',8.4,3.29,4.95,.78,.07,.72,M.dark);
+for(let i=0;i<5;i++)cover('roof drainage seam',5.4+i*.82,2.96,3.5,.016,.014,5.36,M.metal);
+
 car(-2.85,-1.4,'#84513e');car(2.85,8.2,'#aaa295');car(-2.8,24,'#637d80');car(2.75,32.5,'#b4a789');for(const z of [3,11,22,33]){lamp(-4.55,z);if(z>5)tree(4.95,z+3,z)}bench(-4.9,4.7);bench(-4.85,16.9);for(const [x,z] of [[-4.8,9.2],[4.8,20],[-4.8,28]]){box('planter',x,.26,z,.78,.52,1.13,M.stone);box('soil',x,.53,z,.68,.035,1.03,M.soil);for(let i=0;i<5;i++)ell('shrub',x+(i%2-.5)*.30,.73,z-.39+i*.19,.42,.43,.42,i%2?M.leaf:M.leaf2,null,true);obstacle(x,z,.78,1.13)}
 for(const [x,z] of [[-1.5,17],[1.8,27]]){box('concrete barrier',x,.39,z,1.5,.78,.53,M.stone);for(let j=0;j<3;j++)box('barrier paint',x-.5+j*.5,.41,z-.271,.22,.55,.012,M.red);obstacle(x,z,1.5,.53)}for(const [x,z] of [[3.65,5],[-3.55,14],[3.65,24]]){cyl('bollard',x,.42,z,.15,.84,M.metal);cyl('reflector',x,.72,z,.16,.07,M.gold);obstacle(x,z,.16,.16)}for(const [x,z] of [[-4.9,7],[4.72,11],[-4.8,20],[4.75,29],[-4.9,35]]){box('curbside dumpster',x,.49,z,.78,.9,1.05,M.green);box('dumpster lid',x,.99,z,.86,.12,1.12,M.dark);for(const zz of [-.4,.4])box('dumpster reinforcement',x,.50,z+zz,.81,.73,.065,M.metal);obstacle(x,z,.78,1.05)}for(let z=2;z<38;z+=6){const x=z%4?-3.1:3.1;box('drain',x,.021,z,.27,.012,.43,M.dark);for(let j=0;j<5;j++)box('drain slat',x,.03,z-.16+j*.08,.26,.012,.025,M.metal)}
 streetDetails();for(const list of groups.values()){let merged=null;if(list.length>1)try{merged=B.Mesh.MergeMeshes(list,false,true,undefined,false,false)}catch{}const use=merged?[merged]:list;if(merged)for(const a of list)a.dispose();for(const a of use){a.receiveShadows=true;a.freezeWorldMatrix();if(shadow&&a.material!==M.asphalt&&a.material!==M.concrete)shadow.addShadowCaster(a)}}groups.clear();}
@@ -228,31 +241,36 @@ function body(name,kind,weapon){
  const r=new B.TransformNode(name,scene),hero=kind==='hero',ally=kind==='ally',heavy=kind==='heavy',runner=kind==='runner',coat=hero?M.coat:ally?M.friend:heavy?M.zcoat3:runner?M.zcoat2:M.zcoat,skin=hero||ally?M.skin:M.zskin;
  const torso=new B.TransformNode('torso rig',scene);torso.parent=r;if(!hero&&!ally)torso.rotation.x=runner?.14:.07;
  tailored('trouser waist',[[.76,.31,.23],[.84,.36,.25],[.91,.32,.24]],M.pants,r);
- tailored('fitted jacket',[[.84,.32,.23],[1.02,.30,.24],[1.22,.39,.26],[1.36,.43,.25],[1.43,.23,.18]],coat,torso);
+ tailored('fitted jacket',[[.80,.31,.22],[.89,.33,.24],[1.01,.30,.23],[1.12,.34,.25],[1.22,.39,.27],[1.30,.43,.26],[1.36,.41,.24],[1.40,.31,.21],[1.44,.21,.16]],coat,torso);
  tailored('neck',[[1.40,.12,.12],[1.53,.13,.13]],skin,torso);
  tailored('head anatomy',[[1.50,.105,.13,.025],[1.54,.15,.18,.022],[1.59,.185,.205,.015],[1.65,.205,.22],[1.71,.20,.215],[1.76,.17,.18],[1.79,.10,.115]],skin,torso);
- box('nose',0,1.647,.115,.039,.061,.043,skin,torso,false);
+ tailored('nose bridge',[[1.609,.040,.040,.112],[1.632,.053,.067,.124],[1.666,.030,.045,.113],[1.690,.025,.028,.104]],skin,torso);
  for(const side of [-1,1]){box('ear',side*.117,1.642,0,.029,.064,.05,skin,torso,false);box('eye socket',side*.047,1.67,.108,.041,.020,.016,M.dark,torso,false);box('brow',side*.047,1.69,.111,.055,.012,.012,skin,torso,false)}
- box('mouth',0,1.567,.112,.063,.014,.012,M.dark,torso,false);
+ box('mouth',0,1.567,.112,.063,.009,.006,M.dark,torso,false);
+if(!hero&&!ally){const stain=mat('clothing dirt '+name+' '+r.uniqueId,'#53443c',0);for(let i=0;i<6;i++){const x=-.11+(i*17%23)*.01,y=.98+(i*11%35)*.01;const patch=box('worn fabric',x,y,.136,.034+(i%3)*.012,.042+(i%2)*.04,.004,stain,torso,false);patch.rotation.z=i*.49;}}
+
  if(hero){
  tailored('tactical helmet',[[1.69,.255,.25],[1.76,.28,.28],[1.83,.23,.24],[1.86,.12,.15]],M.vest,torso);box('helmet brim',0,1.70,.13,.25,.026,.10,M.vest,torso,false);
  box('field pack',0,1.13,-.19,.32,.41,.17,M.vest,torso,false);box('plate carrier',0,1.14,.135,.34,.39,.11,M.vest,torso,false);
  for(const side of [-1,1]){box('shoulder strap',side*.135,1.33,.14,.06,.19,.065,M.black,torso,false);box('side webbing',side*.15,1.12,.19,.05,.27,.025,M.black,torso,false)}
  for(let j=0;j<3;j++)box('utility pouch',-.105+j*.105,1.06,.205,.09,.15,.06,M.coat,torso,false);
  box('belt',0,.89,0,.35,.065,.26,M.black,r,false);
+box('belt buckle',0,.89,.147,.071,.043,.024,M.metal,r,false);
+for(const side of [-1,1]){box('backpack strap buckle',side*.135,1.24,.205,.045,.065,.028,M.metal,torso,false);box('backpack side pocket',side*.17,1.09,-.18,.08,.20,.13,M.coat,torso,false);box('vest lower seam',side*.085,.96,.192,.14,.018,.015,M.black,torso,false);}
+for(let i=0;i<4;i++)box('backpack webbing',0,1.01+i*.075,-.286,.27,.015,.017,M.black,torso,false);
  }else{tailored('hair cap',[[1.72,.23,.22],[1.79,.20,.20],[1.81,.12,.13]],M.hair,torso);if(!ally){box('torn shirt seam',-.095,1.10,.132,.045,.26,.014,M.dark,torso,false);box('weathered shirt patch',.09,1.22,.138,.095,.09,.014,M.pants,torso,false)}}
  let legs=[],arms=[];
  for(const side of [-1,1]){
  const hip=new B.TransformNode('hip',scene);hip.parent=r;hip.position.set(side*.105,.79,0);
- tailored('trouser thigh',[[-.33,.13,.14],[-.23,.16,.17],[-.05,.185,.18],[.055,.18,.18]],M.pants,hip);
+ tailored('trouser thigh',[[-.355,.128,.13],[-.30,.142,.15],[-.23,.16,.17],[-.13,.18,.18],[-.05,.185,.18],[.07,.18,.18]],M.pants,hip);
  const knee=new B.TransformNode('knee',scene);knee.parent=hip;knee.position.set(0,-.33,0);
- tailored('lower trouser',[[-.29,.105,.12],[-.15,.13,.14],[.025,.14,.15]],M.pants,knee);
+ tailored('lower trouser',[[-.31,.105,.12],[-.22,.116,.13],[-.13,.145,.16],[-.04,.135,.145],[.055,.14,.15]],M.pants,knee);
  tailored('boot',[[-.455,.145,.26,.052],[-.40,.15,.27,.055],[-.32,.13,.18,.02],[-.25,.115,.125]],M.black,knee);
  legs.push({hip,knee});
  const shoulder=new B.TransformNode('shoulder',scene);shoulder.parent=torso;shoulder.position.set(side*.225,1.36,0);
- tailored('sleeve',[[-.31,.11,.12],[-.18,.145,.15],[-.055,.17,.17],[.035,.15,.15]],coat,shoulder);
+ tailored('sleeve',[[-.33,.105,.11],[-.25,.13,.13],[-.16,.145,.15],[-.055,.17,.17],[.035,.16,.15],[.075,.12,.12]],coat,shoulder);
  const elbow=new B.TransformNode('elbow',scene);elbow.parent=shoulder;elbow.position.set(0,-.30,0);
- tailored('forearm',[[-.235,.082,.09],[-.13,.115,.12],[.01,.12,.12]],hero?coat:skin,elbow);
+ tailored('forearm',[[-.255,.072,.078],[-.20,.085,.095],[-.11,.112,.12],[-.025,.115,.12],[.045,.115,.115]],hero?coat:skin,elbow);
  const hand=new B.TransformNode('wrist grip joint',scene);hand.parent=elbow;hand.position.set(0,-.255,.012);
  if(hero&&side===1){
  // Palm and fingers surround the grip; the weapon shares this exact coordinate system.
@@ -296,5 +314,5 @@ function pose(a,dt,moving,angle,recoil=0){
 function remove(a){if(shadow)for(const m of a.r.getChildMeshes())shadow.removeShadowCaster(m);if(a.rig){for(const g of a.rig.entry.animationGroups)g.dispose();for(const k of a.rig.entry.skeletons)k.dispose()}a.r.dispose(false)}
 function marker(x,z,color='#d5c28f'){const m=mat('mark'+x+':'+z,color,.03,color);const r=B.MeshBuilder.CreateTorus('mission marker',{diameter:1.24,thickness:.04,tessellation:44},scene);r.material=m;r.position.set(x,.045,z);return r}
 function resize(){const w=canvas.clientWidth||800,h=canvas.clientHeight||400,dpr=Math.max(1,window.devicePixelRatio||1),maxScale=hi?3:quality==='normal'?1.5:1,pixelBudget=ultra?6500000:hi?4200000:quality==='normal'?1300000:650000,scale=Math.min(dpr,maxScale,Math.sqrt(pixelBudget/(w*h)))*adaptive,limit=engine.getCaps().maxTextureSize||4096;engine.setSize(Math.max(1,Math.min(limit,Math.round(w*scale))),Math.max(1,Math.min(limit,Math.round(h*scale))));const aspect=w/h,span=quality==='low'?6.1:5.65;camera.orthoTop=span;camera.orthoBottom=-span;camera.orthoLeft=-span*aspect;camera.orthoRight=span*aspect}
-function follow(p,dt=1){const target=V(p.x,0,p.z+2.0),dest=target.add(V(8,13,-15));camera.position=B.Vector3.Lerp(camera.position,dest,Math.min(1,dt*9));camera.setTarget(camera.position.subtract(V(8,13,-15)))}
+function follow(p,dt=1){if(interiorRoof)interiorRoof.setEnabled(!(p.x>5.18&&p.x<9.5&&p.z>.78&&p.z<6.22));const target=V(p.x,0,p.z+2.0),dest=target.add(V(8,13,-15));camera.position=B.Vector3.Lerp(camera.position,dest,Math.min(1,dt*9));camera.setTarget(camera.position.subtract(V(8,13,-15)))}
 resize();return {B,V,engine,scene,camera,colliders,M,body,pose,remove,crate,marker,resize,follow,dispose(){disposed=true;clearTimeout(assetsTimer);scene.dispose();engine.dispose()}};};
