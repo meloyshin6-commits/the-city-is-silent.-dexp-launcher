@@ -313,7 +313,8 @@
       const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
       const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
       const bends=[285,285+(seed% (amp*2+1))-amp,285+((seed>>>9)%(amp*2+1))-amp,285];
-      const cross=[190+(seed%55),550+((seed>>>8)%55)-27,910-((seed>>>16)%55)];
+      const plans=[[190,550,910],[275,805],[160,425,675,940],[240,825],[155,390,690,935],[240,570,875],[140,380,710,960],[210,545,885],[175,455,725,965],[150,365,605,870]];
+      const cross=plans[chapter].map((x,i)=>x+((hash(seed+i*397)%45)-22)+(stage%3-1)*8);
       const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
       const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
       // In each sector use the same lane height across tile boundaries; road strokes meet exactly.
@@ -330,12 +331,12 @@
       // Buildings occupy the blocks BETWEEN roads, not the roads themselves.
       const bounds=[0,...cross,1100];
       for(let j=0;j<bounds.length-1;j++){
-        const left=bounds[j]+(j?53:15),right=bounds[j+1]-(j<bounds.length-2?53:15),span=right-left;
+        const left=bounds[j]+(j?connectors[j-1].width/2+17:15),right=bounds[j+1]-(j<bounds.length-2?connectors[j].width/2+17:15),span=right-left;
         if(span<48)continue;
         for(let side=0;side<2;side++){
           const lane=lanes[side],outerY=side?lane.y+lane.width/2+13:65,outerH=side?520-outerY:lane.y-lane.width/2-13-outerY;
           if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'||mode==='blocks'?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
-          const mx=(left+right)/2,centers=[streetCenter(st,left),streetCenter(st,mx),streetCenter(st,right)];
+          const centers=Array.from({length:9},(_,i)=>streetCenter(st,left+(right-left)*i/8));
           const top=side?Math.max(...centers)+zone.width/2+15:lane.y+lane.width/2+14;
           const bottom=side?lane.y-lane.width/2-14:Math.min(...centers)-zone.width/2-15;
           const space=bottom-top;
@@ -346,7 +347,7 @@
       }
       // Alternating chokepoints require a detour via one of the side lanes. Keep the starting and extraction areas clear.
       if(tile>0||stage>0){
-        const x=base+cross[1]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
+        const x=base+cross[Math.floor(cross.length/2)]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
         if(x>420&&x<exit.x-430&&Math.abs(x-busX)>130&&!overlaps(x,y-h/2,w,h,4)){
           const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
         }
@@ -1111,7 +1112,7 @@
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
     const p=game.player;
     const district=cfg().district;
-    const themes=[['#74736b','#53616a','#829081'],['#8a7260','#60564e','#ac9275'],['#576d5d','#56685c','#8c9c77'],['#777987','#565968','#9b9fb5'],['#86795a','#686553','#b4a57b'],['#526773','#4b6068','#86a1b0'],['#80615a','#684d4b','#b98268'],['#677786','#515a6c','#9baac0'],['#817b6e','#696b61','#b8ae91'],['#74625b','#5b4545','#b87d66']];
+    const themes=[['#74736b','#53616a','#829081'],['#8a7260','#60564e','#ac9275'],['#b0b6ac','#778988','#a5b8b2'],['#666d78','#464b54','#8b98a5'],['#86795a','#686553','#b4a57b'],['#526773','#4b6068','#86a1b0'],['#80615a','#684d4b','#b98268'],['#abbcc2','#879da6','#d1dce0'],['#817b6e','#696b61','#b8ae91'],['#92adad','#6f898b','#b3c9c7']];
     const theme=themes[district];const chapter=cfg().chapter;
     const districtSigns=SECTORS.map(z=>z.name.toUpperCase());
     const view=width/scale;
@@ -1135,7 +1136,7 @@
       ctx.lineJoin='round';ctx.lineCap='butt';
       for(const [extra,color] of [[22,'#899083'],[16,'#636d68'],[0,zone.road],[-1,material('asphalt')]])if(color)for(const route of routes){ctx.beginPath();route.path();ctx.strokeStyle=color;ctx.lineWidth=route.w+extra;ctx.stroke();}
       // Mark only longitudinal streets. Junctions stay clear.
-      if(!['cottages','rail','lab'].includes(zone.mode)){ctx.strokeStyle='#c2b58a80';ctx.lineWidth=1.5;ctx.setLineDash([22,25]);for(const l of [{y:null},...street.lanes]){ctx.beginPath();const rr=l.y===null?routes[0]:routes[street.lanes.indexOf(l)+1];rr.path();ctx.lineDashOffset=-(tile*1100)%47;ctx.stroke();}ctx.setLineDash([]);ctx.lineDashOffset=0;}
+      if(!['cottages','rail','lab'].includes(zone.mode)){ctx.strokeStyle='#c2b58a80';ctx.lineWidth=1.5;ctx.setLineDash([22,25]);const gaps=street.connectors.map(c=>[c.x-c.width/2-5,c.x+c.width/2+5]);for(const l of [{y:null},...street.lanes]){const edges=[0,...gaps.flat(),1100];for(let j=0;j<edges.length-1;j+=2){ctx.beginPath();const a=edges[j],end=edges[j+1];ctx.moveTo(a,l.y??streetCenter(st,a));for(let x=a+10;x<end;x+=10)ctx.lineTo(x,l.y??streetCenter(st,x));ctx.lineTo(end,l.y??streetCenter(st,end));ctx.lineDashOffset=-(tile*1100+a)%47;ctx.stroke();}}ctx.setLineDash([]);ctx.lineDashOffset=0;}
       if(zone.mode==='rail'){for(const l of street.lanes){ctx.strokeStyle='#8c9696';ctx.lineWidth=2;for(const dy of [-13,13]){ctx.beginPath();ctx.moveTo(0,l.y+dy);ctx.lineTo(1100,l.y+dy);ctx.stroke();}for(let x=0;x<1100;x+=22){ctx.fillStyle='#3c3a36';ctx.fillRect(x,l.y-18,5,36);}}}
       if(zone.mode==='port'){ctx.fillStyle='#334b54';ctx.fillRect(0,0,1100,55);ctx.fillRect(0,535,1100,35);ctx.strokeStyle='#b9b8a0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,55);ctx.lineTo(1100,55);ctx.moveTo(0,535);ctx.lineTo(1100,535);ctx.stroke();}
       if(zone.mode==='snow'){ctx.fillStyle='#d5dedb36';for(let j=0;j<18;j++){const xx=hash(street.seed+j*119)%1100,yy=j%2?83:500;oval(xx,yy,22,7,'#cbd7d15e');}}
@@ -1157,7 +1158,7 @@
       block(x,y,w,h,z,index%3===0?theme[0]:theme[1],'#252827','#1b2021');
       const top=y-z*.56, left=x+z*.2;texture(b.style===2?'brick':'roof',left,top,w,h,.9);if(w>70){const grad=ctx.createLinearGradient(left,top,left+w,top+h);grad.addColorStop(0,'#e1e3cc10');grad.addColorStop(1,'#080e132c');ctx.fillStyle=grad;ctx.fillRect(left,top,w,h);for(let j=0;j<12;j++){const k=hash(b.detail*331+b.id*971+j*79),rx=left+5+k%Math.max(1,Math.floor(w-10)),ry=top+5+(k>>>8)%Math.max(1,Math.floor(h-10));ctx.fillStyle=j%3?'#131a1c24':'#d1c9a91c';ctx.fillRect(rx,ry,Math.min(10,w-(rx-left)),2+k%3);}}
       ctx.fillStyle='#b8b7a52a';ctx.fillRect(left,top,w,2);ctx.fillRect(left,top,2,h);ctx.fillStyle='#11191b30';ctx.fillRect(left+w-4,top,4,h);
-      if(b.style===0){ctx.strokeStyle='#878b7c';ctx.lineWidth=2;for(let a=12;a<w-12;a+=24){ctx.strokeRect(left+a,top+12,14,18);ctx.fillStyle='#4b6264';ctx.fillRect(left+a+2,top+14,10,14);}}else if(b.style===1){for(let a=12;a<w-24;a+=32)block(left+a,top+18,18,14,7,'#6c7370','#414944','#2c3435');}else if(b.style===2){ctx.strokeStyle='#938b72';ctx.lineWidth=1;for(let a=10;a<w-8;a+=10){ctx.beginPath();ctx.moveTo(left+a,top+6);ctx.lineTo(left+a,top+h-9);ctx.stroke();}}else if(b.style===3){ctx.fillStyle='#455a61';ctx.fillRect(left+12,top+12,w-24,28);ctx.strokeStyle='#869c9c';for(let a=16;a<w-12;a+=18){ctx.beginPath();ctx.moveTo(left+a,top+12);ctx.lineTo(left+a,top+40);ctx.stroke();}}else if(b.style===4){ctx.fillStyle='#71674d';ctx.fillRect(left+10,top+8,w-20,12);for(let a=16;a<w-15;a+=20)oval(left+a,top+28,7,5,'#333b37');}else{ctx.strokeStyle='#8c7d68';ctx.strokeRect(left+8,top+8,w-16,h-16);ctx.fillStyle='#52544b';ctx.fillRect(left+8,top+8,8,h-16);}
+      if(district===9&&w>60&&h>35){ctx.fillStyle='#b8d2ce';ctx.fillRect(left+8,top+8,w-16,5);ctx.strokeStyle='#4b7375';for(let j=12;j<w-10;j+=20)ctx.strokeRect(left+j,top+17,12,Math.max(8,Math.min(16,h-25)));}else if(district===2&&w>65&&h>35){ctx.fillStyle='#c5c6b7';ctx.fillRect(left+w/2-4,top+7,8,21);ctx.fillRect(left+w/2-11,top+14,22,7);ctx.fillStyle='#7d534e';ctx.fillRect(left+w/2-2,top+10,4,15);ctx.fillRect(left+w/2-8,top+15,16,5);}else if(b.style===0){ctx.strokeStyle='#878b7c';ctx.lineWidth=2;for(let a=12;a<w-12;a+=24){ctx.strokeRect(left+a,top+12,14,18);ctx.fillStyle='#4b6264';ctx.fillRect(left+a+2,top+14,10,14);}}else if(b.style===1){for(let a=12;a<w-24;a+=32)block(left+a,top+18,18,14,7,'#6c7370','#414944','#2c3435');}else if(b.style===2){ctx.strokeStyle='#938b72';ctx.lineWidth=1;for(let a=10;a<w-8;a+=10){ctx.beginPath();ctx.moveTo(left+a,top+6);ctx.lineTo(left+a,top+h-9);ctx.stroke();}}else if(b.style===3){ctx.fillStyle='#455a61';ctx.fillRect(left+12,top+12,w-24,Math.min(28,h-18));ctx.strokeStyle='#869c9c';for(let a=16;a<w-12;a+=18){ctx.beginPath();ctx.moveTo(left+a,top+12);ctx.lineTo(left+a,top+12+Math.min(28,h-18));ctx.stroke();}}else if(b.style===4){ctx.fillStyle='#71674d';ctx.fillRect(left+10,top+8,w-20,12);for(let a=16;a<w-15;a+=20)oval(left+a,top+28,7,5,'#333b37');}else{ctx.strokeStyle='#8c7d68';ctx.strokeRect(left+8,top+8,w-16,h-16);ctx.fillStyle='#52544b';ctx.fillRect(left+8,top+8,8,h-16);}
       ctx.strokeStyle='#7c786653';ctx.lineWidth=1;
       ctx.strokeRect(left+5,top+5,w-10,h-10);
       if(b.style!==3&&b.style!==0&&w>88&&h>65){ctx.fillStyle='#272d2e';ctx.fillRect(left+15,top+20,w*.30,h*.23);}if(b.style!==1&&w>90&&h>65){block(left+w*.57,top+h*.55,Math.min(25,w*.22),Math.min(18,h*.19),8,'#65645a','#333533','#292d2c');}
