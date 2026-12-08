@@ -21,7 +21,7 @@ jobs:
           ref: main
       - uses: actions/checkout@v4
         with:
-          ref: b18d320bdf1b0a8887bd673e4162c3ca3def1efc
+          ref: 7c5aedeb70104a8e5293fa580ddc1395b91f27c3
           path: reborn-source
           persist-credentials: false
       - uses: actions/setup-node@v4
