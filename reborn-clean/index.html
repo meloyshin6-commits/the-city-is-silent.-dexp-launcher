@@ -115,7 +115,7 @@ const bossData=campaign.bosses[(level-1)%10],bossName=bossData[0]+(cfg.chapter?'
 const scene=new T.Scene();scene.background=new T.Color(0x819096);scene.fog=new T.FogExp2(0x819096,.012);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});const mobileRender=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;const maxRenderRatio=Math.min(devicePixelRatio,profile.settings.graphics==='low'?1:profile.settings.graphics==='high'?(mobileRender?1.5:2):(mobileRender?1.25:1.5));let renderRatio=maxRenderRatio,slowFrames=0,fastFrames=0,qualityTime=0;renderer.setPixelRatio(renderRatio);renderer.setSize(stage.clientWidth,stage.clientHeight);renderer.shadowMap.enabled=profile.settings.graphics!=='low';renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.outputColorSpace=T.SRGBColorSpace;stage.prepend(renderer.domElement);
 const camera=new T.PerspectiveCamera(48,stage.clientWidth/stage.clientHeight,.1,160);const hemi=new T.HemisphereLight(0xc3d3de,0x696052,1.55);scene.add(hemi);
-const sun=new T.DirectionalLight(0xffe6c8,2.65);sun.position.set(-22,34,14);sun.castShadow=true;sun.shadow.mapSize.set(profile.settings.graphics==='high'?2048:1024,profile.settings.graphics==='high'?2048:1024);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:.5,far:100});sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;sun.shadow.radius=2;scene.add(sun,sun.target);
+const sun=new T.DirectionalLight(0xffe6c8,2.65);sun.position.set(-22,34,14);sun.castShadow=true;sun.shadow.mapSize.set(profile.settings.graphics==='high'?2048:1024,profile.settings.graphics==='high'?2048:1024);Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:.5,far:95});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;sun.shadow.radius=2;scene.add(sun,sun.target);
 let sound=null,musicScene='',musicStep=0,musicNext=0,stepClock=0,rotorClock=0,growlClock=0;const hash=n=>{n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return(n^(n>>>16))>>>0};const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 function unlockAudio(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio&&!sound)sound=new Audio();if(sound&&sound.state!=='running')sound.resume().catch(()=>{});}catch{}}
   document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('touchend',unlockAudio,{passive:true});document.addEventListener('click',unlockAudio);
@@ -286,7 +286,21 @@ if([4,5,8].includes(cfg.chapter)){for(let side of [-1,1])for(let z=-39;z<47;z+=1
 if(cfg.chapter===3){for(let side of [-1,1]){box(.09,.08,108,steel,side*10.3,.06,0);box(.09,.08,108,steel,side*11.7,.06,0);for(let z=-52;z<53;z+=1.1)box(2,.1,.24,trim,side*11,.02,z)}}
 if(cfg.chapter===5){box(11,.05,112,mat(0x345c66,.35),27,-.01,0,scene,false)}
 if(cfg.chapter===7){scene.fog.color.set(0xb5c2c4);scene.background.set(0xb5c2c4)}
-const weather=level===1?'day':['day','night','rain','fog'][hash(level*113+Date.now()%997)%4];if(weather==='night'){scene.background.set(0x26353e);scene.fog.color.set(0x26353e);hemi.intensity=.65;sun.intensity=.55}else if(weather==='fog'||weather==='rain'){scene.fog.density=weather==='fog'?.04:.025;sun.intensity=1.1;hemi.intensity=1.5}const rainCount=weather==='rain'?250:0,rainPos=new Float32Array(rainCount*6),rainGeo=new T.BufferGeometry();for(let i=0;i<rainCount;i++){const x=(rand()-.5)*35,y=rand()*18,z=(rand()-.5)*40;rainPos.set([x,y,z,x+.06,y-.65,z+.02],i*6)}rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3));const rainLines=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xb5c9d1,transparent:true,opacity:.28}));scene.add(rainLines);function weatherTick(dt){rainLines.visible=!!rainCount&&!room;rainLines.position.set(player.root.position.x,0,player.root.position.z);if(!rainLines.visible)return;for(let i=0;i<rainCount;i++){let j=i*6;rainPos[j+1]-=dt*13;rainPos[j+4]-=dt*13;if(rainPos[j+1]<0){rainPos[j+1]+=18;rainPos[j+4]+=18}}rainGeo.attributes.position.needsUpdate=true;}
+const weather=level===1?'day':['day','night','rain','fog'][hash(level*113+Date.now()%997)%4];
+ // One consistent filmic lighting scheme per weather, with physically lit materials.
+const lightingPresets={
+ day:{sky:0x84939a,fog:.0105,hemiSky:0xc9d9e5,hemiGround:0x635b4c,fill:1.55,key:2.55,keyColor:0xffe6c8,exposure:1.02,offset:[-22,34,14]},
+ night:{sky:0x283941,fog:.017,hemiSky:0xa0bdd5,hemiGround:0x4c5050,fill:.85,key:.68,keyColor:0xc2d6ef,exposure:1.10,offset:[-18,30,17]},
+ rain:{sky:0x76868b,fog:.023,hemiSky:0xc5d5db,hemiGround:0x6a6b60,fill:1.68,key:.84,keyColor:0xd9e5e6,exposure:1.02,offset:[-20,34,12]},
+ fog:{sky:0x929e9e,fog:.034,hemiSky:0xd5dcda,hemiGround:0x74776d,fill:1.75,key:.74,keyColor:0xe9e5d4,exposure:1.0,offset:[-20,34,12]}
+};
+const outdoorLight={...lightingPresets[weather]};
+if(cfg.chapter===7&&weather!=='night'){outdoorLight.sky=weather==='day'?0xb1bfc5:0x9baeb4;outdoorLight.keyColor=0xe3ebf2;outdoorLight.hemiGround=0x8a9595}
+const indoorLight={...outdoorLight,sky:0x4c565a,fog:.013,hemiSky:0xc0c9c6,hemiGround:0x555044,fill:1.22,key:1.35,keyColor:0xe6d6be,exposure:1.06,offset:[-12,25,11]};
+let litInterior=false;
+function applySceneLight(preset){scene.background.set(preset.sky);scene.fog.color.set(preset.sky);scene.fog.density=preset.fog;hemi.color.set(preset.hemiSky);hemi.groundColor.set(preset.hemiGround);hemi.intensity=preset.fill;sun.color.set(preset.keyColor);sun.intensity=preset.key;renderer.toneMappingExposure=preset.exposure}
+applySceneLight(outdoorLight);
+const rainCount=weather==='rain'?250:0,rainPos=new Float32Array(rainCount*6),rainGeo=new T.BufferGeometry();for(let i=0;i<rainCount;i++){const x=(rand()-.5)*35,y=rand()*18,z=(rand()-.5)*40;rainPos.set([x,y,z,x+.06,y-.65,z+.02],i*6)}rainGeo.setAttribute('position',new T.BufferAttribute(rainPos,3));const rainLines=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xb5c9d1,transparent:true,opacity:.28}));scene.add(rainLines);function weatherTick(dt){rainLines.visible=!!rainCount&&!room;rainLines.position.set(player.root.position.x,0,player.root.position.z);if(!rainLines.visible)return;for(let i=0;i<rainCount;i++){let j=i*6;rainPos[j+1]-=dt*13;rainPos[j+4]-=dt*13;if(rainPos[j+1]<0){rainPos[j+1]+=18;rainPos[j+4]+=18}}rainGeo.attributes.position.needsUpdate=true;}
 
 // Beveled, cross-section vehicle shells. Dimensions in metres, matching character rigs.
 function vehicleShell(parent,sections,material){const verts=[],indices=[];for(const [z,w,b,t] of sections){const p=[[-w*.78,b],[-w,b+.12],[-w,t-.10],[-w*.84,t],[w*.84,t],[w,t-.10],[w,b+.12],[w*.78,b]];for(const [x,y] of p)verts.push(x,y,z)}for(let i=0;i<sections.length-1;i++)for(let j=0;j<8;j++){const a=i*8+j,b=i*8+(j+1)%8,c=b+8,d=a+8;indices.push(a,b,d,b,c,d)}for(let j=1;j<7;j++){indices.push(0,j,j+1);const a=(sections.length-1)*8;indices.push(a,a+j+1,a+j)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh}
@@ -428,6 +442,37 @@ function streetFurniture(){
  }
 }
 streetFurniture();
+// Grounded contact shading, baked into instanced transparent strips rather than costly SSAO.
+function buildStreetDepth(){
+ const c=document.createElement('canvas');c.width=64;c.height=64;const ctx=c.getContext('2d');
+ const grad=ctx.createLinearGradient(0,0,64,0);grad.addColorStop(0,'rgba(0,0,0,.30)');grad.addColorStop(.38,'rgba(0,0,0,.15)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const shade=new T.MeshBasicMaterial({map,transparent:true,opacity:.65,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,side:T.DoubleSide});
+ const strips=new T.InstancedMesh(new T.PlaneGeometry(1,1),shade,4),dummy=new T.Object3D();
+ let i=0;
+ for(const side of [-1,1]){
+  dummy.position.set(side*6.79,.019,0);dummy.rotation.set(-Math.PI/2,0,side>0?Math.PI:0);dummy.scale.set(.36,111,1);dummy.updateMatrix();strips.setMatrixAt(i++,dummy.matrix);
+  dummy.position.set(side*9.68,.147,0);dummy.rotation.set(-Math.PI/2,0,side>0?Math.PI:0);dummy.scale.set(.60,111,1);dummy.updateMatrix();strips.setMatrixAt(i++,dummy.matrix)
+ }
+ strips.instanceMatrix.needsUpdate=true;strips.computeBoundingSphere();scene.add(strips)
+}
+buildStreetDepth();
+// Two non-shadowed nearby lamps add real shading to characters at night.
+// Only the two closest rows are lit, keeping the cost independent of map length.
+const streetKeys=weather==='night'&&profile.settings.graphics!=='low'?[new T.PointLight(0xffc889,42,12,2),new T.PointLight(0xffc889,42,12,2)]:[];
+for(const l of streetKeys)scene.add(l);
+function updateStreetLight(pos){
+ const inside=!!room;
+ if(inside!==litInterior){litInterior=inside;applySceneLight(inside?indoorLight:outdoorLight)}
+ const offset=(inside?indoorLight:outdoorLight).offset;
+ // Snap the shadow origin to sub-metre cells to reduce crawling edges on mobile.
+ const sx=Math.round(pos.x*8)/8,sz=Math.round(pos.z*8)/8;
+ sun.position.set(sx+offset[0],offset[1],sz+offset[2]);sun.target.position.set(sx,0,sz);
+ if(streetKeys.length){
+  const z=Math.max(-48,Math.min(32,Math.floor(pos.z/16)*16)),side=pos.x<0?-1:1;
+  for(let i=0;i<streetKeys.length;i++){const l=streetKeys[i];l.position.set(side*6.95,4.76,z+i*16);l.intensity=inside?0:42}
+ }
+}
 // Static city batching. All original obstacle data and coordinates stay intact.
 function batchStaticCity(){const unitBox=new T.BoxGeometry(1,1,1),buckets=new Map();scene.updateMatrixWorld(true);const originals=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.geometry?.type!=='BoxGeometry'||Array.isArray(o.material)||o.material.transparent)return;const p=o.geometry.parameters,k=o.material.uuid+'|'+Number(o.castShadow)+'|'+Number(o.receiveShadow);let list=buckets.get(k);if(!list){list=[];buckets.set(k,list)}const m=o.matrixWorld.clone().scale(new T.Vector3(p.width,p.height,p.depth));list.push({o,m});});for(const list of buckets.values()){if(list.length<4)continue;const first=list[0].o,mesh=new T.InstancedMesh(unitBox,first.material,list.length);mesh.castShadow=first.castShadow;mesh.receiveShadow=first.receiveShadow;for(let i=0;i<list.length;i++){mesh.setMatrixAt(i,list[i].m);originals.push(list[i].o)}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();scene.add(mesh)}for(const o of originals){o.removeFromParent();o.geometry.dispose()}}
 if(profile.settings.graphics!=='low'){
@@ -661,6 +706,6 @@ let missionStarted=false;function startMission(){resetInput();closePreview();if(
 $('settingsButton').onclick=showSettings;$('mapButton').onclick=showMap;$('armoryButton').onclick=showArmory;$('skillsButton').onclick=showSkills;$('panelBack').onclick=showMenu;function showStoryArchive(){const p=clearPanel();lineText(p,'Сюжетные сцены');campaign.films.forEach((f,i)=>button(p,f[0],()=>playStory(i,showMenu),i>0&&!profile.cleared.includes(i*10)))}
 pickup(2,4);pickup(-2,-11);pickup(3,-24);$('start').disabled=false;for(const b of $('menuActions').querySelectorAll('button'))b.disabled=false;showMenu();applyControls();updateHud();document.documentElement.lang=profile.language;localeSetup();
 for(const k of ['medkit','grenade','stim','dash','swap'])$(k).onclick=()=>useItem(k);$('exitMenu').onclick=()=>{if(!running||cinematic)return;running=false;resetInput();navigate(level)};
-let frameAverage=1/60;let last=performance.now();renderer.setAnimationLoop(now=>{const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(.05,elapsed);last=now;if(elapsed>1||elapsed>.35&&elapsed>frameAverage*3)resetInput();frameAverage=.92*frameAverage+.08*Math.min(.35,elapsed);if(mobileRender&&running&&elapsed>0&&elapsed<1){slowFrames=elapsed>.038?slowFrames+1:Math.max(0,slowFrames-1);fastFrames=elapsed<.023?fastFrames+1:0;qualityTime+=elapsed;if(qualityTime>2.5&&slowFrames>12&&renderRatio>.75){renderRatio=Math.max(.75,renderRatio-.15);renderer.setPixelRatio(renderRatio);slowFrames=fastFrames=qualityTime=0}else if(qualityTime>12&&fastFrames>240&&renderRatio<maxRenderRatio){renderRatio=Math.min(maxRenderRatio,renderRatio+.1);renderer.setPixelRatio(renderRatio);slowFrames=fastFrames=qualityTime=0}}musicTick();ambience();weatherTick(dt);updateFallen(dt);if(running){try{tick(dt)}catch(err){running=false;$('overlay').hidden=false;$('error').textContent='Ошибка игрового цикла: '+err.message;throw err}}for(let i=tracers.length-1;i>=0;i--){let tr=tracers[i];tr.t-=dt;if(tr.t<=0){scene.remove(tr.l);tr.l.geometry.dispose();tr.l.material.dispose();tracers.splice(i,1)}}let p=player.root.position;const zoom=flightMode?1:stage.clientWidth<stage.clientHeight?.78:.86;camera.position.set(p.x+8*zoom,p.y+18*zoom,p.z+15*zoom);camera.lookAt(p.x,flightMode?Math.min(4,heli.position.y):0,flightMode?heli.position.z:p.z-2.2);sun.position.set(p.x-22,34,p.z+14);sun.target.position.set(p.x,0,p.z);if(cinematic)tickFilm(dt);else renderer.render(scene,camera)});
+let frameAverage=1/60;let last=performance.now();renderer.setAnimationLoop(now=>{const elapsed=Math.max(0,(now-last)/1000);let dt=Math.min(.05,elapsed);last=now;if(elapsed>1||elapsed>.35&&elapsed>frameAverage*3)resetInput();frameAverage=.92*frameAverage+.08*Math.min(.35,elapsed);if(mobileRender&&running&&elapsed>0&&elapsed<1){slowFrames=elapsed>.038?slowFrames+1:Math.max(0,slowFrames-1);fastFrames=elapsed<.023?fastFrames+1:0;qualityTime+=elapsed;if(qualityTime>2.5&&slowFrames>12&&renderRatio>.75){renderRatio=Math.max(.75,renderRatio-.15);renderer.setPixelRatio(renderRatio);slowFrames=fastFrames=qualityTime=0}else if(qualityTime>12&&fastFrames>240&&renderRatio<maxRenderRatio){renderRatio=Math.min(maxRenderRatio,renderRatio+.1);renderer.setPixelRatio(renderRatio);slowFrames=fastFrames=qualityTime=0}}musicTick();ambience();weatherTick(dt);updateFallen(dt);if(running){try{tick(dt)}catch(err){running=false;$('overlay').hidden=false;$('error').textContent='Ошибка игрового цикла: '+err.message;throw err}}for(let i=tracers.length-1;i>=0;i--){let tr=tracers[i];tr.t-=dt;if(tr.t<=0){scene.remove(tr.l);tr.l.geometry.dispose();tr.l.material.dispose();tracers.splice(i,1)}}let p=player.root.position;const zoom=flightMode?1:stage.clientWidth<stage.clientHeight?.78:.86;camera.position.set(p.x+8*zoom,p.y+18*zoom,p.z+15*zoom);camera.lookAt(p.x,flightMode?Math.min(4,heli.position.y):0,flightMode?heli.position.z:p.z-2.2);updateStreetLight(p);if(cinematic)tickFilm(dt);else renderer.render(scene,camera)});
 }catch(e){$('error').textContent='Не удалось запустить 3D ('+bootStage+'): '+(e?.message||String(e));$('brief').textContent='Ошибка загрузки. Нажмите «Повторить».';$('start').textContent='Повторить';$('start').disabled=false;$('start').onclick=()=>location.reload();console.error(e)}
 </script></body></html>
