@@ -109,8 +109,8 @@ jobs:
             const mobileAmmo=await mobile.locator('#ammo').textContent();
             await mobile.getByRole('button',{name:'Огонь и прицеливание'}).tap();
             assert.notEqual(await mobile.locator('#ammo').textContent(),mobileAmmo);
-            await mobile.locator('#pause').tap();
-            await mobile.getByRole('button',{name:'Продолжить'}).tap();
+            assert.equal(await mobile.locator('#pause,#radar').count(),0);
+            assert.equal(await mobile.getByRole('button',{name:'Выйти в меню',exact:true}).count(),1);
             await mobile.screenshot({path:'mobile.png',timeout:90000});
             assert.deepEqual(failures,[]);
           } catch(e) { await page.screenshot({path:'failure.png',timeout:15000}).catch(()=>{}); throw e; }
