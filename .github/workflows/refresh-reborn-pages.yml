@@ -11,7 +11,22 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Request build of current publishing branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Verify published 3D preview
+        run: |
+          set -eu
+          base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher/reborn-preview"
+          for attempt in $(seq 1 36); do
+            if curl -fsSL --max-time 10 "$base/index.html?verify=$GITHUB_SHA" -o /tmp/reborn-index.html && cmp -s /tmp/reborn-index.html reborn-preview/index.html && curl -fsSL --max-time 10 "$base/campaign.js?verify=$GITHUB_SHA" -o /tmp/reborn-campaign.js && cmp -s /tmp/reborn-campaign.js reborn-preview/campaign.js && curl -fsSL --max-time 10 "$base/locales.js?verify=$GITHUB_SHA" -o /tmp/reborn-locales.js && cmp -s /tmp/reborn-locales.js reborn-preview/locales.js; then
+              echo "Published HTML, campaign and locales match the tested preview."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Published preview could not be verified."
+          exit 1
