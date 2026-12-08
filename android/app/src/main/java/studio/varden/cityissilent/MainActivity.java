@@ -38,8 +38,8 @@ public class MainActivity extends Activity {
  }
  private boolean resumed;
  private boolean hasWindowFocus;
- private final Runnable flushEvents=()->{if(destroyed||web==null||!resumed||!hasWindowFocus)return;while(!pendingEvents.isEmpty())web.evaluateJavascript(pendingEvents.removeFirst(),null);};
  private final java.util.ArrayDeque<String> pendingEvents=new java.util.ArrayDeque<>();
+ private final Runnable flushEvents=()->{if(destroyed||web==null||!resumed||!hasWindowFocus)return;while(!pendingEvents.isEmpty())web.evaluateJavascript(pendingEvents.removeFirst(),null);};
  private void event(int token,String status){event(token,status,"");}
  private void event(int token,String status,String detail){
   android.util.Log.i("CityAds",status+" "+detail);
