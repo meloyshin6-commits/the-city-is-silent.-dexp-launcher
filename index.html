@@ -502,6 +502,78 @@
 #gorod-molchit .gm-menu .gm-skill-grid{grid-template-columns:1fr}
 }
 </style>
+<style id="vars-ui-layout-v1">
+/* Match the approved UI mockup: persistent sidebar, live top bar, two-column arsenal. */
+#gorod-molchit .gm-menu{--vars-nav:clamp(104px,17%,158px);--vars-head:38px;display:grid;grid-template-columns:var(--vars-nav) minmax(0,1fr);grid-template-rows:var(--vars-head) minmax(0,1fr);gap:0;align-items:stretch;padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);background:linear-gradient(90deg,#0d1715a6,#10181520 80%)}
+#gorod-molchit .gm-screen[data-scene="title"] .gm-menu{grid-template-columns:var(--vars-nav) minmax(0,1fr);column-gap:0;background:linear-gradient(90deg,#101815a6,#10181520 80%)}
+#gorod-molchit .gm-menu>.gm-ui-head{grid-column:1/-1;grid-row:1;z-index:13;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:0 12px;background:#141e1b;border-bottom:1px solid #3a4942;color:#e4e6dc;font-size:11px}
+#gorod-molchit .gm-ui-brand{font-size:15px;letter-spacing:2px;font-weight:900;white-space:nowrap}
+#gorod-molchit .gm-ui-brand small{font-weight:500;letter-spacing:1px;font-size:9px;color:#a7b3a9;margin-left:7px}
+#gorod-molchit .gm-ui-balances{display:flex;align-items:center;gap:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#gorod-molchit .gm-ui-coins{color:#e2bf86}#gorod-molchit .gm-ui-gems{color:#8ed1da}
+#gorod-molchit .gm-menu>.gm-menu-nav{grid-column:1;grid-row:2;align-self:stretch;justify-self:stretch;width:100%;max-width:none;min-height:0;z-index:13;background:#141c19;border-right:1px solid #3a4942;padding:6px;gap:3px;overflow-y:auto;overflow-x:hidden}
+#gorod-molchit .gm-menu>.gm-menu-nav .gm-extra{gap:3px}
+#gorod-molchit .gm-menu>.gm-menu-nav button{background:transparent;border:1px solid transparent;border-left:3px solid transparent;box-shadow:none;border-radius:4px;min-height:30px;height:auto;padding:6px 5px;line-height:1.2;font-size:11px;gap:6px;color:#e2e8de;justify-content:flex-start}
+#gorod-molchit .gm-menu>.gm-menu-nav button::after{display:none}
+#gorod-molchit .gm-menu>.gm-menu-nav button>.gm-ui-icon{width:16px;height:16px;flex-shrink:0}
+#gorod-molchit .gm-menu>.gm-menu-nav button[data-ui-icon]::before{display:none}
+#gorod-molchit .gm-menu>.gm-menu-nav button.is-current{background:#332f25;border-color:#61543d;border-left-color:#d3ad79;color:#f2d3ab}
+#gorod-molchit .gm-menu>.gm-menu-text{grid-column:2;grid-row:2;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:0;max-height:none;min-width:0;padding:clamp(10px,4vw,36px);overflow:auto;background:linear-gradient(90deg,#0b1412b8,#10181530 70%,transparent)}
+#gorod-molchit .gm-screen[data-scene="title"] .gm-menu-text h2{font-size:clamp(30px,11vh,76px);margin:7px 0 9px}
+#gorod-molchit .gm-menu .gm-menu-text .gm-help{display:none}
+#gorod-molchit .gm-menu .gm-menu-text .gm-actions{margin-top:7px;width:min(100%,205px);display:flex;flex-direction:column;gap:5px}
+#gorod-molchit .gm-menu .gm-menu-text .gm-actions button{width:100%;min-width:0;min-height:30px;height:auto;padding:7px 12px;text-align:left;border-radius:4px;border:1px solid #526458;background:#1a2522d9;color:#e4e8df;font-size:11px}
+#gorod-molchit .gm-menu .gm-menu-text .gm-actions [data-play]{background:#c9a16e;border-color:#e0bb89;color:#172019;font-weight:850;font-size:13px}
+#gorod-molchit .gm-menu .gm-menu-text .gm-menu-status{font-size:10px;margin:6px 0 0}
+#gorod-molchit .gm-menu>.gm-panel{inset:calc(var(--safe-t) + var(--vars-head)) var(--safe-r) var(--safe-b) calc(var(--safe-l) + var(--vars-nav));border:0;border-radius:0;box-shadow:none;padding:10px;background:radial-gradient(ellipse at 70% 20%,#2c3932,#18211e 72%);min-width:0}
+#gorod-molchit .gm-menu>.gm-panel[hidden]{display:none!important}
+#gorod-molchit .gm-menu .gm-showcase{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(72px,1fr) minmax(52px,.8fr);gap:6px;overflow:hidden}
+#gorod-molchit .gm-menu .gm-showcase-preview{grid-column:1;grid-row:1;min-height:0}
+#gorod-molchit .gm-menu .gm-showcase-list{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;gap:4px;overflow:auto;padding-right:2px}
+#gorod-molchit .gm-menu .gm-showcase-details{grid-column:2;grid-row:1/3;min-height:0}
+#gorod-molchit .gm-menu .gm-showcase-card{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:66px;height:auto;padding:4px!important;min-width:0}
+#gorod-molchit .gm-menu .gm-showcase-card>div{width:100%;height:32px;min-height:32px;align-self:stretch}
+#gorod-molchit .gm-menu .gm-showcase-card>span,#gorod-molchit .gm-menu .gm-showcase-card>small{font-size:9px;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#gorod-molchit .gm-menu .gm-showcase-details .gm-ui-stat{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid #3a4942;color:#c2cdc1;font-size:10px}
+#gorod-molchit .gm-menu .gm-showcase-details .gm-ui-stat b{color:#e6e5d9;text-align:right;font-variant-numeric:tabular-nums}
+#gorod-molchit .gm-menu .gm-skills-panel .gm-ui-skill-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:6px 0;align-items:start}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-grid{margin:0;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-branch{padding:4px;gap:5px}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-branch h4{font-size:10px;text-align:center;overflow-wrap:anywhere}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-branch>small{display:none}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:48px;padding:4px 2px;gap:3px}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node>.gm-ui-icon{width:18px;height:18px}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node>strong{font-size:9px;line-height:1.15}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node>.gm-skill-pips{width:90%}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node>span,#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node>small{display:none}
+#gorod-molchit .gm-menu .gm-ui-skill-layout .gm-skill-node.is-current{border-color:#d3ad79;background:#3e372a;opacity:1}
+#gorod-molchit .gm-menu .gm-ui-skill-details{padding:9px;border:1px solid #465349;background:#1a241f;border-radius:5px;min-width:0;position:sticky;top:0;font-size:11px;line-height:1.4}
+#gorod-molchit .gm-menu .gm-ui-skill-details>.gm-ui-icon{width:26px;height:26px;color:#d3ad79}
+#gorod-molchit .gm-menu .gm-ui-skill-details h4{margin:5px 0;font-size:14px}
+#gorod-molchit .gm-menu .gm-ui-skill-details button{width:100%;margin:7px 0 0;font-size:11px}
+#gorod-molchit .gm-menu .gm-ui-skill-details button:not(:disabled){background:#c9a16e;color:#172019;border-color:#e0bb89;font-weight:800}
+#gorod-molchit .gm-menu .gm-settings-panel>.gm-item{background:transparent;border:0;border-bottom:1px solid #37443c;border-radius:0;margin:0;padding:6px 2px}
+#gorod-molchit .gm-menu .gm-settings-panel .gm-item-art{background:transparent;border:0}
+@media(max-height:460px) and (orientation:landscape){
+#gorod-molchit .gm-menu{--vars-head:32px}
+#gorod-molchit .gm-menu>.gm-menu-nav{padding:4px;gap:2px}
+#gorod-molchit .gm-menu>.gm-menu-nav button{min-height:28px;padding:4px 3px;font-size:10px}
+#gorod-molchit .gm-menu>.gm-panel{padding:7px}
+#gorod-molchit .gm-menu .gm-menu-text{padding:10px 18px}
+#gorod-molchit .gm-menu .gm-showcase-card>div{height:28px;min-height:28px}
+}
+@media(max-width:520px) and (orientation:portrait){
+#gorod-molchit .gm-menu{--vars-nav:82px}
+#gorod-molchit .gm-menu>.gm-menu-nav button{font-size:9px;gap:3px;padding:5px 1px}
+#gorod-molchit .gm-menu>.gm-menu-nav button>.gm-ui-icon{width:13px;height:13px}
+#gorod-molchit .gm-ui-brand small{display:none}
+#gorod-molchit .gm-ui-balances{gap:6px;font-size:9px}
+#gorod-molchit .gm-menu .gm-showcase{grid-template-columns:minmax(0,1fr);grid-template-rows:100px auto minmax(95px,auto);overflow-y:auto}
+#gorod-molchit .gm-menu .gm-showcase-details{grid-column:1;grid-row:3}
+#gorod-molchit .gm-menu .gm-skills-panel .gm-ui-skill-layout{grid-template-columns:1fr}
+#gorod-molchit .gm-menu .gm-ui-skill-details{position:static}
+}
+</style>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -717,16 +789,16 @@
   const skillFree=()=>Math.max(0,skillBudget()-skillSpent());
   function skillCanBuy(id){const branch=skillBranches.find(b=>b.nodes.some(n=>n[0]===id));if(!branch||skillRank(id)>=5||skillFree()<1)return false;const i=branch.nodes.findIndex(n=>n[0]===id);return i===0||skillRank(branch.nodes[i-1][0])>=3;}
   function skillBuy(id){if(!skillCanBuy(id))return false;profile.skills[id]=skillRank(id)+1;save();return true;}
+  let uiSkillSelected='damage';
   function skillsPanel(){
-    openPanel('ДРЕВО НАВЫКОВ');panel.classList.add('gm-skills-panel');
+    openPanel('ДРЕВО НАВЫКОВ');panel.classList.add('gm-skills-panel');uiSelectNav('skills');
     const summary=document.createElement('div');summary.className='gm-skill-summary';summary.textContent='Ур. '+rankInfo().level+' / 150 · Свободно '+skillFree()+' · Потрачено '+skillSpent()+' / 30';panel.append(summary);
     msg('1 очко каждые 5 уровней. Следующий навык ветки открывается при 3/5 предыдущего.');
-    const grid=document.createElement('div');grid.className='gm-skill-grid';panel.append(grid);
-    for(const b of skillBranches){const col=document.createElement('section');col.className='gm-skill-branch';col.style.setProperty('--branch',b.color);const h=document.createElement('h4');h.textContent=b.name;const sub=document.createElement('small');sub.textContent=b.role;col.append(h,sub);
-      b.nodes.forEach(([id,title,desc,step,unit],i)=>{const lv=skillRank(id),locked=i>0&&skillRank(b.nodes[i-1][0])<3;const node=document.createElement('button');node.type='button';node.className='gm-skill-node'+(locked?' locked':'')+(lv===5?' maxed':'');node.disabled=!skillCanBuy(id);
-        const name=document.createElement('strong');name.textContent=title+' · '+lv+'/5';const bar=document.createElement('div');bar.className='gm-skill-pips';for(let j=0;j<5;j++){const pip=document.createElement('i');if(j<lv)pip.className='filled';bar.append(pip);}const stat=document.createElement('span');stat.textContent=desc+' +'+Math.round(step*lv*10)/10+unit;const state=document.createElement('small');state.textContent=locked?'Нужно 3/5: '+b.nodes[i-1][1]:lv===5?'МАКСИМУМ':skillFree()>0?'Улучшить · 1 очко':'Следующее очко за EXP';node.insertAdjacentHTML('beforeend',uiIcon(id));node.append(name,bar,stat,state);node.onclick=()=>{if(skillBuy(id))skillsPanel();};col.append(node);});
-      grid.append(col);
-    }
+    const layout=document.createElement('div');layout.className='gm-ui-skill-layout';const grid=document.createElement('div');grid.className='gm-skill-grid';const details=document.createElement('div');details.className='gm-ui-skill-details';layout.append(grid,details);panel.append(layout);const cards=[];
+    function select(id){uiSkillSelected=id;const branch=skillBranches.find(b=>b.nodes.some(n=>n[0]===id));if(!branch)return;const i=branch.nodes.findIndex(n=>n[0]===id),[key,title,desc,step,unit]=branch.nodes[i],lv=skillRank(id),locked=i>0&&skillRank(branch.nodes[i-1][0])<3;for(const [k,b] of cards){b.classList.toggle('is-current',k===id);b.setAttribute('aria-pressed',String(k===id));}
+      details.innerHTML=uiIcon(key);const h=document.createElement('h4');h.textContent=title;const rank=document.createElement('strong');rank.textContent=lv+'/5';const stat=document.createElement('p');stat.textContent=desc+' +'+Math.round(step*lv*10)/10+unit;const req=document.createElement('p');req.textContent=locked?'Нужно 3/5: '+branch.nodes[i-1][1]:lv===5?'МАКСИМУМ':skillFree()>0?'Улучшить · 1 очко':'Следующее очко за EXP';const action=document.createElement('button');action.type='button';action.disabled=!skillCanBuy(id);action.textContent='Улучшить · 1 очко';action.onclick=()=>{if(skillBuy(id))skillsPanel();};details.append(h,rank,stat,req,action);}
+    for(const b of skillBranches){const col=document.createElement('section');col.className='gm-skill-branch';col.style.setProperty('--branch',b.color);const h=document.createElement('h4');h.textContent=b.name;col.append(h);b.nodes.forEach(([id,title,desc,step,unit],i)=>{const lv=skillRank(id),locked=i>0&&skillRank(b.nodes[i-1][0])<3;const node=document.createElement('button');node.type='button';node.className='gm-skill-node'+(locked?' locked':'')+(lv===5?' maxed':'');node.innerHTML=uiIcon(id);const name=document.createElement('strong');name.textContent=title+' · '+lv+'/5';const bar=document.createElement('div');bar.className='gm-skill-pips';for(let j=0;j<5;j++){const pip=document.createElement('i');if(j<lv)pip.className='filled';bar.append(pip);}node.append(name,bar);node.onclick=()=>select(id);cards.push([id,node]);col.append(node);});grid.append(col);}
+    select(uiSkillSelected);
     const resetButton=document.createElement('button');resetButton.type='button';resetButton.textContent='Сбросить навыки бесплатно';resetButton.disabled=skillSpent()===0;resetButton.onclick=()=>{if(skillSpent()&&confirm('Вернуть все очки навыков? Оружие, экипировка и уровень останутся.')){profile.skills={};save();skillsPanel();}};panel.append(resetButton);btn('Прокачка за EXP',xpUpgrades);btn('Навыки',skillsHome);
   }
   const avatarCatalog=[
@@ -784,7 +856,7 @@
 
   const EVENTS_ENABLED=false;
   let eventMode=false,chosenDifficulty=0;const difficulties=[['Обычная',1,1],['Ветеран',1.25,1.5],['Кошмар',1.55,2],['Ад',1.9,3]];
-  function refreshWallet(){hudText(wallet,profile.coins+(playing?(game?.fieldCoins||0):0));hudText(gemHud,profile.crystals+(playing?(game?.fieldGems||0):0));refreshPlayerProfile();}
+  function refreshWallet(){hudText(wallet,profile.coins+(playing?(game?.fieldCoins||0):0));hudText(gemHud,profile.crystals+(playing?(game?.fieldGems||0):0));refreshPlayerProfile();if(get('[data-ui-coins]'))refreshUiHead();}
   const adBanner=document.createElement('button');
   adBanner.className='gm-ad-demo-banner';adBanner.type='button';adBanner.hidden=true;
   get('.gm-hud-top').append(adBanner);
@@ -1099,7 +1171,7 @@
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
       if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
-      const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const info=document.createElement('p');info.textContent=o.desc.split(' · ').join('\n');const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
+      const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const info=document.createElement('div');for(const part of o.desc.split(' · ')){const m=part.match(/^(Магазин|Урон|Интервал|Дальность) (.+)$/);if(m){const line=document.createElement('div');line.className='gm-ui-stat';const a=document.createElement('span'),b=document.createElement('b');a.textContent=m[1];b.textContent=m[2];line.append(a,b);info.append(line);}else{const p=document.createElement('p');p.textContent=part;info.append(p);}}const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
       const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
     }
     for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
@@ -1149,10 +1221,18 @@
     paint();
   }
   function applyControls(){for(const [k,el] of [['stick',stick],['fire',fire],['reload',get('.gm-reload')]]){const c=profile.controls[k];const size=Math.min(c.size,Math.max(40,height*.4));el.style.width=size+'px';el.style.height=size+'px';el.style.opacity=String((c.opacity??100)/100);if(k!=='reload')el.style.setProperty('--threshold',(c.deadzone*.64)+'%');el.style.left='clamp('+size/2+'px, '+c.x+'%, calc(100% - '+size/2+'px))';el.style.top='clamp('+size/2+'px, '+c.y+'%, calc(100% - '+size/2+'px))';}}
-  get('[data-settings]').onclick=settings;const skillButton=document.createElement('button');skillButton.type='button';skillButton.textContent='Навыки';skillButton.dataset.uiIcon='skills';skillButton.onclick=skillsHome;get('.gm-extra').insertBefore(skillButton,get('[data-settings]'));for(const [q,k] of [['[data-play]','play'],['[data-armory]','armory'],['[data-settings]','settings']])get(q).dataset.uiIcon=k;const quick=document.createElement('div');quick.className='gm-quicklinks';for(const [label,k,fn] of [['Профиль','profile',playerProfilePanel],['Кристаллы','crystal',crystalStore]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.uiIcon=k;b.onclick=fn;quick.append(b);}get('.gm-menu-nav').append(quick);
+  get('[data-settings]').onclick=settings;
+  const uiHead=document.createElement('div');uiHead.className='gm-ui-head';uiHead.innerHTML='<div class="gm-ui-brand">VΛRS <small>THE CITY IS SILENT</small></div><div class="gm-ui-balances"><span class="gm-ui-coins">◉ <b data-ui-coins>0</b></span><span class="gm-ui-gems">◆ <b data-ui-gems>0</b></span><span>LVL <b data-ui-rank>1</b></span></div>';menu.prepend(uiHead);
+  const uiNav=get('.gm-menu-nav'),uiExtra=get('.gm-extra'),uiActions=get('.gm-actions');get('.gm-menu-text').append(uiActions);
+  function uiSelectNav(id){for(const b of uiNav.querySelectorAll('[data-ui-page]')){const active=b.dataset.uiPage===id;b.classList.toggle('is-current',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
+  function uiNavButton(label,id,icon,fn,existing=null){const b=existing||document.createElement('button');b.type='button';b.dataset.uiPage=id;b.innerHTML=uiIcon(icon);const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=()=>{fn();uiSelectNav(id);};uiExtra.append(b);return b;}
+  uiNavButton('Главная','home','profile',()=>{if(!panel.hidden){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;}});uiNavButton('Кампания','campaign','play',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);});uiNavButton('Арсенал','armory','armory',()=>{activeTab='Оружие';armory();},get('[data-armory]'));uiNavButton('Навыки','skills','skills',skillsPanel);uiNavButton('Магазин','shop','crystal',crystalStore);uiNavButton('Профиль','profile','profile',playerProfilePanel);uiNavButton('Настройки','settings','settings',settings,get('[data-settings]'));uiSelectNav('home');
+  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);
+  if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(panel.hidden)uiSelectNav('home');}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+  function refreshUiHead(){get('[data-ui-coins]').textContent=String(profile.coins);get('[data-ui-gems]').textContent=String(profile.crystals);get('[data-ui-rank]').textContent=String(rankInfo().level);}
   function loadoutPanel(){openPanel('ПОДГОТОВКА К ВЫЛЕТУ · '+selectedLevel);msg(LEVELS[selectedLevel-1].task.title);const primary=document.createElement('select'),second=document.createElement('select'),difficulty=document.createElement('select');function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}for(const n of profile.guns){opt(primary,n,n);opt(second,n,n);}opt(second,'','Без запасного оружия');primary.value=profile.gun;second.value=profile.secondary||'';difficulties.forEach(([n,f,r],i)=>{const o=document.createElement('option');o.value=i;o.textContent=n+' · награды ×'+r;o.disabled=i>0&&!profile.cleared.includes(selectedLevel);difficulty.append(o);});difficulty.value=String(profile.cleared.includes(selectedLevel)?chosenDifficulty:0);for(const [n,el] of [['Основное оружие',primary],['Запасное оружие',second],['Сложность',difficulty]]){const row=document.createElement('label');row.className='gm-loadout-row';row.textContent=n;row.append(el);panel.append(row);}msg('Аптечки: '+profile.consumables.medkit+' · Гранаты: '+profile.consumables.grenade+' · Стимуляторы: '+profile.consumables.stim);btn('Вылететь',()=>{profile.gun=primary.value;profile.secondary=second.value===primary.value?'':second.value;chosenDifficulty=Number(difficulty.value)||0;save();panel.hidden=true;start();});}
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');msg('Выживи и уничтожь 30 заражённых. Прогресс кампании не меняется.');btn('Начать выживание',()=>{selectedLevel=Math.min(100,Math.max(3,profile.unlocked));chosenDifficulty=0;panel.hidden=true;eventMode=true;start();});}
-  get('[data-armory]').onclick=()=>{activeTab='Оружие';armory();};const eventButton=get('[data-events]');eventButton.hidden=true;eventButton.disabled=true;eventButton.onclick=events;
+  get('[data-armory]').onclick=()=>{activeTab='Оружие';armory();uiSelectNav('armory');};const eventButton=get('[data-events]');eventButton.hidden=true;eventButton.disabled=true;eventButton.onclick=events;
   function lootContents(id){
     const c=cfg(),index=[...game.lootIds].indexOf(id),type=Math.max(0,index)%4,roll=hash(id+game.missionLevel*137+game.lootSeed)%100;
     const loot=[{name:'Ящик боеприпасов',cash:c.cash,bullets:12+Math.floor(game.missionLevel*.5),gems:0,heal:0},{name:'Тайник разведки',cash:c.cash+4,bullets:8+Math.floor(game.missionLevel*.4),gems:c.gems,heal:0},{name:'Медицинский склад',cash:Math.max(1,c.cash-2),bullets:6+Math.floor(game.missionLevel*.3),gems:0,heal:28},{name:'Склад снабжения',cash:c.cash+8,bullets:12+Math.floor(game.missionLevel*.4),gems:0,heal:15}][type];if(roll<12&&!profile.cleared.includes(game.missionLevel)){loot.name='Редкий тайник';loot.cash+=c.cash;loot.gems+=2;loot.heal+=10;}if(profile.cleared.includes(game.missionLevel)){loot.cash=Math.max(1,Math.floor(loot.cash*.6));loot.gems=0;}return loot;
@@ -2123,7 +2203,7 @@
   });
   reloadButton.addEventListener('click',e=>{if(e.detail===0&&playing&&!adPaused)reload();});
   get('.gm-close').addEventListener('click',()=>{if(!adPaused)showMenu(null);});
-  get('[data-play]').addEventListener('click',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);});
+  get('[data-play]').addEventListener('click',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);uiSelectNav('campaign');});
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR','KeyE'];
   window.addEventListener('keydown',e=>{
     if(!playing||adPaused||!controls.includes(e.code)||e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
@@ -2146,7 +2226,7 @@
     const interval=profile.graphics==='low'?1000/30:1000/60;if(playing&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     startFrameLoop();
   }
-  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();showIntro();
+  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();showIntro();
 })();
 </script>
 </main>
