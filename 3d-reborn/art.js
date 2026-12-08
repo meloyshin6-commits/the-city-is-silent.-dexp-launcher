@@ -1,12 +1,12 @@
 'use strict';
 window.RebornArt=function(canvas,quality){
 const B=window.BABYLON,V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z),C=hex=>B.Color3.FromHexString(hex),hi=quality==='high'||quality==='ultra',ultra=quality==='ultra';const engine=new B.Engine(canvas,true,{stencil:false,preserveDrawingBuffer:false,adaptToDeviceRatio:false});engine.setHardwareScalingLevel(1); // Explicit DPR-aware drawing buffer in resize().
-const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.13,.19,.20,1);scene.skipPointerMovePicking=true;const camera=new B.FreeCamera('tactical',V(8,14,-16),scene);camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.minZ=.1;camera.maxZ=80;scene.activeCamera=camera;
-const sky=new B.HemisphericLight('sky',V(0,1,0),scene);sky.intensity=.65;sky.diffuse=C('#d6d9df');sky.groundColor=C('#6e6253');const sun=new B.DirectionalLight('late sunlight',V(-.85,-1,.60),scene);sun.position=V(16,24,-15);sun.intensity=1.12;sun.diffuse=C('#f4dfbc');sun.shadowMinZ=1;sun.shadowMaxZ=75;let shadow=null;
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.115,.145,.151,1);scene.fogMode=B.Scene.FOGMODE_LINEAR;scene.fogColor=new B.Color3(.23,.27,.27);scene.fogStart=27;scene.fogEnd=66;scene.skipPointerMovePicking=true;const camera=new B.FreeCamera('tactical',V(8,14,-16),scene);camera.mode=B.Camera.ORTHOGRAPHIC_CAMERA;camera.minZ=.1;camera.maxZ=80;scene.activeCamera=camera;
+const sky=new B.HemisphericLight('sky',V(0,1,0),scene);sky.intensity=.52;sky.diffuse=C('#c6d0d5');sky.groundColor=C('#6c6b60');const sun=new B.DirectionalLight('late sunlight',V(-.85,-1,.60),scene);sun.position=V(16,24,-15);sun.intensity=1.0;sun.diffuse=C('#e8d9c0');sun.shadowMinZ=1;sun.shadowMaxZ=75;let shadow=null;
 if(quality!=='low'){shadow=new B.ShadowGenerator(ultra?2048:1024,sun);shadow.bias=.0007;shadow.normalBias=.025;if(engine.webGLVersion>=2)shadow.usePercentageCloserFiltering=true;else shadow.usePoissonSampling=true;shadow.darkness=.20;}
 let pipeline=null;if(hi&&engine.webGLVersion>=2&&B.DefaultRenderingPipeline){try{pipeline=new B.DefaultRenderingPipeline('smooth',true,scene,[camera]);pipeline.fxaaEnabled=true;pipeline.samples=ultra?Math.max(1,Math.min(4,engine.getCaps().maxMSAASamples||1)):1;pipeline.bloomEnabled=false;scene.imageProcessingConfiguration.contrast=1.10;scene.imageProcessingConfiguration.exposure=1;scene.imageProcessingConfiguration.toneMappingEnabled=false;}catch(e){if(pipeline)try{pipeline.dispose()}catch{}pipeline=null}}
 const mats=new Map(),groups=new Map(),walls=[],colliders=[];let interiorRoof=null;function mat(name,color,shine=.06,em=null){const m=new B.StandardMaterial(name,scene);m.diffuseColor=C(color);m.specularColor=new B.Color3(shine,shine,shine);m.specularPower=64;if(em)m.emissiveColor=C(em);mats.set(name,m);return m}
-function pattern(name,base,kind){const m=mat(name,'#ffffff');const size=ultra?2048:hi?1024:quality==='normal'?512:256,t=new B.DynamicTexture(name+' texture',{width:size,height:size},scene,true),g=t.getContext();g.scale(size/256,size/256);g.fillStyle=base;g.fillRect(0,0,256,256);
+function pattern(name,base,kind){const m=mat(name,'#ffffff');const size=quality==='low'?256:512,t=new B.DynamicTexture(name+' texture',{width:size,height:size},scene,true),g=t.getContext();g.scale(size/256,size/256);g.fillStyle=base;g.fillRect(0,0,256,256);
 if(kind==='brick'){g.fillStyle='#8b8070';g.fillRect(0,0,256,256);for(let y=0;y<256;y+=16)for(let x=-32;x<256;x+=48){let xx=x+((y/16)%2?24:0),v=(x*7+y*13)%31;g.fillStyle='hsl(19, 27%, '+(46+v/6)+'%)';g.fillRect(xx+1,y+1,46,14);g.fillStyle='#d7bfa43c';g.fillRect(xx+1,y+1,46,1.2);g.fillStyle='#503c3133';g.fillRect(xx+1,y+14,46,.8);}}
 else if(kind==='pavers'){for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32){g.fillStyle=(x+y)%64?'#9c9b8e':'#929589';g.fillRect(x+1,y+1,30,30);g.fillStyle='#c6c1aa66';g.fillRect(x+1,y+1,30,1);}}
 else if(kind==='wood'){for(let x=0;x<256;x+=32){g.fillStyle=x%64?'#9a805c':'#8f7452';g.fillRect(x+1,0,31,256);g.fillStyle='#5e4b352d';g.fillRect(x+4,0,.8,256);g.fillRect(x+19,0,.8,256);}}
@@ -27,9 +27,29 @@ const M={brick:pattern('brick','#a07c62','brick'),plaster:mat('plaster','#a7a18f
 function actorSurface(m,base,cloth){const t=new B.DynamicTexture(m.name+' surface',{width:128,height:128},scene,true),g=t.getContext();g.fillStyle=base;g.fillRect(0,0,128,128);let s=173;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};for(let i=0;i<1800;i++){const x=rnd()*128,y=rnd()*128;g.fillStyle=i%2?'rgba(30,24,20,.14)':'rgba(237,218,182,.09)';g.fillRect(x,y,cloth?1.5:2.6,cloth?1:2.4)}if(cloth){for(let i=0;i<14;i++){const y=i*9+3;g.strokeStyle='rgba(15,17,16,.13)';g.lineWidth=.7;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(40,y+4,75,y-5,128,y+1);g.stroke()}}else{for(let i=0;i<12;i++){const x=rnd()*128,y=rnd()*128,r=7+rnd()*14,a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,'rgba(69,39,36,.19)');a.addColorStop(1,'rgba(69,39,36,0)');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}}t.update();m.diffuseTexture=t;m.diffuseColor=B.Color3.White();m.specularColor.set(.025,.025,.025)}
 for(const [m,b,cloth] of [[M.coat,'#626a55',true],[M.vest,'#454a3a',true],[M.pants,'#414744',true],[M.zcoat,'#77716b',true],[M.zcoat2,'#58636a',true],[M.zcoat3,'#625b54',true],[M.friend,'#8c7c67',true],[M.skin,'#b69275',false],[M.zskin,'#9b998b',false]])actorSurface(m,b,cloth);
 M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.12,.12,.12);M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
+// Photographic CC0 surface maps are shipped with this game; no third-party fetch at runtime.
+canvas.dataset.photoMaps='0';
+function photoSurface(m,id,u,v,tint,depth){
+ const load=(suffix,normal)=>{let texture;texture=new B.Texture('assets/surfaces/'+id+'_'+suffix+'.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{
+ if(scene.isDisposed)return;
+ const prev=normal?m.bumpTexture:m.diffuseTexture;
+ texture.uScale=u;texture.vScale=v;texture.anisotropicFilteringLevel=hi?8:4;
+ if(normal){texture.level=depth;m.bumpTexture=texture;}else{m.diffuseTexture=texture;m.diffuseColor=C(tint);m.specularColor.set(.025,.025,.025);}
+ if(prev&&prev!==texture)prev.dispose();canvas.dataset.photoMaps=String(Number(canvas.dataset.photoMaps||0)+1);
+ },()=>{if(texture)texture.dispose()});
+ };
+ load('diff',false);if(quality!=='low')load('nor',true);
+}
+photoSurface(M.brick,'brick_wall_001',4,2.4,'#aaa29b',.65);
+photoSurface(M.asphalt,'asphalt_02',3,17,'#777b79',.45);
+photoSurface(M.concrete,'concrete_wall_008',2,12,'#b3ada3',.35);
+photoSurface(M.wood,'weathered_plank_siding',2,2,'#b4a08c',.4);
 function decalMat(name,paint){const m=mat(name,'#ffffff',0);const t=new B.DynamicTexture(name,{width:128,height:128},scene,true);const g=t.getContext();g.clearRect(0,0,128,128);paint(g);t.hasAlpha=true;t.update();m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveColor=B.Color3.Black();m.backFaceCulling=false;m.disableDepthWrite=true;return m}
 const dirt=decalMat('ground dirt',g=>{const a=g.createRadialGradient(64,64,2,64,64,63);a.addColorStop(0,'rgba(29,24,19,.56)');a.addColorStop(.5,'rgba(40,33,26,.28)');a.addColorStop(1,'rgba(40,33,26,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
 const lightPool=decalMat('lamplight on pavement',g=>{const a=g.createRadialGradient(64,64,0,64,64,63);a.addColorStop(0,'rgba(255,218,143,.24)');a.addColorStop(.45,'rgba(255,203,110,.13)');a.addColorStop(1,'rgba(255,192,90,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
+const wornMark=decalMat('worn road paint',g=>{g.fillStyle='rgba(212,208,184,.83)';g.fillRect(2,2,124,124);g.globalCompositeOperation='destination-out';let r=331;const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};for(let i=0;i<320;i++){g.fillStyle='rgba(0,0,0,'+(.35+rand()*.65)+')';g.fillRect(rand()*128,rand()*128,1+rand()*11,1+rand()*5)}g.globalCompositeOperation='source-over'});
+const stainMark=decalMat('old street stains',g=>{let r=941;const rand=()=>{r=(Math.imul(r,1664525)+1013904223)>>>0;return r/4294967296};for(let i=0;i<70;i++){const a=rand()*6.283,d=rand()*47,sz=1+rand()*6;g.fillStyle='rgba(55,30,26,'+(.12+rand()*.3)+')';g.beginPath();g.ellipse(64+Math.cos(a)*d,64+Math.sin(a)*d,sz,sz*.6,a,0,Math.PI*2);g.fill()}});
+const hazard=decalMat('quarantine warning poster',g=>{g.fillStyle='#b0a18a';g.fillRect(8,8,112,112);g.fillStyle='#443d35';g.fillRect(8,8,112,24);g.font='bold 14px sans-serif';g.textAlign='center';g.fillStyle='#e7d5b6';g.fillText('КАРАНТИН',64,25);g.strokeStyle='#7d342c';g.lineWidth=7;g.beginPath();g.moveTo(32,47);g.lineTo(96,102);g.moveTo(96,47);g.lineTo(32,102);g.stroke();g.strokeRect(12,12,104,104);});
 function floorDecal(n,x,z,w,d,m,y=.016){const a=B.MeshBuilder.CreateGround(n,{width:w,height:d},scene);a.position.set(x,y,z);a.material=m;a.isPickable=false;return a}
 function batch(m,material){let k=material.name+':'+Math.floor(m.position.z/10);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m)}
 function box(n,x,y,z,w,h,d,m,parent=null,stat=true,rot=0){const a=B.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);if(parent)a.parent=parent;a.position.set(x,y,z);a.rotation.y=rot;a.material=m;a.isPickable=false;if(stat)batch(a,m);return a}
@@ -174,13 +194,13 @@ function tree(x,z,seed){cyl('trunk',x,1.1,z,.17,2.2,M.wood);for(let i=0;i<9;i++)
 function lamp(x,z){cyl('lamp',x,1.53,z,.105,3.06,M.metal);box('lamp arm',x+.29,3.02,z,.65,.065,.07,M.metal);box('housing',x+.6,2.98,z,.30,.13,.29,M.metal);box('light diffuser',x+.6,2.90,z,.25,.035,.24,M.warm);box('base',x,.12,z,.29,.24,.29,M.stone);floorDecal('street light pool',x+.6,z,4.1,4.1,lightPool,.028)}
 function bench(x,z){for(let i=0;i<4;i++)box('bench slat',x,.47,z-.47+i*.31,.44,.065,.27,M.wood);for(let i=0;i<3;i++)box('back slat',x-.24,.61+i*.12,z,.06,.095,1.23,M.wood);for(const zz of [z-.48,z+.48]){box('leg',x,.22,zz,.09,.44,.08,M.metal);box('back support',x-.26,.59,zz,.08,.66,.08,M.metal)}obstacle(x,z,.52,1.25)}
 function crate(x,z){const r=new B.TransformNode('supplies',scene);r.position.set(x,0,z);box('supply body',0,.29,0,.74,.58,.62,M.wood,r,false);for(const a of [-.27,.27])box('reinforced brace',a,.29,.325,.11,.59,.05,M.metal,r,false);box('lid',0,.61,0,.79,.075,.66,M.wood,r,false);box('latch',0,.48,.34,.13,.16,.06,M.gold,r,false);return r}
-function streetDetails(){for(let i=0;i<180;i++){const z=-2+(i*7.123)%42,x=(i%2?-1:1)*(3.12+(i*1.317)%1.65),a=box('fallen leaf',x,.026,z,.04+(i%4)*.014,.009,.065,i%3?M.soil:M.gold);a.rotation.y=i*2.39}
+function streetDetails(){for(const [x,z,w,d] of [[-.8,5.9,1.7,1.15],[1.6,11.3,1.3,1.0],[-.65,18,1.45,1.2],[1,27.5,1.6,1.3]])floorDecal('old stains',x,z,w,d,stainMark,.023);for(const [x,z,side] of [[-5.39,1.7,-1],[-5.39,13.3,-1],[5.75,18.5,1]]){const p=B.MeshBuilder.CreatePlane('quarantine poster',{width:.65,height:.65},scene);p.position.set(x,1.4,z);p.rotation.y=side*Math.PI/2;p.material=hazard;p.isPickable=false;}if(hi){for(const [x,z] of [[-4.25,2.1],[-4.15,10.8]]){const light=new B.PointLight('warm street practical',V(x,2.45,z),scene);light.diffuse=C('#f1c891');light.intensity=.48;light.range=4.8;light.radius=.2;}}for(let i=0;i<180;i++){const z=-2+(i*7.123)%42,x=(i%2?-1:1)*(3.12+(i*1.317)%1.65),a=box('fallen leaf',x,.026,z,.04+(i%4)*.014,.009,.065,i%3?M.soil:M.gold);a.rotation.y=i*2.39}
 for(const z of [2.3,15.7,26.9,35.2]){cyl('manhole',.9,.025,z,.65,.022,M.dark);for(let i=-2;i<=2;i++)box('manhole ribs',.9+i*.095,.04,z,.025,.006,.45,M.metal)}
 for(const [x,z] of [[-4.75,2.4],[-4.8,13.4],[4.75,7.4]]){for(let i=0;i<3;i++){const bag=ell('refuse bag',x+.15*Math.sin(i*2),.19,z+i*.21,.29,.37,.29,M.black,null,true);bag.rotation.z=.18*i}}
 }
 function sceneCity(){const ground=B.MeshBuilder.CreateGround('city foundation',{width:30,height:62},scene);ground.position.z=19;ground.position.y=-.045;ground.material=M.concrete;ground.receiveShadows=true;const road=B.MeshBuilder.CreateGround('road surface',{width:7.8,height:59},scene);road.position.z=19;road.position.y=.005;road.material=M.asphalt;road.receiveShadows=true;
 for(const s of [-1,1]){box('sidewalk',s*4.73,.065,19,1.64,.13,59,M.concrete);box('curb',s*3.92,.10,19,.15,.20,59,M.stone);for(let z=-7;z<48;z+=1.2)box('curb joint',s*3.92,.205,z,.15,.008,.018,M.dark);}
-for(let z=-8;z<47;z+=4)box('faded lane',0,.018,z,.09,.008,1.55,M.white);for(let x=-3.15;x<3.3;x+=.64)box('crosswalk',x,.024,4,.37,.008,2.1,M.white);
+for(let z=-8;z<47;z+=4)floorDecal('faded lane',0,z,.11,1.55,wornMark,.019);for(let x=-3.15;x<3.3;x+=.64)floorDecal('worn crosswalk',x,4,.37,2.1,wornMark,.021);
 building(-8.4,1.0,5.9,9.4,4.9,-1);building(-8.4,12.0,5.9,9.6,5.6,-1);building(-8.4,24,5.9,9.7,4.5,-1);building(-8.4,36,5.9,9.8,5.8,-1);
 building(8.9,17,6.2,8.6,2.6,1);building(8.9,36,6.2,9,3.4,1);
 // Enclosed room: complete roof and facade remain visible outdoors; only the room shell is hidden while the player is inside.
@@ -289,7 +309,7 @@ for(let i=0;i<4;i++)box('backpack webbing',0,1.01+i*.075,-.286,.27,.015,.017,M.b
  }
  if(heavy)r.scaling.set(1.22,1.13,1.20);if(runner)r.scaling.set(.90,1.03,.92);
  for(const m of r.getChildMeshes())if(shadow)shadow.addShadowCaster(m);
- const actor={r,torso,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
+ const contact=floorDecal('character contact shadow',0,0,.68,.56,dirt,.028);contact.parent=r;const actor={r,torso,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
  pose(actor,0,false,0,0);return actor;
 }
 function pose(a,dt,moving,angle,recoil=0){
