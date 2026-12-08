@@ -74,15 +74,22 @@ jobs:
           page.on('pageerror',e=>failures.push(e.message));
           try {
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
-            await page.getByRole('button',{name:'Начать операцию'}).waitFor({timeout:90000});
+            await page.waitForFunction(()=>!document.querySelector('#mapButton').disabled,{},{timeout:90000});
+            assert(await page.locator('#start').isHidden());
             assert.equal(await page.locator('#error').textContent(),'');
             await page.getByRole('button',{name:'Играть',exact:true}).click();
             assert.equal(await page.locator('#extraPanel .nodes button').count(),100);
             assert.equal(await page.locator('#extraPanel .nodes button:disabled').count(),99);
+            assert(await page.locator('#start').isVisible());
+            assert(await page.locator('#menuActions').isHidden());
+            await page.locator('#panelBack').click();
             await page.getByRole('button',{name:'Арсенал',exact:true}).click();
             assert.equal(await page.locator('#extraPanel section').count(),24);
             await page.locator('#extraPanel section').nth(3).getByRole('button',{name:'Осмотреть'}).click();
             assert.equal(await page.locator('#armoryPreview').count(),1);
+            assert(await page.locator('#start').isHidden());
+            await page.locator('#panelBack').click();
+            await page.locator('#mapButton').click();
             await page.getByRole('button',{name:'Начать операцию'}).click();
             await page.getByRole('button',{name:'Пропустить',exact:true}).click();
             await page.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
@@ -102,7 +109,9 @@ jobs:
             const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
             mobile.on('pageerror',e=>failures.push(e.message));
             await mobile.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
-            await mobile.getByRole('button',{name:'Начать операцию'}).waitFor({timeout:90000});
+            await mobile.waitForFunction(()=>!document.querySelector('#mapButton').disabled,{},{timeout:90000});
+            assert(await mobile.locator('#start').isHidden());
+            await mobile.locator('#mapButton').tap();
             await mobile.getByRole('button',{name:'Начать операцию'}).tap();
             await mobile.getByRole('button',{name:'Пропустить',exact:true}).tap();
             await mobile.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
