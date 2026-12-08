@@ -14,6 +14,18 @@ window.__runCampaignTest=()=>{
   const oldCoins=profile.coins,oldXp=profile.xp;
   running=true;beginFlight('landing');for(let i=0;i<65;i++)advance();
   check(phase==='supplies','landing did not end');
+  check(exterior.visible,'exterior hidden after landing');
+  check(courtyards.length>=2,'not enough accessible side courts');
+  for(const court of courtyards){
+    const z=Math.round((court.minZ+court.maxZ)/2),x=court.side*18;
+    check(!blocked(x,z),'court not walkable');
+    const path=route(new T.Vector3(0,0,z),new T.Vector3(x,0,z));
+    check(path.length>0&&path[path.length-1].distanceTo(new T.Vector3(x,0,z))<.1,'AI cannot reach courtyard');
+    check(path.every(p=>!blocked(p.x,p.z)),'AI crossed a solid boundary');
+    check(blocked(court.side*20,z),'outer courtyard wall not enforced');
+  }
+  check(blocked(0,53),'operation boundary missing');
+
   clearPoint(supplies.position);check(phase==='fight','supplies did not start objective');
   let loops=0;
   while(phase==='fight'&&loops++<100){
@@ -22,9 +34,9 @@ window.__runCampaignTest=()=>{
       const doors=roomDoors.filter(d=>!d.looted&&!blocked(d.x,d.z));
       check(doors.length>0,'no reachable building');
       clearPoint(new T.Vector3(doors[0].x,0,doors[0].z));
-      roomCooldown=0;advance();check(room,'automatic building entry failed');
+      roomCooldown=0;advance();check(room,'automatic building entry failed');check(!exterior.visible,'exterior rendered through interior');
       killAll();clearPoint(room.cache.position);check(room.door.looted,'cache not acquired');
-      player.root.position.set(80,0,4.6);roomCooldown=0;advance();check(!room,'automatic building exit failed');
+      player.root.position.set(80,0,4.6);roomCooldown=0;advance();check(!room,'automatic building exit failed');check(exterior.visible,'exterior not restored after leaving building');
       for(let j=0;j<20;j++)advance();check(!room,'building re-entered without leaving doorway');
     }else if(objectives.length){
       for(const g of [...objectives])if(objectives.includes(g))clearPoint(g.position);
