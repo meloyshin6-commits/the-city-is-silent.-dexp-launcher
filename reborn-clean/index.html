@@ -173,7 +173,7 @@ earth.color.set(sector.ground);asphalt.color.set(sector.road);asphalt.color.lerp
 facade.map.dispose();facade.map=surfaceTexture('#96968e','wall');concrete.map.dispose();concrete.map=surfaceTexture('#a5a39a','wall');
 const obstacles=[],roomDoors=[];function box(w,h,d,m,x=0,y=0,z=0,parent=scene,shadow=true){let o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}
 function cyl(rt,rb,h,m,x,y,z,p){let o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,12),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
-box(68,.18,122,earth,0,-.14,0,scene,false);box(14,.06,112,asphalt,0,-.025,0,scene,false);
+box(360,.18,360,earth,0,-.19,0,scene,false);box(14,.06,112,asphalt,0,-.025,0,scene,false);
 for(let s of [-1,1]){box(3,.18,112,concrete,s*8.5,.05,0);box(.18,.22,112,trim,s*7.05,.11,0);for(let i=-50;i<55;i+=3)box(2.8,.008,.025,trim,s*8.55,.145,i,scene,false);box(.08,.012,110,line,s*6.45,.015,0,scene,false)}
 for(let z=-52;z<55;z+=8)box(.12,.012,3.2,line,0,.015,z,scene,false);
 // Flat, instanced wear decals, safely inside the straight road. No collision changes.
@@ -280,11 +280,42 @@ function building(x,z,w,d,h){
  roomDoors.push({id:roomDoors.length,x:side*9,z:doorZ,looted:false})
 }
 const patterns=[[10,11,10],[6,7,3.7],[13,17,8],[9,22,5],[15,21,7],[12,19,5],[12,12,17],[8,9,6],[10,16,4],[14,18,8]];
-const [bw,bd,bh]=patterns[cfg.chapter];for(let side of [-1,1])for(let i=0;i<6;i++){const z=-45+i*18+(rand()-.5)*2;building(side*(12+bw/2),z,bw+rand(),Math.min(16,bd+rand()),bh+rand()*bh*.3)}
-if([1,7].includes(cfg.chapter)){const bark=mat(0x4e4438),leaves=mat(cfg.chapter===7?0x9daaa4:0x465d3d);for(let side of [-1,1])for(let z=-48;z<52;z+=8){let g=new T.Group();g.position.set(side*11,0,z);scene.add(g);cyl(.1,.18,3,bark,0,1.5,0,g);cyl(0,1.25,3.6,leaves,0,3.7,0,g)}}
-if([4,5,8].includes(cfg.chapter)){for(let side of [-1,1])for(let z=-39;z<47;z+=18){box(2.5,2.6,6,mat(side<0?0x655143:0x52635f),side*11,1.3,z)}}
+const [bw,bd,bh]=patterns[cfg.chapter];for(let side of [-1,1])for(let i=0;i<6;i++){const z=-45+i*18+(rand()-.5)*2;building(side*(12+bw/2),z,bw+rand(),Math.min(12.5,bd+rand()),bh+rand()*bh*.3)}
+// Actual connected side courts, not just distant decoration. Existing doors and objectives stay put.
+const courtyards=[];
+for(const side of [-1,1]){
+ const row=obstacles.filter(o=>Math.sign(o.x)===side).sort((a,b)=>a.z-b.z);
+ for(const i of [1,3]){
+  const a=row[i],b=row[i+1];if(!a||!b)continue;
+  const minZ=Math.ceil(a.z+a.d+.35),maxZ=Math.floor(b.z-b.d-.35);
+  if(maxZ-minZ<2)continue;
+  courtyards.push({side,minZ,maxZ,outer:19.4});
+ }
+}
+function courtOverlap(side,z,margin=0){return courtyards.some(c=>c.side===side&&z+margin>=c.minZ&&z-margin<=c.maxZ)}
+function buildCourts(){
+ const fence=mat(0x50584f,.88,.15),courtGround=concrete.clone(),courtEdge=mat(0x717469,.95);
+ for(const c of courtyards){
+  const length=c.maxZ-c.minZ+.65,z=(c.minZ+c.maxZ)/2;
+  box(10.2,.06,length,courtGround,c.side*14.7,.108,z,scene,false);
+  for(const zEdge of [c.minZ-.28,c.maxZ+.28]){
+   box(9.8,.65,.14,courtEdge,c.side*14.55,.325,zEdge,scene,false);
+   box(9.8,.06,.12,fence,c.side*14.55,.70,zEdge,scene,false)
+  }
+  box(.16,.85,length,courtEdge,c.side*19.68,.425,z,scene,false);
+  box(.12,.06,length,fence,c.side*19.68,.88,z,scene,false);
+ }
+ // Low physical street-edge barriers, interrupted at doorways and accessible alleys.
+ for(const side of [-1,1])for(let z=-49;z<=49;z+=2){
+  if(courtOverlap(side,z,1.15)||roomDoors.some(d=>Math.sign(d.x)===side&&Math.abs(d.z-z)<2.35))continue;
+  box(.18,.68,1.84,courtEdge,side*9.87,.34,z,scene,false);
+ }
+}
+buildCourts();
+if([1,7].includes(cfg.chapter)){const bark=mat(0x4e4438),leaves=mat(cfg.chapter===7?0x9daaa4:0x465d3d);for(let side of [-1,1])for(let z=-48;z<52;z+=8){if(courtOverlap(side,z,1))continue;let g=new T.Group();g.position.set(side*11,0,z);scene.add(g);cyl(.1,.18,3,bark,0,1.5,0,g);cyl(0,1.25,3.6,leaves,0,3.7,0,g)}}
+if([4,5,8].includes(cfg.chapter)){for(let side of [-1,1])for(let z=-39;z<47;z+=18){if(courtOverlap(side,z,3.3))continue;box(2.5,2.6,6,mat(side<0?0x655143:0x52635f),side*11,1.3,z)}}
 if(cfg.chapter===3){for(let side of [-1,1]){box(.09,.08,108,steel,side*10.3,.06,0);box(.09,.08,108,steel,side*11.7,.06,0);for(let z=-52;z<53;z+=1.1)box(2,.1,.24,trim,side*11,.02,z)}}
-if(cfg.chapter===5){box(11,.05,112,mat(0x345c66,.35),27,-.01,0,scene,false)}
+if(cfg.chapter===5){box(65,.05,250,mat(0x345c66,.35),65,-.01,0,scene,false)}
 if(cfg.chapter===7){scene.fog.color.set(0xb5c2c4);scene.background.set(0xb5c2c4)}
 const weather=level===1?'day':['day','night','rain','fog'][hash(level*113+Date.now()%997)%4];
  // One consistent filmic lighting scheme per weather, with physically lit materials.
@@ -389,7 +420,7 @@ if(nightLamp){
 }
 function streetFurniture(){
  const steelPaint=mat(0x545e58,.85,.18),rustSteel=mat(0x6a5441,.94,.13),wood=mat(0x766d59,.96),seat=mat(0x545b54,.91),wornRoof=mat(0x596360,.86),binPaint=mat(0x475747,.91);
- const safeZ=(side,z,margin)=>roomDoors.every(d=>Math.sign(d.x)!==side||Math.abs(d.z-z)>margin);
+ const safeZ=(side,z,margin)=>!courtOverlap(side,z,margin)&&roomDoors.every(d=>Math.sign(d.x)!==side||Math.abs(d.z-z)>margin);
  const groundY=.15;
  // Flush road drains and covers, with no raised barriers in the playable lane.
  const drain=mat(0x383e3c,.92,.16);
@@ -511,7 +542,50 @@ function sectorScenery(){
  if(cfg.chapter===6&&high){for(const z of [-43,-6,32]){box(.16,6.7,.16,frame,-14,3.35,z,scene,false);box(3.2,.15,.15,frame,-12.45,6.6,z,scene,false)}}
 }
 sectorScenery();
+// Continuous district beyond the operation area: connected streets, blocks and sector-specific skyline.
+function extendDistrict(){
+ const low=profile.settings.graphics==='low',chapter=cfg.chapter,farRoad=asphalt.clone();
+ const distant=[mat(0x727c76,.98),mat(0x81847a,.98),mat(0x656e6d,.98)],cap=mat(0x555f59,.98),windowBand=mat(0x384849,.94);
+ // Extend the straight road beyond both playable ends and connect cross streets.
+ for(const sign of [-1,1]){
+  box(14,.06,76,farRoad,0,-.025,sign*94,scene,false);
+  for(const side of [-1,1])box(3,.18,76,concrete,side*8.5,.05,sign*94,scene,false);
+  box(108,.06,10,farRoad,0,-.018,sign*63,scene,false);
+  box(108,.12,2,concrete,0,.045,sign*69,scene,false);
+  // Visible end-of-operation barricades, instead of an unexplained invisible limit.
+  for(let x=-8.5;x<=8.5;x+=3.4){
+   box(3.2,.80,.62,cap,x,.40,sign*52.35,scene,false);
+   box(2.8,.065,.66,concrete,x,.82,sign*52.35,scene,false)
+  }
+ }
+ for(const side of [-1,1]){
+  if(chapter===5&&side>0)continue;
+  box(9,.06,198,farRoad,side*42,-.025,0,scene,false);
+  for(let row=0;row<(low?2:3);row++){
+   const x=side*(row===0?36:row===1?58:83);
+   for(let i=0;i<(low?5:7);i++){
+    const z=-88+i*(low?44:29)+(vr()-.5)*7;
+    const h=chapter===1?2.8+vr()*3:chapter===6?13+vr()*13:chapter===7?4+vr()*5:5+vr()*8;
+    const w=10+vr()*5,d=12+vr()*9,m=distant[(row+i)%3];
+    box(w,h,d,m,x,h/2,z,scene,false);box(w+.18,.18,d+.18,cap,x,h+.09,z,scene,false);
+    if(!low&&row<2){
+     const face=-side;
+     for(let f=0;f<Math.floor(h/3);f++)box(.10,.65,d*.74,windowBand,x+face*(w/2+.03),1.65+f*3,z,scene,false)
+    }
+   }
+  }
+ }
+ // Fill the view along the ends of the road with another block row.
+ for(const sign of [-1,1])for(const side of [-1,1])for(let i=0;i<3;i++){
+  if(chapter===5&&side>0)continue;
+  const h=chapter===6?11+vr()*10:4+vr()*6,x=side*(15+i*17),z=sign*(79+vr()*8);
+  box(10,h,12,distant[i%3],x,h/2,z,scene,false);box(10.2,.18,12.2,cap,x,h+.09,z,scene,false)
+ }
+}
+extendDistrict();
 batchStaticCity();
+// Separate exterior from the off-map interior scene so the extended ground cannot show through rooms.
+const exterior=new T.Group();for(const child of [...scene.children])if(!child.isLight&&child!==sun.target&&child!==rainLines)exterior.add(child);scene.add(exterior);
 bootStage='загрузчик моделей';const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
 const {clone:cloneRig}=await import('three/addons/utils/SkeletonUtils.js');
 const loader=new GLTFLoader();
@@ -578,12 +652,12 @@ function followAlly(a,dt){if(!a?.following)return;const v=player.root.position.c
 function target(){if(room)return room.cache&&!room.door.looted?room.cache.position:new T.Vector3(80,0,4.6);if(flightMode)return null;if(phase==='supplies')return supplies.position;if(phase==='evac')return evac.position;if(phase==='gate')return gateActive&&enemies.length?enemies[0].root.position:new T.Vector3(0,0,gateZ+1.5);if(objectives.length)return objectives[0].position;if(taskKind==='loot'&&roomLoot<2&&phase==='fight'){const p=player.root.position;const d=roomDoors.filter(d=>!d.looted&&!blocked(d.x,d.z)).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];if(d)return new T.Vector3(d.x,0,d.z)}if(enemies.length)return enemies[0].root.position;return null}
 
 function nearbyDoor(){const p=player.root.position;return roomDoors.find(d=>Math.hypot(d.x-p.x,d.z-p.z)<1.8)}
-function enterBuilding(door){if(!running||room||flightMode||roomCooldown>0)return;clearFallen();const group=new T.Group();group.position.set(80,0,0);scene.add(group);box(10,.15,12,concrete,0,-.08,0,group,false);box(.2,3,12,facade,-5,1.5,0,group);box(.2,3,12,facade,5,1.5,0,group);box(10,3,.2,facade,0,1.5,-6,group);box(3,1,1,trim,-2.8,.5,-4.7,group);box(3,1,1,trim,2.8,.5,-4.7,group);box(2,.15,.9,black,0,.08,5.4,group);if(profile.settings.graphics!=='low'){const shelf=mat(0x5c5144,.95),paper=mat(0xaca495,.97);for(const x of [-4.6,4.6]){box(.55,2.1,2.7,shelf,x,1.05,-2.5,group);for(let y of [.35,1.05,1.75])box(.64,.065,2.65,trim,x,y,-2.5,group);for(let z of [-3.35,-2.75,-1.85])box(.40,.27,.39,paper,x,.54,z,group,false)}for(const x of [-2.8,2.8]){box(2.94,.075,.94,concrete,x,1.03,-4.7,group);box(2.85,.055,.12,steel,x,.82,-4.23,group,false)}}
+function enterBuilding(door){if(!running||room||flightMode||roomCooldown>0)return;clearFallen();exterior.visible=false;const group=new T.Group();group.position.set(80,0,0);scene.add(group);box(10,.15,12,concrete,0,-.08,0,group,false);box(.2,3,12,facade,-5,1.5,0,group);box(.2,3,12,facade,5,1.5,0,group);box(10,3,.2,facade,0,1.5,-6,group);box(3,1,1,trim,-2.8,.5,-4.7,group);box(3,1,1,trim,2.8,.5,-4.7,group);box(2,.15,.9,black,0,.08,5.4,group);if(profile.settings.graphics!=='low'){const shelf=mat(0x5c5144,.95),paper=mat(0xaca495,.97);for(const x of [-4.6,4.6]){box(.55,2.1,2.7,shelf,x,1.05,-2.5,group);for(let y of [.35,1.05,1.75])box(.64,.065,2.65,trim,x,y,-2.5,group);for(let z of [-3.35,-2.75,-1.85])box(.40,.27,.39,paper,x,.54,z,group,false)}for(const x of [-2.8,2.8]){box(2.94,.075,.94,concrete,x,1.03,-4.7,group);box(2.85,.055,.12,steel,x,.82,-4.23,group,false)}}
 room={door,group,outsideEnemies:enemies.splice(0),outsidePickups:pickups.splice(0),outsidePos:player.root.position.clone(),cache:null};
 for(const e of room.outsideEnemies)e.root.visible=false;for(const g of room.outsidePickups)g.visible=false;for(const g of objectives)g.visible=false;if(ally)ally.root.visible=false;if(sideAlly)sideAlly.root.visible=false;
 player.root.position.set(80,0,3.8);roomExitArmed=false;resetInput();roomCooldown=.6;
 if(!door.looted){room.cache=marker(80,-3.8,'Тайник');const count=level===1?0:1+Math.floor(rand()*Math.min(3,1+Math.floor(level/20)));for(let i=0;i<count;i++){const e=person(true);e.root.position.set(78+i*1.8,0,-2-i*.7);e.hp=Math.max(1,cfg.hp);e.maxHP=e.hp;e.speed=1.8;e.boss=false;e.slow=e.burn=0;enemies.push(e)}}}
-function leaveBuilding(){if(!room||roomCooldown>0)return;clearFallen();const r=room;for(const e of enemies.splice(0))disposePerson(e);for(const g of pickups.splice(0))scene.remove(g);if(r.cache)scene.remove(r.cache);scene.remove(r.group);room=null;enemies.push(...r.outsideEnemies);pickups.push(...r.outsidePickups);for(const e of enemies)e.root.visible=true;for(const g of pickups)g.visible=true;for(const g of objectives)g.visible=true;if(ally)ally.root.visible=true;if(sideAlly)sideAlly.root.visible=true;player.root.position.copy(r.outsidePos);lastDoor=r.door;roomExitArmed=false;roomCooldown=.7;resetInput()}
+function leaveBuilding(){if(!room||roomCooldown>0)return;clearFallen();const r=room;for(const e of enemies.splice(0))disposePerson(e);for(const g of pickups.splice(0))scene.remove(g);if(r.cache)scene.remove(r.cache);scene.remove(r.group);room=null;exterior.visible=true;enemies.push(...r.outsideEnemies);pickups.push(...r.outsidePickups);for(const e of enemies)e.root.visible=true;for(const g of pickups)g.visible=true;for(const g of objectives)g.visible=true;if(ally)ally.root.visible=true;if(sideAlly)sideAlly.root.visible=true;player.root.position.copy(r.outsidePos);lastDoor=r.door;roomExitArmed=false;roomCooldown=.7;resetInput()}
 function roomTick(){const p=player.root.position;if(room&&!room.door.looted&&!enemies.length&&room.cache&&room.cache.position.distanceTo(p)<1.5){room.door.looted=true;roomsSearched++;roomLoot++;const names=Object.keys(fieldResources),k=names[Math.floor(rand()*names.length)];fieldResources[k]+=2+Math.floor(level/20)+(profile.pet==='Крыса-мародёр'?2:profile.pet==='Овчарка'?1:0);const lootType=room.door.id%4;fieldCoins+=cfg.cash+[0,4,-2,8][lootType];reserve+=12+Math.floor(level*.5);health=Math.min(maxHealth,health+[0,0,28,15][lootType]);scene.remove(room.cache);room.cache=null}$('interact').hidden=true;if(room){if(p.z<2.8)roomExitArmed=true;if(roomCooldown<=0&&roomExitArmed&&p.z>=4.5&&Math.abs(p.x-80)<1.35){leaveBuilding();return true}}else{if(lastDoor&&Math.hypot(lastDoor.x-p.x,lastDoor.z-p.z)>2.1)lastDoor=null;const door=nearbyDoor();if(roomCooldown<=0&&door&&door!==lastDoor&&phase!=='supplies'&&!eventMode){enterBuilding(door);return true}}return false}
 function companionMesh(name){const g=new T.Group(),m=mat(new T.Color(petInfo[name]?.[3]||'#77868b'));scene.add(g);if(['Штурм-дрон','Мед-бот','Боевой дрон'].includes(name)){box(.48,.18,.31,m,0,0,0,g);for(const x of [-.3,.3]){box(.16,.08,.48,m,x,0,0,g);cyl(.15,.15,.025,black,x,.07,0,g)}box(.10,.07,.06,mat(0x9dd8d5),0,0,.18,g)}else if(name==='Ворон-разведчик'){box(.10,.11,.35,m,0,0,0,g);for(const x of [-1,1]){const wing=box(.34,.035,.18,m,x*.2,0,0,g);wing.rotation.z=x*.12}}else if(name==='Мини-зомби'){const z=person(true);scene.remove(g);z.root.scale.setScalar(.52);return {g:z.root,actor:z}}else{const rat=name==='Крыса-мародёр',scale=rat?.45:1;box(.27,.32,.66,m,0,.39,0,g);box(.25,.25,.29,m,0,.55,.42,g);for(const x of [-.10,.10])for(const z of [-.23,.23])box(.07,.34,.07,m,x,.17,z,g);const tail=box(.06,.06,.34,m,0,.45,-.45,g);tail.rotation.x=-.45;g.scale.setScalar(scale)}return {g}}
 let activePet=profile.pet,petActor=profile.pet==='Нет'?null:companionMesh(profile.pet),droneActor=profile.drone?companionMesh('Боевой дрон'):null;
@@ -592,11 +666,11 @@ function refreshMissionLoadout(){maxHealth=100+profile.upgrades.health*10+5*sr('
 function companionTick(dt){const p=player.root.position;petClock=Math.max(0,petClock-dt);droneClock=Math.max(0,droneClock-dt);petPing=Math.max(0,petPing-dt);for(const e of enemies){if(e.petMark)e.petMark.visible=petPing>0&&e.root.position.distanceTo(p)<24}const candidates=enemies.filter(e=>{const d=e.root.position.distanceTo(p);if(d>24)return false;for(let t=.08;t<1;t+=.08)if(blocked(p.x+(e.root.position.x-p.x)*t,p.z+(e.root.position.z-p.z)*t))return false;return true}).sort((a,b)=>a.root.position.distanceTo(p)-b.root.position.distanceTo(p));const e=candidates[0];if(petActor){const flying=['Штурм-дрон','Мед-бот','Ворон-разведчик'].includes(profile.pet);petActor.g.visible=!flightMode;const v=p.clone().add(new T.Vector3(-.8,flying?1.6:0,1.1));if(petActor.g.position.distanceTo(v)>8)petActor.g.position.copy(v);else petActor.g.position.lerp(v,Math.min(1,dt*6));petActor.g.rotation.y=player.root.rotation.y;if(petActor.actor)anim(petActor.actor,dt,.5);const [,dmg,delay]=petInfo[profile.pet],lv=Number(profile.petLevels[profile.pet])||0;if(!petClock){if(profile.pet==='Мед-бот'&&health<maxHealth){health=Math.min(maxHealth,health+4+lv);petClock=delay}else if(profile.pet==='Ворон-разведчик'){petPing=2+lv*.3;petClock=delay}else if(dmg&&e&&e.root.position.distanceTo(p)<(flying?15:6.5)){hurtEnemy(e,dmg+lv*.08);petClock=Math.max(.8,delay-lv*.07)}}}if(droneActor){droneActor.g.visible=!flightMode;droneActor.g.position.copy(p).add(new T.Vector3(1.3,1.9+Math.sin(missionTime*5)*.08,.7));if(!droneClock&&e&&enemies.includes(e)&&e.root.position.distanceTo(p)<18){hurtEnemy(e,.35);droneClock=2.7}}}
 function fieldEventTick(){if(eventMode||room||level<3||sideEventDone)return;const p=player.root.position;if(!sideEvent&&phase==='fight'&&p.z< -6){const kind=['Конвой','Сигнал SOS','Сбитый вертолёт','Миграция орды'][Math.floor(rand()*4)];sideEvent={kind,g:marker(0,-27,kind,0x8cbac8),expires:missionTime+90,triggered:false,guards:[]};}if(!sideEvent)return;const e=sideEvent,d=e.g.position.distanceTo(p);if(missionTime>e.expires){scene.remove(e.g);sideEventDone=true;sideEvent=null;return}const combat=['Миграция орды','Сбитый вертолёт'].includes(e.kind);if(phase!=='fight'&&!e.triggered&&combat){scene.remove(e.g);sideEventDone=true;sideEvent=null;return}if(d<7&&!e.triggered){e.triggered=true;if(combat)for(let i=0;i<3;i++){const guard=spawnEnemy();guard.root.position.copy(safePosition(e.g.position.x+(i-1)*3,e.g.position.z+4));e.guards.push(guard)}}if(d<2.4&&e.triggered&&(!combat||e.guards.every(z=>!enemies.includes(z)))){fieldCoins+=35+level;fieldXP+=55+level*2;fieldResources[e.kind==='Конвой'?'metal':'electronics']+=4;bonusCrates++;if(e.kind==='Сигнал SOS')rescued++;scene.remove(e.g);sideEventDone=true;sideEvent=null}}
 function pickup(x,z){let g=new T.Group();g.position.set(x,0,z);scene.add(g);box(.5,.25,.36,mat(0x76805e),0,.2,0,g);box(.05,.26,.37,black,.16,.2,0,g);pickups.push(g)}
-function blocked(x,z){if(room)return Math.abs(x-80)>4.5||Math.abs(z)>5.5;if(!gateOpen&&z<gateZ+.7)return true;return Math.abs(x)>9.6||Math.abs(z)>52||obstacles.some(o=>Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d)}
+function blocked(x,z){if(room)return Math.abs(x-80)>4.5||Math.abs(z)>5.5;if(!gateOpen&&z<gateZ+.7)return true;const inStreet=Math.abs(x)<=9.6,inCourt=courtyards.some(c=>Math.sign(x)===c.side&&Math.abs(x)<=c.outer&&z>=c.minZ&&z<=c.maxZ);return Math.abs(z)>52||(!inStreet&&!inCourt)||obstacles.some(o=>Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d)}
 function move(obj,dx,dz){let p=obj.position;if(!blocked(p.x+dx,p.z))p.x+=dx;if(!blocked(p.x,p.z+dz))p.z+=dz}
-const gridW=19,gridD=103;
-const idx=(x,z)=>(z+51)*gridW+x+9;
-function route(from,to){if(room)return [to.clone()];const clampX=x=>Math.max(-9,Math.min(9,Math.round(x))),clampZ=z=>Math.max(-51,Math.min(51,Math.round(z)));let sx=clampX(from.x),sz=clampZ(from.z),tx=clampX(to.x),tz=clampZ(to.z);const start=idx(sx,sz),end=idx(tx,tz);const prev=new Int32Array(gridW*gridD).fill(-1),q=[start];prev[start]=start;let cursor=0,best=start,bestD=Infinity;while(cursor<q.length){const k=q[cursor++],x=k%gridW-9,z=Math.floor(k/gridW)-51,d=Math.abs(tx-x)+Math.abs(tz-z);if(d<bestD){bestD=d;best=k}if(k===end)break;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx< -9||nx>9||nz< -51||nz>51||blocked(nx,nz))continue;const j=idx(nx,nz);if(prev[j]!==-1)continue;prev[j]=k;q.push(j)}}const points=[];for(let k=best;k!==start&&k!==-1;k=prev[k])points.push(new T.Vector3(k%gridW-9,0,Math.floor(k/gridW)-51));return points.reverse()}
+const gridHalfX=19,gridHalfZ=51,gridW=gridHalfX*2+1,gridD=gridHalfZ*2+1;
+const idx=(x,z)=>(z+gridHalfZ)*gridW+x+gridHalfX;
+function route(from,to){if(room)return [to.clone()];const clampX=x=>Math.max(-gridHalfX,Math.min(gridHalfX,Math.round(x))),clampZ=z=>Math.max(-gridHalfZ,Math.min(gridHalfZ,Math.round(z)));let sx=clampX(from.x),sz=clampZ(from.z),tx=clampX(to.x),tz=clampZ(to.z);const start=idx(sx,sz),end=idx(tx,tz);const prev=new Int32Array(gridW*gridD).fill(-1),q=[start];prev[start]=start;let cursor=0,best=start,bestD=Infinity;while(cursor<q.length){const k=q[cursor++],x=k%gridW-gridHalfX,z=Math.floor(k/gridW)-gridHalfZ,d=Math.abs(tx-x)+Math.abs(tz-z);if(d<bestD){bestD=d;best=k}if(k===end)break;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,nz=z+dz;if(nx< -gridHalfX||nx>gridHalfX||nz< -gridHalfZ||nz>gridHalfZ||blocked(nx,nz))continue;const j=idx(nx,nz);if(prev[j]!==-1)continue;prev[j]=k;q.push(j)}}const points=[];for(let k=best;k!==start&&k!==-1;k=prev[k])points.push(new T.Vector3(k%gridW-gridHalfX,0,Math.floor(k/gridW)-gridHalfZ));return points.reverse()}
 function pursue(a,target,dt,speed){const p=a.root.position;const direct=target.clone().sub(p);const dist=direct.length();let clear=true;for(let i=.4;i<dist;i+=.5){const f=i/dist;if(blocked(p.x+direct.x*f,p.z+direct.z*f)){clear=false;break}}let next=target;a.pathTime=(a.pathTime||0)-dt;if(!clear){if(!a.path?.length||a.pathTime<=0){a.path=route(p,target);a.pathTime=.8+rand()*.4}while(a.path.length&&a.path[0].distanceTo(p)<.45)a.path.shift();next=a.path[0]||target}else a.path=[];const v=next.clone().sub(p);v.y=0;if(v.lengthSq()<.002)return;v.normalize();a.root.rotation.y=Math.atan2(v.x,v.z);move(a.root,v.x*dt*speed,v.z*dt*speed)}
 
 function anim(p,dt,m,attacking=false){const moving=m>.15;const next=(attacking?p.actions.attack:null)||(moving&&p.kind==='runner'?p.actions.run:null)||(moving?p.actions.walk:p.actions.idle)||p.action;if(next!==p.action){p.action.fadeOut(.15);next.reset().fadeIn(.15).play();p.action=next}p.action.setEffectiveTimeScale(moving?(p.kind==='brute'?.84:p.kind==='runner'&&next===p.actions.walk?1.32:1):1);p.mixer.update(dt);if(!p.infected){poseWeapon(p);return}p.visualHit=Math.max(0,(p.visualHit||0)-dt);p.model.rotation.z=p.visualHit?Math.sin(p.visualHit/.16*Math.PI)*.035:0;}
