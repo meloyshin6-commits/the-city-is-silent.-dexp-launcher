@@ -24,9 +24,9 @@ ng.putImageData(out,0,0);normal.update();normal.level=kind==='brick'?.62:.35;m.b
 t.update();t.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=hi?16:4;m.diffuseTexture=t;return m}
 const M={brick:pattern('brick','#a07c62','brick'),plaster:mat('plaster','#a7a18f'),concrete:pattern('pavement','#858a80','pavers'),stone:mat('stone','#b8b6a7'),asphalt:pattern('road','#414a4c','road'),wood:pattern('wood','#8a755a','wood'),metal:mat('metal','#536164',.20),black:mat('rubber','#252b2e'),glass:mat('glass','#5a7983',.35),glint:mat('glass reflection','#a0bcc2',.22),warm:mat('lit glass','#d8b780',.13,'#9c7135'),gold:mat('brass','#b99a62',.14),white:mat('marking','#ddd6bd'),red:mat('red','#943e35'),green:mat('olive','#62734b'),leaf:mat('leaf','#70824e'),leaf2:mat('leaf2','#4d6246'),soil:mat('soil','#6b604b'),coat:mat('jacket','#72816b'),vest:mat('vest','#4f5b4c'),skin:mat('skin','#c0a07e'),hair:mat('hair','#4e4035'),pants:mat('trousers','#4a5353'),zskin:mat('infected skin','#93a18b'),zcoat:mat('infected cloth','#7e7771'),zcoat2:mat('infected blue','#586f7a'),zcoat3:mat('infected heavy','#655c51'),flash:mat('flash','#fff1c1',0,'#ffc971'),dark:mat('dark','#313b3b'),friend:mat('friend','#ae8a66')};
 // Textured skin and woven fabrics break up the toy-like flat colours.
-function actorSurface(m,base,cloth){const t=new B.DynamicTexture(m.name+' surface',{width:128,height:128},scene,true),g=t.getContext();g.fillStyle=base;g.fillRect(0,0,128,128);let s=173;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};for(let i=0;i<1800;i++){const x=rnd()*128,y=rnd()*128;g.fillStyle=i%2?'rgba(30,24,20,.14)':'rgba(237,218,182,.09)';g.fillRect(x,y,cloth?1.5:2.6,cloth?1:2.4)}if(cloth){for(let i=0;i<14;i++){const y=i*9+3;g.strokeStyle='rgba(15,17,16,.13)';g.lineWidth=.7;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(40,y+4,75,y-5,128,y+1);g.stroke()}}else{for(let i=0;i<12;i++){const x=rnd()*128,y=rnd()*128,r=7+rnd()*14,a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,'rgba(69,39,36,.19)');a.addColorStop(1,'rgba(69,39,36,0)');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}}t.update();m.diffuseTexture=t;m.diffuseColor=B.Color3.White();m.specularColor.set(.025,.025,.025)}
+function actorSurface(m,base,cloth){const t=new B.DynamicTexture(m.name+' surface',{width:hi?512:256,height:hi?512:256},scene,true),g=t.getContext();g.scale((hi?512:256)/128,(hi?512:256)/128);g.fillStyle=base;g.fillRect(0,0,128,128);let s=173;const rnd=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};for(let i=0;i<7000;i++){const x=rnd()*128,y=rnd()*128;g.fillStyle=i%2?'rgba(30,24,20,.14)':'rgba(237,218,182,.09)';g.fillRect(x,y,cloth?.55:1.1,cloth?.45:.9)}if(cloth){for(let i=0;i<14;i++){const y=i*9+3;g.strokeStyle='rgba(15,17,16,.13)';g.lineWidth=.7;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(40,y+4,75,y-5,128,y+1);g.stroke()}}else{for(let i=0;i<12;i++){const x=rnd()*128,y=rnd()*128,r=7+rnd()*14,a=g.createRadialGradient(x,y,0,x,y,r);a.addColorStop(0,'rgba(69,39,36,.19)');a.addColorStop(1,'rgba(69,39,36,0)');g.fillStyle=a;g.fillRect(x-r,y-r,2*r,2*r)}}t.update();t.anisotropicFilteringLevel=Math.min(engine.getCaps().maxAnisotropy||4,16);m.diffuseTexture=t;m.diffuseColor=B.Color3.White();m.specularColor.set(cloth?.018:.045,cloth?.018:.045,cloth?.018:.045);m.specularPower=cloth?24:40}
 for(const [m,b,cloth] of [[M.coat,'#626a55',true],[M.vest,'#454a3a',true],[M.pants,'#414744',true],[M.zcoat,'#77716b',true],[M.zcoat2,'#58636a',true],[M.zcoat3,'#625b54',true],[M.friend,'#8c7c67',true],[M.skin,'#b69275',false],[M.zskin,'#9b998b',false]])actorSurface(m,b,cloth);
-M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.12,.12,.12);M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
+M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.23,.23,.23);M.glass.specularPower=96;M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
 // Photographic CC0 surface maps are shipped with this game; no third-party fetch at runtime.
 canvas.dataset.photoMaps='0';
 function photoSurface(m,id,u,v,tint,depth){
@@ -40,9 +40,9 @@ function photoSurface(m,id,u,v,tint,depth){
  };
  load('diff',false);if(quality!=='low')load('nor',true);
 }
-photoSurface(M.brick,'brick_wall_001',4,2.4,'#aaa29b',.65);
-photoSurface(M.asphalt,'asphalt_02',3,17,'#777b79',.45);
-photoSurface(M.concrete,'concrete_wall_008',2,12,'#b3ada3',.35);
+photoSurface(M.brick,'brick_wall_001',4,2.4,'#b7aea5',.82);
+photoSurface(M.asphalt,'asphalt_02',3,17,'#999b98',.68);
+photoSurface(M.concrete,'concrete_wall_008',2,12,'#c0bbb2',.55);
 photoSurface(M.wood,'weathered_plank_siding',2,2,'#b4a08c',.4);
 function decalMat(name,paint){const m=mat(name,'#ffffff',0);const t=new B.DynamicTexture(name,{width:128,height:128},scene,true);const g=t.getContext();g.clearRect(0,0,128,128);paint(g);t.hasAlpha=true;t.update();m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveColor=B.Color3.Black();m.backFaceCulling=false;m.disableDepthWrite=true;return m}
 const dirt=decalMat('ground dirt',g=>{const a=g.createRadialGradient(64,64,2,64,64,63);a.addColorStop(0,'rgba(29,24,19,.56)');a.addColorStop(.5,'rgba(40,33,26,.28)');a.addColorStop(1,'rgba(40,33,26,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
@@ -158,7 +158,7 @@ function quad(name,points,material,parent){
 }
 function car(x,z,color,angle=0){
  const r=new B.TransformNode('vehicle',scene);r.position.set(x,0,z);r.rotation.y=angle;
- const paint=mat('vehicle enamel '+z,color,.32);paint.specularPower=36;paint.specularColor.set(.055,.055,.055);const trim=M.dark;
+ const paint=mat('vehicle enamel '+z,color,.32);paint.specularPower=72;paint.specularColor.set(.16,.16,.16);const trim=M.dark;
  const rust=new B.DynamicTexture('weathered enamel '+z,{width:256,height:256},scene,true),ctx=rust.getContext();ctx.fillStyle=color;ctx.fillRect(0,0,256,256);let s=(Math.round(z*100)+12345)>>>0;const rand=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};for(let i=0;i<340;i++){const x=rand()*256,y=rand()*256,r=1+rand()*9,g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,i%3?'rgba(86,43,23,.43)':'rgba(26,26,23,.30)');g.addColorStop(1,'rgba(70,45,23,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}rust.update();paint.diffuseTexture=rust;paint.diffuseColor=B.Color3.White();
  const add=(n,a,b,c,w,h,d,m)=>box(n,a,b,c,w,h,d,m,r,false);
  const ring=(zz,w,top,bottom)=>{const b=Math.min(.12,(top-bottom)*.32);return [[-w*.82,bottom,zz],[w*.82,bottom,zz],[w,bottom+b,zz],[w,top-b,zz],[w*.86,top,zz],[-w*.86,top,zz],[-w,top-b,zz],[-w,bottom+b,zz]]};
@@ -187,7 +187,16 @@ function car(x,z,color,angle=0){
    for(let i=0;i<5;i++){const t=i*Math.PI*2/5;const sp=add('wheel spoke',side*.977,.33+Math.cos(t)*.12,zz+Math.sin(t)*.12,.026,.16,.035,M.stone);sp.rotation.x=t}
   }
  }
- // Keep this build independent from unverified remote meshes.
+ // Panel gaps, wipers and road grime provide scale cues without remote assets.
+  for(const side of [-1,1]){
+   add('hood panel gap',side*.63,.866,1.05,.012,.014,.85,M.dark);
+   add('trunk panel gap',side*.59,.897,-1.34,.012,.013,.43,M.dark);
+   add('lower door grime',side*.873,.51,-.08,.014,.036,1.76,M.soil);
+   add('rear reflector',side*.62,.47,-1.793,.13,.04,.018,M.red);
+   beam('windscreen wiper',V(side*.48,.96,.65),V(side*.13,1.13,.51),.019,M.black,r,false);
+  }
+  add('exhaust',.48,.35,-1.78,.11,.08,.15,M.metal);
+// Keep this build independent from unverified remote meshes.
  for(const m of r.getChildMeshes()){m.computeWorldMatrix(true);m.setParent(null);m.computeWorldMatrix(true);batch(m,m.material)}r.dispose();floorDecal('vehicle contact',x,z,2.6,4.2,dirt,.014);obstacle(x,z,1.85,3.65)
 }
 function tree(x,z,seed){cyl('trunk',x,1.1,z,.17,2.2,M.wood);for(let i=0;i<9;i++){const a=i*2.399,dx=Math.cos(a),dz=Math.sin(a);beam('branch',V(x,1.1+(i%3)*.25,z),V(x+dx*.85,2.1+(i%4)*.24,z+dz*.85),.045,M.wood);for(let j=0;j<10;j++){const b=j*2.399+i*.7,r=.18+(j%5)*.10;const m=box('leaf cluster',x+dx*.65+Math.cos(b)*r,2.2+(i%4)*.20+Math.sin(b)*.27,z+dz*.65+Math.sin(b)*r,.30+(j%3)*.09,.035,.22+(j%4)*.05,j%3?M.leaf:M.leaf2);m.rotation.set(Math.sin(b)*1.3,b,Math.cos(b)*.9)}}floorDecal('tree contact',x,z,2.1,2.1,dirt);obstacle(x,z,.22,.22)}
@@ -248,7 +257,7 @@ async function attachZombie(actor){
 }
 // Local articulated character geometry. No network or spherical placeholder required.
 function tailored(name,rings,material,parent){
- const positions=[],indices=[],normals=[],uvs=[],n=16;
+ const positions=[],indices=[],normals=[],uvs=[],n=hi?28:20;
  for(let j=0;j<rings.length;j++){const [y,w,d,z=0]=rings[j];const points=Array.from({length:n},(_,i)=>{const a=-Math.PI*3/4+i*Math.PI*2/n;const s=Math.sin(a),k=Math.cos(a);return [Math.sign(k)*Math.pow(Math.abs(k),.84),Math.sign(s)*Math.pow(Math.abs(s),.84)]});
  for(let i=0;i<n;i++){positions.push(points[i][0]*w/2,y,z+points[i][1]*d/2);uvs.push(i/n,j/Math.max(1,rings.length-1))}}
  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=j*n+i,b=j*n+k,c=a+n,d=b+n;indices.push(a,b,c,b,d,c)}
