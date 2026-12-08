@@ -9,7 +9,7 @@ window.__runCampaignTest=()=>{
   const check=(v,m)=>{if(!v)throw Error('Level '+level+': '+m)};
   const phases=[],visited=new Set();
   const advance=(dt=.05)=>{check(running,'simulation stopped unexpectedly: '+phase);tick(dt);updateFallen(dt);if(!visited.has(phase)){visited.add(phase);phases.push(phase)}};
-  const killAll=()=>{for(const e of [...enemies])hurtEnemy(e,e.hp+1);check(fallen.length<=2,'visual actor limit exceeded');check(fallen.every(f=>!enemies.includes(f.actor)),'defeated actor remains in combat');};
+  const killAll=()=>{const before=fieldXP;for(const e of [...enemies])hurtEnemy(e,e.hp+1);refreshRaidProgress();if(fieldXP>before){check($('gameRank').textContent.includes('добыто +'),'pending experience not visible');check(profile.xp===oldXp,'pending experience credited early')}check(fallen.length<=2,'visual actor limit exceeded');check(fallen.every(f=>!enemies.includes(f.actor)),'defeated actor remains in combat');};
   const clearPoint=pos=>{check(!blocked(pos.x,pos.z),'blocked objective '+pos.x+','+pos.z);player.root.position.copy(pos);advance()};
   const oldCoins=profile.coins,oldXp=profile.xp;
   running=true;beginFlight('landing');for(let i=0;i<65;i++)advance();
@@ -57,6 +57,10 @@ window.__runCampaignTest=()=>{
   check(saved.cleared.includes(level),'completion not saved');
   check(saved.unlocked===Math.min(100,level+1),'next mission not unlocked');
   check(saved.coins>oldCoins&&saved.xp>oldXp,'rewards missing');
+  check(Number($('menuCoins').textContent)===saved.coins,'menu coins not refreshed');
+  check(Number($('menuXP').textContent)===saved.xp,'menu experience not refreshed');
+  check(Number($('menuCrystals').textContent)===saved.crystals,'menu crystals not refreshed');
+  const rank=rankInfo();check($('menuRankLabel').textContent.includes('Ур. '+rank.level+' / 150'),'menu rank not refreshed');check($('menuRankBar').value===Math.min(rank.next,rank.left)||rank.level===150,'menu progress bar not refreshed');
   check(saved.records[level+':'+difficulty.name],'record missing');
   return {level,task:taskKind,phases,kills,rooms:roomLoot,unlocked:saved.unlocked};
 };
