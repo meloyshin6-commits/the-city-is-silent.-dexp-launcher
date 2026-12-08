@@ -42,6 +42,23 @@
 #gorod-molchit .gm-edit-fire{border-color:#bd8578;background:#593f3a}
 #gorod-molchit .gm-control-select button.active{background:#496460;border-color:#bad6ce}
 #gorod-molchit .gm-control-hint{font-size:10px;line-height:1.35;color:#c4cbc6}
+</style><style>
+#gorod-molchit{--ui-bg:#14201f;--ui-line:#536965;--ui-radius:10px}
+#gorod-molchit .gm-panel{background:linear-gradient(140deg,#1e2c2c,#101b1d);border:1px solid #657e77;box-shadow:0 10px 36px #050b0c99}
+#gorod-molchit .gm-stats{background:linear-gradient(180deg,#283b3ae8,#121e20e8);border:1px solid #6c877e;border-radius:9px}
+#gorod-molchit .gm-stats>div{border-right:1px solid #60787366}#gorod-molchit .gm-stats>div:last-child{border:0}
+#gorod-molchit .gm-stats small{color:#a5bcb3}#gorod-molchit [data-hp]{color:#a8e2ad}#gorod-molchit [data-gems]{color:#88d3ec}
+#gorod-molchit .gm-tabs{display:flex;gap:4px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}#gorod-molchit .gm-tabs button{flex:0 0 auto;padding:7px 9px;font-size:10px;background:#22332f;border:1px solid #516b60}#gorod-molchit .gm-tabs button.active{background:#4e6b5f;color:#e6efe7;border-color:#b2c9a9}
+#gorod-molchit .gm-showcase-card{background:linear-gradient(150deg,#293b39,#182528);border:1px solid #536962;border-radius:8px}
+#gorod-molchit .gm-showcase-card.selected{box-shadow:inset 0 0 0 1px #c7b67f;border-color:#d5c28a}
+#gorod-molchit .gm-showcase-preview{background:radial-gradient(ellipse,#324742,#182426 70%);border:1px solid #526a60;border-radius:9px}
+#gorod-molchit .gm-showcase-details h2{color:#e0dfcc;font-size:clamp(13px,2vw,19px)}#gorod-molchit .gm-action{background:#527263;border-color:#a4ba9f;font-weight:700}
+#gorod-molchit .gm-item{border:1px solid #4c635a;background:#22312e;border-radius:8px}
+#gorod-molchit .gm-reward-panel .gm-loot-reveal{display:grid;justify-items:center;gap:5px;color:var(--loot-color);font-size:14px}#gorod-molchit .gm-loot-reveal svg{width:95px;height:70px;filter:drop-shadow(0 0 8px var(--loot-color));animation:gm-reveal .38s ease-out}
+#gorod-molchit .gm-loot-grid{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+#gorod-molchit .gm-loot-card{flex:1;min-width:80px;border:1px solid var(--loot-color);border-radius:8px;background:#283936;padding:12px 8px;color:#e5e7df;text-align:center;font-size:12px;animation:gm-reveal .35s both}
+@keyframes gm-reveal{from{opacity:0;transform:translateY(8px) scale(.92)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#gorod-molchit .gm-loot-card,#gorod-molchit .gm-loot-reveal svg{animation:none}}
 </style></head>
 <body>
 <main>
@@ -465,10 +482,45 @@
 
   profile.guns=[...new Set(['Пистолет',...(Array.isArray(profile.guns)?profile.guns.filter(n=>Object.hasOwn(weapons,n)):[])])];if(!profile.guns.includes(profile.gun))profile.gun='Пистолет';
   syncBossGuns();
-  const gun=()=>weapons[profile.guns.includes(profile.gun)?profile.gun:'Пистолет']||weapons['Пистолет'];
+  const rarityNames=['Обычный','Необычный','Редкий','Эпический','Легендарный'];
+  const rarityColors=['#9ba8a4','#78bb86','#69aee2','#b18cdb','#e1b664'];
+  const gearSlots={helmet:['Шлем','Защита',.025],vest:['Бронежилет','Защита',.045],gloves:['Перчатки','Перезарядка',.035],boots:['Ботинки','Скорость',.025],rig:['Разгрузка','Запас патронов',5],pack:['Рюкзак','Добыча',.045],lamp:['Фонарь','Освещение',12]};
+  const resourceNames={metal:'Металл',electronics:'Электроника',medicine:'Медикаменты',parts:'Детали',fuel:'Топливо'};
+  const petInfo={'Нет':['Без спутника',0,0,'#88928b'],'Собака':['Ближний бой',.65,2.1,'#a98b5b'],'Мини-зомби':['Ближний бой',.55,1.9,'#77965d'],'Овчарка':['Бой и поиск тайников',.85,2.0,'#a38967'],'Ворон-разведчик':['Подсветка врагов',0,4,'#748c9f'],'Штурм-дрон':['Дальний бой',.72,2.4,'#9eb9b5'],'Мед-бот':['Лечение +4 HP',0,12,'#8ac8ac'],'Крыса-мародёр':['Дополнительные материалы',0,3,'#a79a8a']};
+  const modInfo={mag:['Магазин','+12% ёмкости за ступень',3],grip:['Рукоятка','+5% скорострельности за ступень',3],barrel:['Ствол','+6% урона за ступень',3],stock:['Приклад','+5% дальности за ступень',3],suppressor:['Глушитель','Меньше шума',1]};
+  profile.gearOwned=Array.isArray(profile.gearOwned)?profile.gearOwned:[];profile.equipped=profile.equipped||{};profile.resources={metal:0,electronics:0,medicine:0,parts:0,fuel:0,...profile.resources};profile.mods=profile.mods||{};profile.crates=profile.crates||{};profile.chestPity=profile.chestPity||0;profile.chestHistory=Array.isArray(profile.chestHistory)?profile.chestHistory:[];profile.petLevels=profile.petLevels||{};profile.stats={kills:0,extractions:0,rooms:0,...profile.stats};profile.consumables={medkit:1,grenade:0,stim:0,...profile.consumables};
+  const tierOf=slot=>{const t=Number(profile.equipped[slot])||0;return t>=1&&t<=5&&profile.gearOwned.includes(slot+':'+t)?t:0;};
+  const gearBonus=slot=>tierOf(slot)*gearSlots[slot][2];
+  const modLevel=k=>Math.max(0,Math.min(modInfo[k][2],Number(profile.mods[profile.gun]?.[k])||0));
+  const gun=()=>{const w=weapons[profile.guns.includes(profile.gun)?profile.gun:'Пистолет']||weapons['Пистолет'];return [Math.round(w[0]*(1+.12*modLevel('mag'))),w[1]/(1+.05*modLevel('grip')),w[2]*(1+.06*modLevel('barrel')),w[3]*(1+.05*modLevel('stock'))];};
+  function resourceAdd(k,n){profile.resources[k]=(profile.resources[k]||0)+n;}
+  function fieldResource(k,n){if(playing){game.fieldResources[k]=(game.fieldResources[k]||0)+n;}else{resourceAdd(k,n);save();}}
+  function grantCrate(k,n=1){profile.crates[k]=(profile.crates[k]||0)+n;}
+  function fieldCrate(k){if(playing)game.fieldCrates[k]=(game.fieldCrates[k]||0)+1;else grantCrate(k);}
+  function gearName(slot,t){return gearSlots[slot][0]+' · '+rarityNames[t-1];}
+  function equipmentDesc(slot,t){const [,label,m]=gearSlots[slot];return label+' +'+(m<1?Math.round(m*t*100)+'%':Math.round(m*t));}
+  function addEquipment(slot,t){const id=slot+':'+t;if(profile.gearOwned.includes(id)){resourceAdd('parts',2*t);return gearName(slot,t)+' → '+2*t+' деталей';}profile.gearOwned.push(id);return gearName(slot,t);}
+  const chestTypes={supply:['Сундук снабжения',0,0],tactical:['Тактический сундук',1,8],weapon:['Оружейный сундук',1,10],pets:['Сундук питомцев',1,12],rare:['Редкий сундук',2,0],epic:['Эпический сундук',3,0],legend:['Легендарный сундук',4,0],boss:['Трофейный сундук',3,0]};
+  function lootTier(min,roll){return Math.max(min,roll<.01?4:roll<.05?3:roll<.20?2:roll<.45?1:0);}
+  function openCrate(key){const spec=chestTypes[key];if(!spec)return;const count=profile.crates[key]||0;if(count>0)profile.crates[key]=count-1;else if(spec[2]&&profile.crystals>=spec[2])profile.crystals-=spec[2];else {notice='Нет сундука или кристаллов.';armory();return;}
+    const min=spec[1],tier=lootTier(Math.max(min,profile.chestPity>=9?2:0),Math.random()),rewards=[],choose=a=>a[Math.floor(Math.random()*a.length)];
+    profile.chestPity=tier>=2?0:profile.chestPity+1;
+    const slot=choose(Object.keys(gearSlots)),res=choose(Object.keys(resourceNames)),qty=3+3*tier;
+    if(key==='pets'){const available=Object.keys(petInfo).filter(n=>n!=='Нет'&&!profile.pets.includes(n));if(available.length){const n=choose(available);profile.pets.push(n);rewards.push(n);}else {resourceAdd('parts',8);rewards.push('8 деталей спутника');}}
+    else if(key==='weapon'){const available=Object.keys(weapons).filter(n=>!weaponInfo[n].effect&&weaponInfo[n].unlock<=profile.unlocked&&!profile.guns.includes(n));if(available.length&&Math.random()<.5){const n=choose(available);profile.guns.push(n);rewards.push(n);}else {resourceAdd('parts',qty+4);rewards.push((qty+4)+' деталей модификаций');}}
+    else rewards.push(addEquipment(slot,tier+1));
+    resourceAdd(res,qty);rewards.push(resourceNames[res]+' ×'+qty);
+    const coins=20+25*tier;profile.coins+=coins;rewards.push(coins+' денег');
+    if(key==='boss'||tier>=3){const extra=choose(Object.keys(gearSlots));rewards.push(addEquipment(extra,Math.max(3,tier+1)));}
+    if(key==='supply'&&Math.random()<.25){const skins=['Спецназ','Пустыня'].filter(n=>!profile.skins.includes(n));if(skins.length){const n=choose(skins);profile.skins.push(n);rewards.push(n);}}
+    profile.chestHistory=[{name:spec[0],tier,rewards},...profile.chestHistory].slice(0,12);save();refreshWallet();showChestReveal(spec[0],tier,rewards);
+  }
+  function showChestReveal(name,tier,rewards){openPanel('ТРОФЕИ · '+name.toUpperCase());panel.classList.add('gm-reward-panel');const h=document.createElement('div');h.className='gm-loot-reveal';h.style.setProperty('--loot-color',rarityColors[tier]);h.innerHTML=art(name);const label=document.createElement('strong');label.textContent=rarityNames[tier].toUpperCase();h.append(label);panel.append(h);const grid=document.createElement('div');grid.className='gm-loot-grid';rewards.forEach((r,i)=>{const b=document.createElement('div');b.className='gm-loot-card';b.style.animationDelay=(i*.09)+'s';b.style.setProperty('--loot-color',rarityColors[tier]);b.textContent=r;grid.append(b);});panel.append(grid);btn('Забрать · в арсенал',()=>{activeTab='Сундуки';armory();});foley('reload',.08);buzz(30);}
+  function hitPlayer(n){const reduction=Math.min(.45,gearBonus('helmet')+gearBonus('vest'));game.player.hp=Math.max(0,game.player.hp-Math.max(1,Math.round(n*(1-reduction))));}
+
   const EVENTS_ENABLED=false;
   let eventMode=false;
-  function refreshWallet(){wallet.textContent=String(profile.coins);gemHud.textContent=String(profile.crystals);xpHud.textContent='Ур. '+rankInfo().level+' · '+(rankInfo().level===150?'MAX':Math.floor(100*rankInfo().left/rankInfo().next)+'%');}
+  function refreshWallet(){wallet.textContent=String(profile.coins+(playing?(game?.fieldCoins||0):0));gemHud.textContent=String(profile.crystals+(playing?(game?.fieldGems||0):0));xpHud.textContent='Ур. '+rankInfo().level+' · '+(rankInfo().level===150?'MAX':Math.floor(100*rankInfo().left/rankInfo().next)+'%');}
   const adBanner=document.createElement('button');
   adBanner.className='gm-ad-demo-banner';adBanner.type='button';adBanner.hidden=true;
   get('.gm-hud-top').append(adBanner);
@@ -476,7 +528,7 @@
   function adCount(level){return Math.min(5,Math.max(0,Number(profile.adViews?.[level])||0));}
   function refreshAd(){const level=game?.missionLevel;adBanner.hidden=!nativeAds||!playing||eventMode||!level||profile.adsAllowed===false||profile.cleared.includes(level)||adCount(level)>=5;adBanner.disabled=adPaused;adBanner.textContent=adPaused?'Загрузка рекламы…':'▶  +3 кристалла · '+adCount(level)+'/5';}
   window.cityAdEvent=(token,status,detail='')=>{if(!adPaused||token!==adToken)return;lastAdStatus=status+(detail?' · '+detail:'');if(status==='loading'){adBanner.textContent='Загрузка рекламы…';return;}
-    if(status==='reward'){if(!adGranted&&playing&&game.missionLevel===adLevel&&!profile.cleared.includes(adLevel)&&adCount(adLevel)<5){adGranted=true;profile.adViews={...profile.adViews,[adLevel]:adCount(adLevel)+1};addCrystals(3);}return;}
+    if(status==='reward'){if(!adGranted&&playing&&game.missionLevel===adLevel&&!profile.cleared.includes(adLevel)&&adCount(adLevel)<5){adGranted=true;profile.adViews={...profile.adViews,[adLevel]:adCount(adLevel)+1};addCrystals(3,true);}return;}
     if(status==='shown'){adBanner.textContent='Реклама';return;}
     adPaused=false;release();refreshAd();if(playing){if(adGranted)feedback('+3 КРИСТАЛЛА');else if(status==='error')feedback('Реклама: '+(detail||'нет объявления. Попробуй позже.'),5);else feedback('Просмотр не завершён',2);}
   };
@@ -485,9 +537,9 @@
     adPaused=true;release();adGranted=false;adLevel=game.missionLevel;adToken++;refreshAd();
     try{window.CityAds.showRewarded(adToken);}catch{window.cityAdEvent(adToken,'error');}
   };
-  function earn(n,pickup=false){profile.coins+=n;refreshWallet();save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
+  function earn(n,pickup=false){if(playing)game.fieldCoins+=n;else profile.coins+=n;refreshWallet();save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
   function addXP(n){const prev=rankInfo().level;n=Math.max(0,Math.round(n));profile.xp+=n;profile.totalXp+=n;refreshWallet();save();if(playing&&rankInfo().level>prev)feedback('УРОВЕНЬ '+rankInfo().level,2.2);}
-  function addCrystals(n){profile.crystals+=n;refreshWallet();save();}
+  function addCrystals(n,ad=false){if(playing&&!ad)game.fieldGems+=n;else profile.crystals+=n;refreshWallet();save();}
   const BOSSES=[
  ['Громила',5,9,38,1.45,'#77684e','#a6a47b',5,8,12,15],
  ['Бегун',7,10,57,1.35,'#684c43','#b49a7f',7,10,14,18],
@@ -503,7 +555,7 @@
   function bossCfg(){const n=game.missionLevel,b=BOSSES[(n-1)%10],ch=Math.floor((n-1)/10),major=n%10===0;return {...b,name:b.name+(ch?' · '+(ch+1):''),hp:major?32+ch*12:Math.min(80,b.hp+ch*4),damage:Math.min(24,b.damage+Math.floor(ch/2)),cash:Math.min(major?120:35,b.cash+ch*2),xp:Math.min(150,b.xp+ch*4),bullets:b.bullets+ch*2};}
   function killReward(e,indoor=false){
     game.fallen.push({...e,roomId:indoor?game.room.id:null,fall:0});if(game.fallen.length>28)game.fallen.shift();
-    game.kills++;if(game.firstRun&&game.kills===1)feedback('ПЕРВЫЙ ЗАРАЖЁННЫЙ УСТРАНЁН');if(e.boss)feedback('БОСС ПОВЕРЖЕН');if(e.elite){addXP(12+Math.floor(game.missionLevel/8));game.eliteDrops.push({x:e.x,y:e.y,cash:3+Math.floor(game.missionLevel/25),bullets:8+Math.floor(game.missionLevel/10),heal:8});}if(game.task==='samples'&&game.stage===1&&!indoor&&!e.boss&&game.taskCount+game.samples.length<Math.min(6,2+Math.floor(game.missionLevel/15)))game.samples.push({x:e.x,y:e.y});if(e.boss){const b=bossCfg();game.gate.bossDead=true;addXP(b.xp);game.bossLoot={x:e.x,y:e.y,cash:b.cash,gems:game.missionLevel%10===0?6:0,bullets:b.bullets,heal:b.heal};transmit(b.name+' уничтожен. Забери трофей!');return;}addXP(Math.max(1,Math.round(cfg().xp*(profile.cleared.includes(game.missionLevel)?.55:1))));
+    game.kills++;profile.stats.kills++;if(game.firstRun&&game.kills===1)feedback('ПЕРВЫЙ ЗАРАЖЁННЫЙ УСТРАНЁН');if(e.boss)feedback('БОСС ПОВЕРЖЕН');if(e.elite){addXP(12+Math.floor(game.missionLevel/8));game.eliteDrops.push({x:e.x,y:e.y,cash:3+Math.floor(game.missionLevel/25),bullets:8+Math.floor(game.missionLevel/10),heal:8});}if(game.task==='samples'&&game.stage===1&&!indoor&&!e.boss&&game.taskCount+game.samples.length<Math.min(6,2+Math.floor(game.missionLevel/15)))game.samples.push({x:e.x,y:e.y});if(e.boss){const b=bossCfg();game.gate.bossDead=true;addXP(b.xp);game.bossLoot={x:e.x,y:e.y,cash:b.cash,gems:game.missionLevel%10===0?6:0,bullets:b.bullets,heal:b.heal};transmit(b.name+' уничтожен. Забери трофей!');return;}addXP(Math.max(1,Math.round(cfg().xp*(profile.cleared.includes(game.missionLevel)?.55:1))));
     if(!indoor&&!e.elite&&Math.random()<.22)game.moneyDrops.push({x:e.x,y:e.y,value:3+Math.floor(game.missionLevel/8)});
   }
   function logicalPoint(e,el){
@@ -550,7 +602,7 @@
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
-  function openPanel(t){release();armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor','gm-sector-picker');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
+  function openPanel(t){release();armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor','gm-sector-picker','gm-reward-panel','gm-base-panel');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   const gunArt={'Пистолет':[8,7,0,'#939da0'],'ПП':[14,10,5,'#62797c'],'Дробовик':[22,10,7,'#a58155'],'Винтовка':[24,12,9,'#78856b']};
@@ -613,10 +665,10 @@
   }
   function weaponPose(name,angle,walk=0,motion=0,recoil=0,reloadPhase=0,t=lookTime){
     const ax=Math.cos(angle),ay=Math.sin(angle),sx=-ay,sy=ax,long=(gunArt[name]||gunArt['Пистолет'])[2]>0;
-    const bob=Math.abs(Math.sin(walk))*1.5*motion+Math.sin(t*2.7)*.38;
-    const reach=(long?10:8)-recoil*1.8-reloadPhase*4;
+    const bob=0;
+    const reach=(long?9:8)-recoil*.65-reloadPhase*1.5;
     const wp=(along,side=0,z=0)=>[ax*along+sx*side,-17+ay*along+sy*side+z];
-    const origin=wp(reach-2.2,0,reloadPhase*3),tip=barrelTip(name);
+    const origin=wp(reach-2.2,0,0),tip=barrelTip(name);
     return {wp,reach,long,bob,origin,muzzle:{x:origin[0]+ax*tip.x+sx*tip.y,y:origin[1]-bob+ay*tip.x+sy*tip.y}};
   }
   function drawWeapon(name,recoil=0){const model=weaponModel(name);for(const [color,points] of model.parts){polygon(points,color);ctx.strokeStyle='#182124';ctx.lineWidth=.28;ctx.lineJoin='round';ctx.stroke();}if(recoil>.66){const {x,y}=barrelTip(name);polygon([[x,y],[x+6,y-2.3],[x+3,y],[x+6,y+2.3]],'#ffe0a2');}}
@@ -633,13 +685,13 @@
     ctx.strokeStyle='#ffd18c';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.xx,s.yy);ctx.stroke();ctx.restore();
   }
   const skinColors={'Разведчик':['#8aaba7','#435b59','#b6c0a9'],'Спецназ':['#5e6572','#272f39','#85919a'],'Пустыня':['#c1a16e','#746148','#d8bc8a'],'Обычный':['#547e44','#394c39','#93b977'],'Мутант':['#789d42','#46592b','#c1cc77'],'Ледяной':['#78a4c8','#42677d','#b8e3e1']};
-  function itemArt(name){
+  function itemArt(name){const pet=petInfo[name];if(pet&&name!=='Нет'&&!['Собака','Мини-зомби'].includes(name)){const col=pet[3];return ['Штурм-дрон','Мед-бот'].includes(name)?'<g stroke="#28383b" stroke-width="2"><path d="M16 22L64 42M64 22L16 42" stroke-width="6"/><ellipse cx="40" cy="32" rx="19" ry="12" fill="'+col+'"/><circle cx="40" cy="32" r="6" fill="#d5eee8"/></g>':name==='Ворон-разведчик'?'<path d="M5 19L37 27L40 18L44 27L75 19L58 39L43 35L40 48L36 35L22 39Z" fill="'+col+'"/>':'<g fill="'+col+'"><ellipse cx="40" cy="34" rx="23" ry="12"/><ellipse cx="20" cy="26" rx="10" ry="10"/><path d="M13 18L16 8L24 18L29 8L30 22Z"/><path d="M26 41V54H33V41M48 41V54H55V41"/><path d="M60 32L74 20L68 39Z"/></g>';}const gearKey=Object.keys(gearSlots).find(k=>name===gearSlots[k][0]||name.startsWith(gearSlots[k][0]+' · '));if(gearKey){const tier=rarityNames.findIndex(n=>name.endsWith(' · '+n)),col=rarityColors[Math.max(0,tier)];const shapes={helmet:'<path d="M17 34V25Q17 10 40 10Q63 10 63 25V34H50V45H29V34Z"/>',vest:'<path d="M20 10H32L40 20L48 10H60L64 52H16Z"/>',gloves:'<path d="M20 48L15 24L21 18L27 26L27 10H33V25L37 8H43V25L47 13H53V31L57 22L63 27L56 48Z"/>',boots:'<path d="M12 12H32L35 36L42 40V53H8V40ZM47 12H65L64 35L75 43V53H44V40Z"/>',rig:'<path d="M13 12H24V23H56V12H67V53H13Z"/>',pack:'<rect x="18" y="10" width="44" height="44" rx="9"/><rect x="26" y="29" width="28" height="18" rx="4"/>',lamp:'<path d="M13 24L30 15H43V23H66V41H43V49H30L13 40Z"/>'};return '<g fill="'+col+'" stroke="#172424" stroke-width="2">'+shapes[gearKey]+'</g>';}
     if(gunArt[name]){const model=weaponModel(name),[minX,minY,maxX,maxY]=model.bounds,k=Math.min(68/(maxX-minX),48/(maxY-minY)),x=40-(minX+maxX)*k/2,y=31-(minY+maxY)*k/2;return '<g transform="translate('+x+' '+y+') scale('+k+')">'+model.parts.map(p=>'<polygon points="'+p[1].map(q=>q.join(',')).join(' ')+'" fill="'+p[0]+'" stroke="#182124" stroke-width=".28" stroke-linejoin="round"/>').join('')+'</g>';}
     if(skinColors[name]){const [c,d,h]=skinColors[name],z=['Обычный','Мутант','Ледяной'].includes(name);return '<g stroke="#172022" stroke-width="1.5"><path d="M26 41H38V55H25Z M43 41H55L56 55H43Z" fill="'+d+'"/><path d="M25 25L17 43L24 46L31 33 M55 25L63 43L56 46L49 33" fill="'+c+'"/><path d="M27 23L53 23L56 43L24 43Z" fill="'+c+'"/><rect x="32" y="25" width="16" height="16" rx="3" fill="'+d+'"/><rect x="30" y="9" width="20" height="20" rx="'+(z?5:7)+'" fill="'+h+'"/>'+(z?'<path d="M34 17h4m4 0h4m-9 7h6" stroke="#27362d" stroke-width="2"/>':'<path d="M29 17Q28 5 40 5Q52 5 51 17Z" fill="'+d+'"/><rect x="32" y="17" width="16" height="4" rx="1" fill="#25373c"/><path d="M28 34H52" stroke="#bfc2a8" stroke-width="2"/>')+'</g>';}
     if(name==='Собака')return '<g stroke="#352e26" stroke-width="2"><path d="M20 31L10 22" fill="none" stroke="#9e7950" stroke-width="5"/><path d="M22 38v13m12-13v13m13-13v13m10-13v13" stroke="#795b3d" stroke-width="5"/><ellipse cx="35" cy="33" rx="19" ry="11" fill="#9e7950"/><path d="M48 22L49 10L58 21L66 13L67 29Z" fill="#705035"/><ellipse cx="57" cy="29" rx="12" ry="10" fill="#c2a783"/><ellipse cx="66" cy="34" rx="7" ry="4" fill="#a27e55"/><circle cx="60" cy="27" r="2" fill="#171c1d"/></g>';
     if(name==='Мини-зомби')return '<g stroke="#273b27" stroke-width="2"><path d="M31 38L29 52M46 38L48 52" stroke-width="7"/><rect x="28" y="28" width="25" height="18" rx="4" fill="#4a6041"/><path d="M29 32L19 41M51 32L63 39" stroke="#92b66e" stroke-width="6"/><rect x="25" y="10" width="30" height="23" rx="7" fill="#92b66e"/><path d="M31 20h6m7 0h6m-15 7h10" stroke="#34452a" stroke-width="3"/></g>';
     if(name==='Боевой дрон')return '<g stroke="#273438" stroke-width="3"><path d="M23 20L57 43M57 20L23 43"/><ellipse cx="22" cy="19" rx="14" ry="5" fill="#87999a"/><ellipse cx="58" cy="19" rx="14" ry="5" fill="#87999a"/><ellipse cx="22" cy="43" rx="14" ry="5" fill="#87999a"/><ellipse cx="58" cy="43" rx="14" ry="5" fill="#87999a"/><rect x="29" y="24" width="22" height="17" rx="5" fill="#748388"/><circle cx="40" cy="32" r="5" fill="#a6e2e8"/></g>';
-    if(name.includes('Сундук')||name.includes('ящик')){const c=name.includes('скинов')?'#86718b':name.includes('питомцев')?'#687c58':'#8c7854';return '<g stroke="#242927" stroke-width="2"><rect x="12" y="24" width="56" height="29" rx="4" fill="'+c+'"/><path d="M12 27V20Q12 11 22 11H58Q68 11 68 20V27Z" fill="'+c+'"/><path d="M23 12V53M57 12V53" stroke="#c0ac80" stroke-width="6"/><rect x="35" y="23" width="10" height="13" rx="2" fill="#d2bd86"/><circle cx="40" cy="29" r="2" fill="#403a2c"/></g>';}
+    if(name.toLowerCase().includes('сундук')||name.includes('ящик')){const c=name.includes('скинов')?'#86718b':name.includes('питомцев')?'#687c58':'#8c7854';return '<g stroke="#242927" stroke-width="2"><rect x="12" y="24" width="56" height="29" rx="4" fill="'+c+'"/><path d="M12 27V20Q12 11 22 11H58Q68 11 68 20V27Z" fill="'+c+'"/><path d="M23 12V53M57 12V53" stroke="#c0ac80" stroke-width="6"/><rect x="35" y="23" width="10" height="13" rx="2" fill="#d2bd86"/><circle cx="40" cy="29" r="2" fill="#403a2c"/></g>';}
     const paths={'Здоровье':'<path d="M34 13H46V25H58V37H46V49H34V37H22V25H34Z" fill="#9cc69e"/>','Скорость бега':'<path d="M18 45L33 41L44 14L52 18L45 33L60 43L55 50H23Z" fill="#b9c6bb"/><path d="M11 24H30M8 32H25" stroke="#8ab6bd" stroke-width="4"/>','Перезарядка':'<path d="M21 25A20 20 0 1 1 22 42" stroke="#98c9cb" stroke-width="5" fill="none"/><path d="M17 14L17 29L32 29Z" fill="#98c9cb"/><rect x="36" y="17" width="9" height="29" rx="2" fill="#d5c18b"/>','Нет':'<circle cx="40" cy="31" r="20" fill="none" stroke="#87918d" stroke-width="5"/><path d="M25 16L55 46" stroke="#87918d" stroke-width="5"/>','Музыка':'<path d="M33 44V16L55 11V37" fill="none" stroke="#a2c4bd" stroke-width="5"/><ellipse cx="26" cy="45" rx="9" ry="6" fill="#a2c4bd"/><ellipse cx="48" cy="38" rx="9" ry="6" fill="#a2c4bd"/>','Звуковые эффекты':'<path d="M15 25H27L40 13V49L27 37H15Z" fill="#b6c2b9"/><path d="M47 22Q60 31 47 40M54 15Q73 31 54 47" fill="none" stroke="#9bc5c6" stroke-width="4"/>','Вибрация':'<rect x="28" y="11" width="24" height="40" rx="4" fill="#849699"/><path d="M17 19L13 25L17 31L13 37L17 43M63 19L67 25L63 31L67 37L63 43" fill="none" stroke="#a5cbce" stroke-width="3"/>'};
     return paths[name]||'<circle cx="40" cy="31" r="16" fill="#8f9d94"/>';
   }
@@ -667,11 +719,11 @@
     if(profile.unlocked<unlock)return;const n=profile[field];const cost=base+step*n;
     item(name,desc,n>=max?'Максимум':profile.unlocked<unlock?'С уровня '+unlock:cost+' XP',()=>{if(n<max&&profile.unlocked>=unlock)buy(cost,()=>profile[field]++,'xp');});
   }
-  function basePanel(){openPanel('БАЗА · БОРТ 07');const rank=rankInfo();msg('Уровень персонажа '+rank.level+'/150 · '+(rank.level===150?'MAX':rank.left+' / '+rank.next+' EXP')+' · Деньги '+profile.coins);const xpBar=document.createElement('progress');xpBar.max=rank.level===150?1:rank.next;xpBar.value=rank.level===150?1:rank.left;xpBar.className='gm-rank-progress';panel.append(xpBar);msg('Всего EXP: '+profile.totalXp+' · Доступно для улучшений: '+profile.xp);msg('Крит '+(rank.crit*100).toFixed(1)+'% · Голова '+(rank.head*100).toFixed(1)+'%');for(const [k,n,desc] of [['medbay','Медпункт','+5 HP на ступень'],['workshop','Мастерская','+4 запасных патрона на ступень'],['storage','Склад','+5% денег из тайников на ступень']]){const level=profile.base?.[k]||0,cost=120+level*180;item(n,desc+' · '+level+'/10',level>=10?'MAX':'Улучшить · '+cost,()=>{if(level<10&&profile.coins>=cost){profile.coins-=cost;profile.base={...profile.base,[k]:level+1};save();}basePanel();});}btn('Арсенал',armory);btn('Карта операций',()=>showLevels());}
+  function basePanel(){openPanel('БАЗА · БОРТ 07');panel.classList.add('gm-base-panel');const rank=rankInfo();msg('Уровень персонажа '+rank.level+'/150 · '+(rank.level===150?'MAX':rank.left+' / '+rank.next+' EXP')+' · Деньги '+profile.coins);const xpBar=document.createElement('progress');xpBar.max=rank.level===150?1:rank.next;xpBar.value=rank.level===150?1:rank.left;xpBar.className='gm-rank-progress';panel.append(xpBar);msg('Всего EXP: '+profile.totalXp+' · Доступно для улучшений: '+profile.xp);msg('Крит '+(rank.crit*100).toFixed(1)+'% · Голова '+(rank.head*100).toFixed(1)+'%');for(const [k,n,desc] of [['medbay','Медпункт','+5 HP на ступень'],['workshop','Мастерская','+4 запасных патрона на ступень'],['storage','Склад','+5% денег из тайников на ступень']]){const level=profile.base?.[k]||0,cost=120+level*180;item(n,desc+' · '+level+'/10',level>=10?'MAX':'Улучшить · '+cost,()=>{if(level<10&&profile.coins>=cost){profile.coins-=cost;profile.base={...profile.base,[k]:level+1};save();}basePanel();});}msg('Уровень укрепления: '+Math.min(20,1+Math.floor(Object.values(profile.base||{}).reduce((a,b)=>a+(Number(b)||0),0)*19/30))+'/20 · Эвакуаций: '+profile.stats.extractions+' · Зачисток: '+profile.stats.rooms);btn('Мастерская и ресурсы',()=>{activeTab='Ресурсы';armory();});btn('Арсенал',armory);btn('Карта операций',()=>showLevels());}
   function armory(){
     openPanel('АРСЕНАЛ VΛRS');panel.classList.add('gm-armory');msg('Ур. '+rankInfo().level+'/150 · Деньги: '+profile.coins+' · Кристаллы: '+profile.crystals+' · Опыт для улучшений: '+profile.xp+' XP');
     const tabs=document.createElement('div');tabs.className='gm-tabs';panel.append(tabs);
-    for(const t of ['Оружие','Магазин','Скины','Питомцы','Прокачка','Сундуки']){
+    for(const t of ['Оружие','Экипировка','Модификации','Магазин','Питомцы','Сундуки','Ресурсы','Прокачка','Скины']){
       const b=document.createElement('button');b.type='button';b.textContent=t;b.className=t===activeTab?'active':'';b.onclick=()=>{activeTab=t;notice='';armory();};tabs.append(b);
     }
     const message=notice;notice='';armoryItems=[];
@@ -682,13 +734,18 @@
       if(own)gear('gun','guns',name,price,desc,1);
       else item(name,desc,info.effect?'Трофей босса '+unlock:locked?'Операция '+unlock:'Купить · '+price+' денег',()=>{if(info.effect||locked||profile.guns.includes(name)){notice=info.effect?'Награда за главного босса операции '+unlock:'Открой операцию '+unlock;armory();return;}buy(price,()=>{profile.guns.push(name);notice='Куплено: '+name;activeTab='Оружие';});});
     }
+    if(activeTab==='Экипировка'){
+      for(const [slot,[title]] of Object.entries(gearSlots)){const current=tierOf(slot);item(title, current?'Надето: '+rarityNames[current-1]+' · '+equipmentDesc(slot,current):'Слот пуст · '+gearSlots[slot][1],current?'Снять':'Пусто',()=>{delete profile.equipped[slot];save();armory();});for(let t=1;t<=5;t++)if(profile.gearOwned.includes(slot+':'+t))item(gearName(slot,t),equipmentDesc(slot,t)+(current?' · Сейчас: '+equipmentDesc(slot,current):' · Новый предмет'),current===t?'Выбрано':'Надеть',()=>{profile.equipped[slot]=t;save();armory();});}
+    }
+    if(activeTab==='Модификации'){for(const [k,[n,desc,max]] of Object.entries(modInfo)){const lv=modLevel(k),cost=3+lv*4;item(n,profile.gun+' · '+desc+' · '+lv+'/'+max,lv>=max?'Максимум':'Установить · '+cost+' деталей',()=>{if(lv>=max)return;if(profile.resources.parts<cost){notice='Не хватает деталей';armory();return;}profile.resources.parts-=cost;profile.mods[profile.gun]={...profile.mods[profile.gun],[k]:lv+1};save();armory();});}}
+    if(activeTab==='Ресурсы'){for(const [k,n] of Object.entries(resourceNames))item(n,'На складе: '+profile.resources[k],'Обменять 5 · +35 денег',()=>{if(profile.resources[k]>=5){profile.resources[k]-=5;profile.coins+=35;save();}armory();});for(const [k,n,res,cost] of [['medkit','Аптечка','medicine',3],['grenade','Граната','metal',4],['stim','Стимулятор','medicine',5]])item(n,'В запасе: '+profile.consumables[k],'Создать · '+cost+' '+resourceNames[res].toLowerCase(),()=>{if(profile.resources[res]>=cost){profile.resources[res]-=cost;profile.consumables[k]++;save();}armory();});}
     if(activeTab==='Скины'){
       for(const n of ['Разведчик','Спецназ','Пустыня'])gear('skin','skins',n,null,'Внешний вид героя');
       for(const n of ['Обычный','Мутант','Ледяной'])gear('enemy','enemies',n,null,'Внешний вид заражённых');
     }
     if(activeTab==='Питомцы'){
-      for(const n of ['Нет','Собака','Мини-зомби'])gear('pet','pets',n,null,n==='Нет'?'Без спутника':'Помогает в бою');
-      if(profile.drone)item('Боевой дрон','Выпадает из сундука спутников с 6 уровня',profile.drone?'Получен':'Из сундука',()=>{if(!profile.drone){activeTab='Сундуки';armory();}});
+      for(const [n,[desc]] of Object.entries(petInfo)){const own=profile.pets.includes(n),lv=profile.petLevels[n]||0;item(n,desc+(n==='Нет'?'':' · Ур. '+(lv+1)),profile.pet===n?'Выбрано':own?'Выбрать':'Из сундука',()=>{if(own){profile.pet=n;save();armory();}else{activeTab='Сундуки';armory();}});if(own&&n!=='Нет')item('Тренировка · '+n,'Усиление помощника · '+lv+'/5',lv>=5?'Максимум':'Улучшить · '+(80+lv*60)+' XP',()=>{const cost=80+lv*60;if(lv<5&&profile.xp>=cost){profile.xp-=cost;profile.petLevels[n]=lv+1;save();}armory();});}
+      item('Боевой дрон','Отдельный помощник · '+(profile.drone?'Активен':'Не получен'),profile.drone?'Получен':'Создать · 12 электроники',()=>{if(!profile.drone&&profile.resources.electronics>=12){profile.resources.electronics-=12;profile.drone=true;save();armory();}});
     }
     if(activeTab==='Прокачка'){
       upgrade('Здоровье','level',10,35,25,'Максимум '+(100+profile.level*10+(profile.base?.medbay||0)*5)+' · +10 HP');
@@ -706,10 +763,8 @@
       }
     }
     if(activeTab==='Сундуки'){
-
-
-      chest('Сундук скинов',8,[['skins','Спецназ',2],['skins','Пустыня',4],['enemies','Мутант',4],['enemies','Ледяной',6]],2);
-      chest('Сундук питомцев',12,[['pets','Собака',4],['pets','Мини-зомби',5],['drone','Боевой дрон',6]],4);
+      for(const [k,[n,t,cost]] of Object.entries(chestTypes)){const count=profile.crates[k]||0;item(n,'В запасе: '+count+' · Минимум: '+rarityNames[t]+' · 3–4 награды'+(k==='boss'?' · За эвакуацию после главного босса':''),count?'Открыть':cost?'Открыть · '+cost+' кристаллов':'Получить в операции',()=>openCrate(k));}
+      for(const h of profile.chestHistory.slice(0,3))item('История · '+h.name,h.rewards.join(' · '),'Получен',()=>{});
     }
     const items=armoryItems;armoryItems=null;
     const body=document.createElement('div');body.className='gm-showcase';
@@ -722,11 +777,11 @@
       const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>b.classList.toggle('selected',j===i));
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62">'+itemArt(o.name)+'</svg>';preview.append(artBox);
-      const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
-      const title=document.createElement('h2');title.textContent=o.name;const info=document.createElement('p');info.textContent=o.desc;const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
-      const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Открытие только за кристаллы. Повторов нет.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
+      if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
+      const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const info=document.createElement('p');info.textContent=o.desc;const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
+      const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
     }
-    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
+    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
     if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{details.textContent=activeTab==='Магазин'?'Всё оружие куплено.': 'Новые предметы появятся по мере прохождения кампании.';}
   }
   function makeModelPreview(name,portrait){
@@ -757,7 +812,7 @@
     const extras={'Разведчик':'<path d="M24 24L19 25L16 36L24 37M52 25L57 25L62 36L55 38" fill="#8ca99a"/><rect x="34" y="30" width="12" height="8" rx="2" fill="#233b3a"/><path d="M47 25V17" stroke="#9cae98" stroke-width="2"/>','Спецназ':'<path d="M25 25L15 27L15 34L27 36M55 25L65 27V34L53 36" fill="#363e49" stroke="#a0a9ac"/><path d="M30 21L50 21L47 28H33Z" fill="#172429"/><rect x="34" y="13" width="12" height="4" rx="2" fill="#586c72"/><path d="M28 34H52M32 29V38M48 29V38" stroke="#859095" stroke-width="2"/>','Пустыня':'<path d="M28 18Q25 4 40 4Q54 4 52 20L47 29L32 29Z" fill="#bfa577"/><path d="M30 20L50 20L47 26L34 26Z" fill="#775d3c"/><path d="M26 26L54 39L50 44L25 31Z" fill="#d5b986"/><path d="M32 13H48" stroke="#344b4d" stroke-width="4"/>','Обычный':'<path d="M27 29L35 33L31 38M49 24L45 31L53 34" stroke="#b2be81" fill="none"/>','Мутант':'<path d="M26 22L17 24L12 36L25 40L30 31M54 22L63 24L68 36L55 40L50 31" fill="#718d3e" stroke="#354926"/><path d="M32 10L29 3L39 8L47 2L50 12" fill="#a4bc55"/><path d="M30 27L36 33L40 26L45 34L51 26" stroke="#a8d05a" stroke-width="3"/>','Ледяной':'<path d="M24 26L14 17L18 37L27 38M54 26L66 17L62 39L52 38" fill="#a0d4de" stroke="#557b95"/><path d="M29 12L33 2L41 8L48 1L52 13" fill="#a6dfea"/><path d="M30 30L41 40L51 29M40 26V43" stroke="#b2e8e7" stroke-width="2" fill="none"/>'};body+=extras[name]||'';body+='<path d="M31 29L34 29M44 29L47 29M31 49H37M44 49H50" stroke="#e1e2ca" stroke-opacity=".35" stroke-width="1.2"/>';if(!portrait)body='<g class="gm-skin-motion">'+body+'</g>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(portrait?'14 2 52 41':'0 0 80 64')+'" aria-hidden="true">'+(!portrait?'<ellipse cx="40" cy="58" rx="24" ry="3" fill="#101819"/><ellipse cx="40" cy="58" rx="22" ry="2" fill="none" stroke="#6c9181" opacity=".65"/>':'')+body+'</svg>';
   }
-  function settings(){openPanel('НАСТРОЙКИ');if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация и реальные платежи не предусмотрены. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');btn('Назад к настройкам',settings);};panel.append(legal);}
+  function settings(){openPanel('НАСТРОЙКИ');item('Графика','Экономия ресурсов / баланс / качество',({low:'Низкая',normal:'Средняя',high:'Высокая'})[profile.graphics||'normal'],()=>{profile.graphics=({low:'normal',normal:'high',high:'low'})[profile.graphics||'normal'];save();layout();settings();});if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация и реальные платежи не предусмотрены. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');btn('Назад к настройкам',settings);};panel.append(legal);}
   function controlEditor(){
     openPanel('НАСТРОЙКА УПРАВЛЕНИЯ');panel.classList.add('gm-control-editor');
     const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
@@ -891,7 +946,7 @@
 
   function reset(){
     const lootIds=configureMap(selectedLevel);
-    game={missionLevel:selectedLevel,lootIds,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5,player:{x:105,y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4,cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    game={missionLevel:selectedLevel,lootIds,fieldCoins:0,fieldGems:0,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5,player:{x:105,y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     objective.textContent=mission;
@@ -1008,7 +1063,7 @@
   function showMenu(won){
     const storyChapter=won===true&&!eventMode&&game.missionLevel%10===0&&game.missionLevel<=100?game.missionLevel/10:null;
     screen.dataset.scene=won===null?'title':'result';
-    playing=false; hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true){addXP(10+game.missionLevel*3);if(!profile.cleared.includes(game.missionLevel)){profile.cleared.push(game.missionLevel);earn(35+game.missionLevel*4);addXP(90+game.missionLevel*13);syncBossGuns();}else {earn(12+game.missionLevel);addXP(30+game.missionLevel*2);}profile.unlocked=Math.min(100,Math.max(profile.unlocked,game.missionLevel+1));selectedLevel=Math.min(100,game.missionLevel+1);save();}eventMode=false;
+    playing=false;if(won===true){profile.coins+=game.fieldCoins||0;profile.crystals+=game.fieldGems||0;for(const [k,n] of Object.entries(game.fieldResources||{}))resourceAdd(k,n);for(const [k,n] of Object.entries(game.fieldCrates||{}))grantCrate(k,n);if(!eventMode){profile.stats.extractions++;grantCrate(game.missionLevel%10===0?'boss':game.missionLevel%5===0?'rare':'supply');if(game.missionLevel%20===0)grantCrate('epic');if(game.missionLevel===100)grantCrate('legend');}save();} hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true){addXP(10+game.missionLevel*3);if(!profile.cleared.includes(game.missionLevel)){profile.cleared.push(game.missionLevel);earn(35+game.missionLevel*4);addXP(90+game.missionLevel*13);syncBossGuns();}else {earn(12+game.missionLevel);addXP(30+game.missionLevel*2);}profile.unlocked=Math.min(100,Math.max(profile.unlocked,game.missionLevel+1));selectedLevel=Math.min(100,game.missionLevel+1);save();}eventMode=false;
     const title=get('[data-title]');
     const subtitle=get('[data-subtitle]');
     get('[data-play]').textContent=won===true?(game.missionLevel===100?'Карта кампании':'Следующая операция'):won===false?'Повторить миссию':'Играть';refreshMenuStatus();
@@ -1021,7 +1076,7 @@
       title.innerHTML=won?(game.missionLevel===100?'ГОРОД<br>МОЛЧИТ':game.missionLevel%10===0?'СЕКТОР<br>ПРОЙДЕН':'МИССИЯ<br>ВЫПОЛНЕНА'):'СВЯЗЬ<br>ПОТЕРЯНА';
       subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых: '+game.kills+(won&&game.missionLevel===100?' · Кампания завершена!':'.');if(won&&game.missionLevel===1)subtitle.textContent='Выживший эвакуирован. Поиски лекарства для напарника продолжаются.';else if(won&&game.missionLevel%10===0)subtitle.textContent=SECTORS[cfg().chapter].end;get('[data-menu-status]').textContent='Получено: '+(profile.coins-game.startMoney)+' денег · '+(profile.crystals-game.startGems)+' кристаллов · '+(profile.xp-game.startXP)+' XP'+(won&&game.missionLevel<100?' · Следующая операция открыта':'');
     }
-    if(storyChapter!==null&&!storySeen(storyChapter))playCinematic(storyChapter,()=>{});
+    refreshWallet();if(won===false)get('[data-menu-status]').textContent='Добыча операции потеряна · опыт и реклама сохранены';if(storyChapter!==null&&!storySeen(storyChapter))playCinematic(storyChapter,()=>{});
   }
   function nearGeometry(x,tiles){const i=Math.floor(x/1100);return [...(tiles[i]||[]),...(x%1100<48?tiles[i-1]||[]:[]),...(x%1100>1052?tiles[i+1]||[]:[])];}
   function openAt(x,y,r){
@@ -1090,7 +1145,7 @@
   }
   function reload(){
     if(!playing || game.flight || game.boarding || game.landing || game.reload || game.clip===gun()[0] || !game.reserve) return;
-    game.reload=.7-profile.reloadLevel*.07;game.reloadDuration=game.reload;foley('reload',.17);
+    game.reload=Math.max(.2,(.7-profile.reloadLevel*.07)*(1-gearBonus('gloves')));game.reloadDuration=game.reload;foley('reload',.17);
   }
   function manualTarget(angle){const p=game.room?{x:game.rx,y:game.ry}:game.player,targets=game.room?(game.roomEnemies.get(game.room.id)||[]):game.people;return targets.filter(e=>{const dx=e.x-p.x,dy=e.y-p.y,t=dx*Math.cos(angle)+dy*Math.sin(angle),side=Math.abs(-dx*Math.sin(angle)+dy*Math.cos(angle));return t>0&&t<gun()[3]&&side<(e.boss?15:9)&&(game.room?roomClear(p,e):straight(p,e));}).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
   let aimAxis={x:0,y:0};
@@ -1191,16 +1246,16 @@
       interact.hidden=false;interact.textContent='Выйти';get('[data-target-direction]').hidden=true;
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04){p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;}
-      for(const e of enemies){tickInfected(e,dt);const ex=e.x,ey=e.y,d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(d>13){const step=Math.min(d-13,dt*38);if(roomClear(e,rp))roomMove(e,Math.cos(e.angle)*step,Math.sin(e.angle)*step);else{const t={x:0,y:Math.abs(e.x)>24?e.y:rp.y},a=Math.atan2(t.y-e.y,t.x-e.x);roomMove(e,Math.cos(a)*step,Math.sin(a)*step);}const moved=Math.hypot(e.x-ex,e.y-ey);e.walk=(e.walk||0)+moved*.25;if(moved>.01)e.motion=1;}if(d<18&&!game.hit&&roomClear(e,rp)){e.attack=.38;zombieVoice(e,.08);p.hp=Math.max(0,p.hp-Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}}
+      for(const e of enemies){tickInfected(e,dt);const ex=e.x,ey=e.y,d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(d>13){const step=Math.min(d-13,dt*38);if(roomClear(e,rp))roomMove(e,Math.cos(e.angle)*step,Math.sin(e.angle)*step);else{const t={x:0,y:Math.abs(e.x)>24?e.y:rp.y},a=Math.atan2(t.y-e.y,t.x-e.x);roomMove(e,Math.cos(a)*step,Math.sin(a)*step);}const moved=Math.hypot(e.x-ex,e.y-ey);e.walk=(e.walk||0)+moved*.25;if(moved>.01)e.motion=1;}if(d<18&&!game.hit&&roomClear(e,rp)){e.attack=.38;zombieVoice(e,.08);hitPlayer(Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}}
       fireManual();game.roomShots=game.roomShots.filter(v=>(v.ttl-=dt)>0);if(!p.hp){showMenu(false);return;}
-      if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx,game.ry+35)<26){game.looted.add(game.room.id);if(game.task==='loot'&&game.stage===1){game.taskCount++;if(game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();}const loot=lootContents(game.room.id);game.reserve+=loot.bullets;feedback('+'+loot.bullets+' ПАТРОНОВ · +'+loot.cash+' ДЕНЕГ');earn(Math.round(loot.cash*(1+(profile.base?.storage||0)*.05)),true);addXP(15+Math.floor(game.missionLevel*.8));if(loot.gems)addCrystals(loot.gems);if(loot.heal)p.hp=Math.min(game.maxHp,p.hp+loot.heal);transmit(loot.name+': +'+loot.bullets+' патронов, +'+loot.cash+' денег'+(loot.gems?', +'+loot.gems+' кристалл(а)':'')+(loot.heal?', аптечка +'+loot.heal+' HP':'')+'.');}
+      if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx,game.ry+35)<26){game.looted.add(game.room.id);game.roomsSearched++;profile.stats.rooms++;const resource=Object.keys(resourceNames)[hash(game.room.id+game.lootSeed)%5];fieldResource(resource,2+Math.floor(game.missionLevel/20)+(profile.pet==='Крыса-мародёр'?2:0)+(profile.pet==='Овчарка'?1:0));if(hash(game.room.id+game.lootSeed)%100<18)fieldCrate('supply');if(game.task==='loot'&&game.stage===1){game.taskCount++;if(game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();}const loot=lootContents(game.room.id);game.reserve+=loot.bullets;feedback('+'+loot.bullets+' ПАТРОНОВ · +'+loot.cash+' ДЕНЕГ');earn(Math.round(loot.cash*(1+(profile.base?.storage||0)*.05+gearBonus('pack'))),true);addXP(15+Math.floor(game.missionLevel*.8));if(loot.gems)addCrystals(loot.gems);if(loot.heal)p.hp=Math.min(game.maxHp,p.hp+loot.heal);transmit(loot.name+': +'+loot.bullets+' патронов, +'+loot.cash+' денег'+(loot.gems?', +'+loot.gems+' кристалл(а)':'')+(loot.heal?', аптечка +'+loot.heal+' HP':'')+'.');}
       hp.textContent=String(p.hp);ammo.textContent=game.reload?'ЗАРЯЖАЮ…':game.clip+' / '+game.reserve;return;
     }
     const door=!eventMode&&nearDoor(p);interact.hidden=!door;interact.textContent='Войти';
     game.moneyDrops=game.moneyDrops.filter(c=>{if(distance(c,p)<19){earn(c.value,true);return false;}return true;});
     if(length>.04){
       p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;
-      const pace=(82+profile.speedLevel*6)*dt/Math.max(1,length);
+      const pace=(82+profile.speedLevel*6)*(1+gearBonus('boots'))*dt/Math.max(1,length);
       const ox=p.x,oy=p.y;move(p,dx*pace,dy*pace,8);const moved=Math.hypot(p.x-ox,p.y-oy);if(moved>.01){p.walk=(p.walk||0)+moved*.24;p.gait=1;}
       if(moved>.01)footstep(dt,false);
       if(!game.signal && p.x>155){game.signal=true;transmit('Связь установлена. '+cfg().task.title+'.');}
@@ -1263,7 +1318,7 @@
       if(e.boss&&game.missionLevel%10===0){const phase=e.life/e.maxLife<.33?3:e.life/e.maxLife<.67?2:1;if(phase>(e.phase||1)){e.phase=phase;e.speed*=1.16;feedback('БОСС · ФАЗА '+phase,2);if(phase===2)gateSpawn(false);if(phase===3){gateSpawn(false);gateSpawn(false);}}}
       if(d>(e.boss?12+bossCfg().size*6:e.elite?20:16))steer(e,p,dt);
       if(d<(e.boss?19+bossCfg().size*6:e.elite?25:21) && !game.hit&&pathClear(e,p,0)){e.attack=.38;e.angle=Math.atan2(p.y-e.y,p.x-e.x);zombieVoice(e,.09);
-        p.hp=Math.max(0,p.hp-(e.boss?Math.round(bossCfg().damage*(1+.18*((e.phase||1)-1))):e.elite?Math.min(25,cfg().damage+3):Math.round(cfg().damage*(e.type==='brute'?1.5:e.type==='toxic'?1.25:1))));
+        hitPlayer(e.boss?Math.round(bossCfg().damage*(1+.18*((e.phase||1)-1))):e.elite?Math.min(25,cfg().damage+3):Math.round(cfg().damage*(e.type==='brute'?1.5:e.type==='toxic'?1.25:1)));
         game.hit=e.boss?.95:e.elite?.8:.60;buzz(35);
       }
     }
@@ -1271,7 +1326,7 @@
     game.helperShots=game.helperShots.filter(v=>(v.ttl-=dt)>0);
     const assistHit=(e,damage)=>{e.flash=.18;e.life-=damage;if(e.life<=0){game.people=game.people.filter(v=>v!==e);killReward(e);game.particles.push({x:e.x,y:e.y,ttl:.55});}};
     if(profile.drone&&game.droneCooldown<=0){const e=game.people.find(e=>distance(e,p)<180&&straight(p,e));if(e){game.droneCooldown=2.7-profile.droneLevel*.12;game.helperShots.push({x:p.x+20,y:p.y-24,xx:e.x,yy:e.y-8,ttl:.32});tone(530,230,.09,.045,'triangle');assistHit(e,.35+profile.droneLevel*.05);}}
-    if(profile.pet!=='Нет'&&game.petCooldown<=0){const e=game.people.find(e=>distance(e,p)<65&&straight(p,e));if(e){const mini=profile.pet==='Мини-зомби',lvl=mini?profile.miniLevel:profile.dogLevel;game.petCooldown=(mini?1.9:2.1)-lvl*.10;game.petAnim=.42;game.petTarget={x:e.x,y:e.y};assistHit(e,(mini?.55:.65)+lvl*.08);}}
+    if(profile.pet!=='Нет'&&game.petCooldown<=0){const [desc,damage,delay]=petInfo[profile.pet]||petInfo['Нет'],lvl=(profile.petLevels[profile.pet]||0)+(profile.pet==='Собака'?profile.dogLevel:profile.pet==='Мини-зомби'?profile.miniLevel:0);if(profile.pet==='Мед-бот'&&p.hp<game.maxHp){p.hp=Math.min(game.maxHp,p.hp+4+lvl);game.petCooldown=delay;feedback('МЕД-БОТ +'+(4+lvl)+' HP');}else if(profile.pet==='Ворон-разведчик'){game.petPing=2+lvl*.3;game.petCooldown=delay;}else if(damage){const e=game.people.find(e=>distance(e,p)<(profile.pet==='Штурм-дрон'?150:65)&&straight(p,e));if(e){game.petCooldown=Math.max(.8,delay-lvl*.07);game.petAnim=.42;game.petTarget={x:e.x,y:e.y};assistHit(e,damage+lvl*.08);}}}game.petPing=Math.max(0,game.petPing-dt);
     if(!p.hp){ showMenu(false); return; }
     if(game.gate.open && game.stage===2 && distance(p,exit)<23 && (!game.ally||distance(game.ally,exit)<52)){game.boarding={door:{x:exit.x,y:exit.y},playerInside:false,allyInside:false};release();setMission("Посадка в вертолёт","Заходим на борт. Ожидаем выжившего.");return;}
     hp.textContent=String(p.hp);
@@ -1301,7 +1356,7 @@
     if(kind==='wood'){for(let y=0;y<256;y+=14){g.fillStyle='#0a11154c';g.fillRect(0,y,256,1);for(let i=0;i<9;i++){g.fillStyle='#b9a58b27';g.fillRect(rnd()*256,y+rnd()*12,10+rnd()*65,.8);}}}
     const pattern=ctx.createPattern(c,'repeat');materials.set(kind,pattern);return pattern;
   }
-  function texture(kind,x,y,w,h,opacity=1){if(w<=0||h<=0)return;const m=material(kind);if(!m)return;ctx.save();ctx.globalAlpha*=opacity;ctx.fillStyle=m;ctx.fillRect(x,y,w,h);ctx.restore();}
+  function texture(kind,x,y,w,h,opacity=1){if(profile.graphics==='low'||w<=0||h<=0)return;const m=material(kind);if(!m)return;ctx.save();ctx.globalAlpha*=opacity;ctx.fillStyle=m;ctx.fillRect(x,y,w,h);ctx.restore();}
   function block(x,y,w,h,z,roof,front,side){
     const lift=z*.56, offset=z*.2;
     const a=[x+offset,y-lift],b=[x+w+offset,y-lift],c=[x+w+offset,y+h-lift],d=[x+offset,y+h-lift];
@@ -1411,7 +1466,7 @@
       if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:290,game.gate.open?'#90d5a6':'#df996d',game.gate.open?'ЭВАКУАЦИЯ':'ВОРОТА');
        for(const l of game.eliteDrops){block(l.x-5,l.y-4,10,8,6,'#a39464','#68563c','#453b2c');marker(l.x,l.y,'#e1c17d','ТРОФЕЙ');}
        if(game.bossLoot){const l=game.bossLoot;block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
-      if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;oval(px,py,8,5,profile.pet==='Собака'?'#9e7950':'#77965d');oval(px-6,py-4,4,4,profile.pet==='Собака'?'#c2a783':'#92b66e');for(const j of [-5,5])oval(px+j,py+3+Math.sin(lookTime*16+j)*2,2,3,'#554b36');}
+      if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.drone){const hx=p.x+20,hy=p.y-24+Math.sin(lookTime*5)*2;oval(hx,hy,12,4,'#727b7e');oval(hx,hy,4,4,'#d6ecec');for(const j of [-10,10])oval(hx+j,hy-3,6,1.5+Math.abs(Math.sin(lookTime*30))*2,'#a8b5b5');if(game.helperShots.length)oval(hx,hy,5,4,'#ffe6a3');}
       if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/FLIGHT_TIME);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME));}
       const actors=game.people.map(e=>({...e,kind:'infected'}));
@@ -1488,7 +1543,7 @@
   }
   function drawPlayer(x,y,angle,walk=0,motion=0,recoil=0,options={}){
     const name=options.skin??profile.skin,[cloth,vest,helmet]=skinColors[name]||skinColors['Разведчик'];
-    const stride=Math.sin(walk)*5*motion;
+    const stride=Math.sin(walk)*3.3*motion;
     const ax=Math.cos(angle),ay=Math.sin(angle),sx=-ay,sy=ax;
     const stepAngle=options.preview?angle:(game.player.moveAngle??angle),mx=Math.cos(stepAngle),my=Math.sin(stepAngle);
     oval(x+3,y+3,12,5,'#080b0bb5');ctx.save();ctx.translate(x,y);
@@ -1499,22 +1554,22 @@
     const sh=[0,-17],gunName=options.gun??profile.gun;
     const reloadPhase=!options.preview&&playing&&game.reload>0?Math.sin(Math.PI*game.reload/(game.reloadDuration||.7)):0;
     const pose=weaponPose(gunName,angle,walk,motion,recoil,reloadPhase),{wp,reach,long,bob}=pose;ctx.translate(0,-bob);
-    const hand1=wp(reach,1.3,1+reloadPhase*3),hand2=wp(long?reach+5:reach-1,-1.7,2+reloadPhase*4);
-    const arms=[-1,1].map(side=>{const shoulder=[sx*side*5,sh[1]+sy*side*2],hand=side===1?hand1:hand2;
-      return{shoulder,hand,elbow:[shoulder[0]+ax*2+sx*side*2,Math.max(shoulder[1]+3,(shoulder[1]+hand[1])/2+2)],side};}).sort((a,b)=>a.shoulder[1]-b.shoulder[1]);
+    const hand1=wp(reach,1.7,1),hand2=wp(long?reach+5:reach-1,-1.7,1);
+    const arms=[-1,1].map(side=>{const shoulder=[sx*side*4.2,sh[1]+sy*side*2],hand=side===1?hand1:hand2,dx=hand[0]-shoulder[0],dy=hand[1]-shoulder[1],d=Math.max(.01,Math.hypot(dx,dy)),bend=Math.min(3.4,d*.3);
+      return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2-dy/d*bend*side,(shoulder[1]+hand[1])/2+dx/d*bend*side],side};});
     function arm(l){joint(l.shoulder,l.elbow,l.hand,4.4,cloth);oval(l.hand[0],l.hand[1],2.2,2.1,'#c0ab90');}
-    arm(arms[0]);
     anatomy([-ax*4,-19-ay*2],[-ax*4,-10-ay*2],4.7,3.8,vest);
     humanTorso(0,-15,8.5,11,cloth,vest,angle);
     seg([-4,-9],[4,-9],1.6,'#202a2b');ctx.fillStyle='#c0b9a2';ctx.fillRect(-1.5,-10,3,2);
     for(let i=0;i<3;i++){ctx.fillStyle=cloth;ctx.fillRect(-4+i*3,-13,2,4);}
     if(name==='Спецназ'){for(const k of [-1,1])oval(sx*k*6.5,-13+sy*k*2,4.1,3.7,'#303a45');}
-    else if(name==='Пустыня'){seg([-6,-14],[5,-8+Math.sin(lookTime*5)*.8],2.5,'#c6af83');}
-    else {ctx.fillStyle='#232f32';ctx.fillRect(-8,-16,3,7);seg([-7,-16],[-7+Math.sin(lookTime*3)*.6,-24],1,'#a4a99a');}
+    else if(name==='Пустыня'){seg([-6,-14],[5,-8+0],2.5,'#c6af83');}
+    else {ctx.fillStyle='#232f32';ctx.fillRect(-8,-16,3,7);seg([-7,-16],[-7+0,-24],1,'#a4a99a');}
     anatomy([0,-19],[0,-23],2.7,2.4,'#a7977e');humanHead(0,-24,5.1,5.4,'#bca98f',angle,helmet);
     seg([-sx*3+ax*2,-24-sy*1.3],[sx*3+ax*2,-24+sy*1.3],name==='Спецназ'?3:2.1,'#263f47');
     if(name==='Пустыня')seg([-4,-18],[4,-18],2.4,'#765c3e');
-    arm(arms[1]);
+    if(tierOf('pack')){oval(-ax*4,-15-ay*4,5.8,7.5,'#43534c');}if(tierOf('vest')){humanTorso(0,-15,7.8,9.5,'#35433e','#657263',angle);}if(tierOf('helmet')){oval(0,-25,5.7,4.6,'#4b5e58');}if(tierOf('rig')){for(let i=-1;i<=1;i++){ctx.fillStyle='#92957a';ctx.fillRect(i*2.6-1,-12,2.2,4);}}
+    arm(arms[0]);arm(arms[1]);
     ctx.save();ctx.translate(...pose.origin);ctx.rotate(angle);
     drawWeapon(gunName,recoil);
     ctx.restore();ctx.restore();
@@ -1600,7 +1655,7 @@
   }
   function layout(){
     const rect=screen.getBoundingClientRect();
-    width=screen.clientWidth||rect.width;height=screen.clientHeight||rect.height;ratio=Math.min(devicePixelRatio||1,2);
+    width=screen.clientWidth||rect.width;height=screen.clientHeight||rect.height;ratio=Math.min(devicePixelRatio||1,profile.graphics==='low'?1:profile.graphics==='high'?2:1.5);
     canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
     scale=Math.max(.66,Math.min(1.22,height/440));
     applyControls();render();
