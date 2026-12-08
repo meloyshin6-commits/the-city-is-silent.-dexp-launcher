@@ -155,8 +155,8 @@
 
 /* Scoped canvas and responsive UI layout: gameplay and armory canvases are independent. */
 #gorod-molchit .gm-model-preview{position:static;inset:auto;display:block;object-fit:contain;pointer-events:none;max-width:100%;max-height:100%}
-#gorod-molchit .gm-full-preview{position:relative;display:grid;place-items:center;min-height:0;min-width:0;overflow:hidden}
-#gorod-molchit .gm-full-preview .gm-model-preview{width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:11/12}
+#gorod-molchit .gm-full-preview{position:relative;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;min-height:0;min-width:0;overflow:hidden}
+#gorod-molchit .gm-full-preview .gm-model-preview{width:100%;height:100%;min-width:0;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
 #gorod-molchit .gm-showcase-card>div{position:relative;display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:auto}
 #gorod-molchit .gm-showcase-card .gm-model-preview{width:100%;height:100%;object-fit:contain}
 #gorod-molchit .gm-hud-top{position:absolute;inset:var(--safe-t) var(--safe-r) auto var(--safe-l);display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,auto) 76px;grid-template-rows:44px auto;gap:5px;align-items:start;pointer-events:none;z-index:9}
@@ -202,10 +202,10 @@
   const root = document.getElementById('gorod-molchit');
   const get = (selector) => root.querySelector(selector);
   const screen = get('.gm-screen');
-  const canvas = get('canvas');
+  const canvas = get('.gm-screen>canvas');
   let ctx = canvas.getContext('2d');
   const FLIGHT_TIME=3.9, LANDING_TIME=1.95, LIFT_TIME=1.05;
-  let armoryPreview=null,previewFrame=0;
+  let armoryPreview=null,previewFrame=0,mapResize=null;
   const menu = get('.gm-menu');
   const cover = get('.gm-cover');
   const loading = get('.gm-loading');let loadJob=0;
@@ -383,12 +383,12 @@
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(ev,()=>{dragMap=null;});
     const tools=document.createElement('div');tools.className='gm-map-tools';
     for(const [label,f] of [['−',()=>{zoom=Math.max(1,zoom-.4);draw();}],['+',()=>{zoom=Math.min(3,zoom+.4);draw();}],['Вся карта',()=>{zoom=1;draw();}]]){const e=document.createElement('button');e.textContent=label;e.onclick=f;tools.append(e);}map.append(tools);
-    launch.onclick=()=>{if(selectedLevel<=profile.unlocked){panel.hidden=true;eventMode=false;start();}};
-    sectorMap(chapter,initial);
+    launch.onclick=()=>{if(selectedLevel<=profile.unlocked){if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;eventMode=false;start();}};
+    sectorMap(chapter,initial);if(typeof ResizeObserver!=='undefined'){mapResize=new ResizeObserver(()=>{if(!panel.hidden&&panel.classList.contains('gm-campaign'))draw();});mapResize.observe(map);}
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
-  function openPanel(t){armoryPreview=null;panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;panel.hidden=true;});}
+  function openPanel(t){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   const gunArt={'Пистолет':[8,7,0,'#939da0'],'ПП':[14,10,5,'#62797c'],'Дробовик':[22,10,7,'#a58155'],'Винтовка':[24,12,9,'#78856b']};
@@ -888,7 +888,7 @@
     }
     if(game.room){
       const ox=game.rx,oy=game.ry,rp0={x:ox,y:oy};roomMove(rp0,dx*100*dt/Math.max(1,length),dy*100*dt/Math.max(1,length));game.rx=rp0.x;game.ry=rp0.y;const moved=Math.hypot(game.rx-ox,game.ry-oy);if(moved>.01){p.walk=(p.walk||0)+moved*.24;p.gait=1;footstep(dt,true);}
-      interact.hidden=false;interact.textContent='Выйти';
+      interact.hidden=false;interact.textContent='Выйти';get('[data-target-direction]').hidden=true;
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04){p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;}
       for(const e of enemies){tickInfected(e,dt);const ex=e.x,ey=e.y,d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(d>13){const step=Math.min(d-13,dt*38);if(roomClear(e,rp))roomMove(e,Math.cos(e.angle)*step,Math.sin(e.angle)*step);else{const t={x:0,y:Math.abs(e.x)>24?e.y:rp.y},a=Math.atan2(t.y-e.y,t.x-e.x);roomMove(e,Math.cos(a)*step,Math.sin(a)*step);}const moved=Math.hypot(e.x-ex,e.y-ey);e.walk=(e.walk||0)+moved*.25;if(moved>.01)e.motion=1;}if(d<18&&!game.hit&&roomClear(e,rp)){e.attack=.38;zombieVoice(e,.08);p.hp=Math.max(0,p.hp-Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}}
