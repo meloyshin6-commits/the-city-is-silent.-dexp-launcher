@@ -76,7 +76,7 @@ jobs:
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
             await page.getByRole('button',{name:'Начать операцию'}).waitFor({timeout:90000});
             assert.equal(await page.locator('#error').textContent(),'');
-            await page.getByRole('button',{name:'Кампания',exact:true}).click();
+            await page.getByRole('button',{name:'Играть',exact:true}).click();
             assert.equal(await page.locator('#extraPanel .nodes button').count(),100);
             assert.equal(await page.locator('#extraPanel .nodes button:disabled').count(),99);
             await page.getByRole('button',{name:'Арсенал',exact:true}).click();
