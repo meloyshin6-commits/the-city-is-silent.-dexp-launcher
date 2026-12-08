@@ -33,31 +33,39 @@ public class MainActivity extends Activity {
  private int activeToken=-1;
  private Runnable loadTimeout;
  private static final String AD_UNIT=BuildConfig.DEBUG?"demo-rewarded-yandex":"R-M-20612483-1";
- private final class CityAdsBridge {
+ public final class CityAdsBridge {
   @JavascriptInterface public void showRewarded(int token){runOnUiThread(()->requestRewarded(token));}
  }
- private void event(int token,String status){
-  if(web!=null&&!destroyed)web.evaluateJavascript("window.cityAdEvent&&window.cityAdEvent("+token+",'"+status+"')",null);
+ private boolean resumed;
+ private final java.util.ArrayDeque<String> pendingEvents=new java.util.ArrayDeque<>();
+ private void event(int token,String status){event(token,status,"");}
+ private void event(int token,String status,String detail){
+  android.util.Log.i("CityAds",status+" "+detail);
+  if(destroyed)return;
+  String script="window.cityAdEvent&&window.cityAdEvent("+token+","+org.json.JSONObject.quote(status)+","+org.json.JSONObject.quote(detail)+")";
+  if(web!=null&&resumed)web.evaluateJavascript(script,null);else pendingEvents.add(script);
  }
  private boolean valid(int token){return !destroyed&&busy&&activeToken==token;}
- private void finishAd(int token,String status){
+ private void finishAd(int token,String status){finishAd(token,status,"");}
+ private void finishAd(int token,String status,String detail){
   if(!valid(token))return;
   if(loadTimeout!=null){handler.removeCallbacks(loadTimeout);loadTimeout=null;}
   if(!showing&&adLoader!=null)adLoader.cancelLoading();
   if(currentAd!=null){currentAd.setAdEventListener(null);currentAd=null;}
-  busy=false;showing=false;event(token,status);
+  busy=false;showing=false;event(token,status,detail);
  }
  private void requestRewarded(int token){
   if(destroyed||busy){event(token,"error");return;}
   busy=true;activeToken=token;
-  loadTimeout=()->{if(valid(token)&&!showing)finishAd(token,"error");};
-  handler.postDelayed(loadTimeout,20000);
+  loadTimeout=()->{if(valid(token)&&!showing)finishAd(token,"error","Тайм-аут загрузки SDK");};
+  handler.postDelayed(loadTimeout,30000);
+  event(token,"loading",BuildConfig.DEBUG?"Тестовый блок Яндекса":"Релизный блок Яндекса");
   try{
    if(sdkReady){loadRewarded(token);return;}
    YandexAds.setUserConsent(false);
    YandexAds.setLocationTracking(false);
    YandexAds.initialize(this,()->{sdkReady=true;if(valid(token))loadRewarded(token);});
-  }catch(Exception e){finishAd(token,"error");}
+  }catch(Exception e){finishAd(token,"error",e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()));}
  }
  private void loadRewarded(int token){
   try{
@@ -70,17 +78,17 @@ public class MainActivity extends Activity {
      ad.setAdEventListener(new RewardedAdEventListener(){
       private boolean rewarded;
       @Override public void onAdShown(){event(token,"shown");}
-      @Override public void onAdFailedToShow(AdError error){finishAd(token,"error");}
+      @Override public void onAdFailedToShow(AdError error){finishAd(token,"error",error.toString());}
       @Override public void onAdDismissed(){finishAd(token,"closed");}
       @Override public void onAdClicked(){}
       @Override public void onAdImpression(ImpressionData data){}
       @Override public void onRewarded(Reward reward){if(valid(token)&&!rewarded){rewarded=true;event(token,"reward");}}
      });
-     try{showing=true;ad.show(MainActivity.this);}catch(Exception e){finishAd(token,"error");}
+     try{showing=true;ad.show(MainActivity.this);}catch(Exception e){finishAd(token,"error",e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()));}
     }
-    @Override public void onAdFailedToLoad(AdRequestError error){finishAd(token,"error");}
+    @Override public void onAdFailedToLoad(AdRequestError error){finishAd(token,"error","Код "+error.getCode()+": "+error.getDescription());}
    });
-  }catch(Exception e){finishAd(token,"error");}
+  }catch(Exception e){finishAd(token,"error",e.getClass().getSimpleName()+": "+String.valueOf(e.getMessage()));}
  }
  private static final String HOST="appassets.androidplatform.net";
  @Override public void onCreate(Bundle state) {
@@ -114,7 +122,7 @@ public class MainActivity extends Activity {
   } else getWindow().getDecorView().setSystemUiVisibility(5894);
  }
  @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
- @Override protected void onPause(){super.onPause();if(web!=null){web.onPause();web.pauseTimers();}}
- @Override protected void onResume(){super.onResume();if(web!=null){web.onResume();web.resumeTimers();}immersive();}
+ @Override protected void onPause(){resumed=false;super.onPause();if(web!=null)web.onPause();}
+ @Override protected void onResume(){super.onResume();resumed=true;if(web!=null){web.onResume();while(!pendingEvents.isEmpty())web.evaluateJavascript(pendingEvents.removeFirst(),null);}immersive();}
  @Override protected void onDestroy(){destroyed=true;handler.removeCallbacksAndMessages(null);if(adLoader!=null)adLoader.cancelLoading();if(currentAd!=null)currentAd.setAdEventListener(null);if(web!=null){web.removeJavascriptInterface("CityAds");web.destroy();web=null;}super.onDestroy();}
 }
