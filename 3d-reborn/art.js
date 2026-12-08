@@ -24,7 +24,7 @@ ng.putImageData(out,0,0);normal.update();normal.level=kind==='brick'?.62:.35;m.b
 t.update();t.updateSamplingMode(B.Texture.TRILINEAR_SAMPLINGMODE);t.anisotropicFilteringLevel=hi?16:4;m.diffuseTexture=t;return m}
 const M={brick:pattern('brick','#a07c62','brick'),plaster:mat('plaster','#a7a18f'),concrete:pattern('pavement','#858a80','pavers'),stone:mat('stone','#b8b6a7'),asphalt:pattern('road','#414a4c','road'),wood:pattern('wood','#8a755a','wood'),metal:mat('metal','#536164',.20),black:mat('rubber','#252b2e'),glass:mat('glass','#5a7983',.35),glint:mat('glass reflection','#a0bcc2',.22),warm:mat('lit glass','#d8b780',.13,'#9c7135'),gold:mat('brass','#b99a62',.14),white:mat('marking','#ddd6bd'),red:mat('red','#943e35'),green:mat('olive','#62734b'),leaf:mat('leaf','#70824e'),leaf2:mat('leaf2','#4d6246'),soil:mat('soil','#6b604b'),coat:mat('jacket','#72816b'),vest:mat('vest','#4f5b4c'),skin:mat('skin','#c0a07e'),hair:mat('hair','#4e4035'),pants:mat('trousers','#4a5353'),zskin:mat('infected skin','#93a18b'),zcoat:mat('infected cloth','#7e7771'),zcoat2:mat('infected blue','#586f7a'),zcoat3:mat('infected heavy','#655c51'),flash:mat('flash','#fff1c1',0,'#ffc971'),dark:mat('dark','#313b3b'),friend:mat('friend','#ae8a66')};
 M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.12,.12,.12);M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
-function decalMat(name,paint){const m=mat(name,'#ffffff',0);const t=new B.DynamicTexture(name,{width:128,height:128},scene,true);const g=t.getContext();g.clearRect(0,0,128,128);paint(g);t.hasAlpha=true;t.update();m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveColor=B.Color3.White();m.backFaceCulling=false;m.disableDepthWrite=true;return m}
+function decalMat(name,paint){const m=mat(name,'#ffffff',0);const t=new B.DynamicTexture(name,{width:128,height:128},scene,true);const g=t.getContext();g.clearRect(0,0,128,128);paint(g);t.hasAlpha=true;t.update();m.diffuseTexture=t;m.useAlphaFromDiffuseTexture=true;m.disableLighting=true;m.emissiveColor=B.Color3.Black();m.backFaceCulling=false;m.disableDepthWrite=true;return m}
 const dirt=decalMat('ground dirt',g=>{const a=g.createRadialGradient(64,64,2,64,64,63);a.addColorStop(0,'rgba(29,24,19,.56)');a.addColorStop(.5,'rgba(40,33,26,.28)');a.addColorStop(1,'rgba(40,33,26,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
 const lightPool=decalMat('lamplight on pavement',g=>{const a=g.createRadialGradient(64,64,0,64,64,63);a.addColorStop(0,'rgba(255,218,143,.24)');a.addColorStop(.45,'rgba(255,203,110,.13)');a.addColorStop(1,'rgba(255,192,90,0)');g.fillStyle=a;g.fillRect(0,0,128,128)});
 function floorDecal(n,x,z,w,d,m,y=.016){const a=B.MeshBuilder.CreateGround(n,{width:w,height:d},scene);a.position.set(x,y,z);a.material=m;a.isPickable=false;return a}
@@ -215,8 +215,8 @@ async function attachZombie(actor){
 }
 // Local articulated character geometry. No network or spherical placeholder required.
 function tailored(name,rings,material,parent){
- const positions=[],indices=[],normals=[],uvs=[],n=8;
- for(let j=0;j<rings.length;j++){const [y,w,d,z=0]=rings[j];const points=[[-.68,-1],[.68,-1],[1,-.55],[1,.55],[.68,1],[-.68,1],[-1,.55],[-1,-.55]];
+ const positions=[],indices=[],normals=[],uvs=[],n=16;
+ for(let j=0;j<rings.length;j++){const [y,w,d,z=0]=rings[j];const points=Array.from({length:n},(_,i)=>{const a=-Math.PI*3/4+i*Math.PI*2/n;const s=Math.sin(a),k=Math.cos(a);return [Math.sign(k)*Math.pow(Math.abs(k),.84),Math.sign(s)*Math.pow(Math.abs(s),.84)]});
  for(let i=0;i<n;i++){positions.push(points[i][0]*w/2,y,z+points[i][1]*d/2);uvs.push(i/n,j/Math.max(1,rings.length-1))}}
  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=j*n+i,b=j*n+k,c=a+n,d=b+n;indices.push(a,b,c,b,d,c)}
  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const q=(rings.length-1)*n;indices.push(q,q+i,q+i+1)}
@@ -271,7 +271,7 @@ function body(name,kind,weapon){
  }
  if(heavy)r.scaling.set(1.22,1.13,1.20);if(runner)r.scaling.set(.90,1.03,.92);
  for(const m of r.getChildMeshes())if(shadow)shadow.addShadowCaster(m);
- const actor={r,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
+ const actor={r,torso,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
  pose(actor,0,false,0,0);return actor;
 }
 function pose(a,dt,moving,angle,recoil=0){
@@ -282,7 +282,16 @@ function pose(a,dt,moving,angle,recoil=0){
  if(i===1){const q1=B.Quaternion.RotationYawPitchRoll(arm.shoulder.rotation.y,arm.shoulder.rotation.x,arm.shoulder.rotation.z),q2=B.Quaternion.RotationYawPitchRoll(arm.elbow.rotation.y,arm.elbow.rotation.x,arm.elbow.rotation.z);arm.hand.rotationQuaternion=q1.multiply(q2).conjugate()}}
  else{arm.shoulder.rotation.x=a.kind==='ally'?-.20-swing*.6:-.89-swing*.62+(i===0?.16:-.16);arm.elbow.rotation.x=a.kind==='ally'?-.32:-.50+Math.sin(a.phase+i)*.17;arm.shoulder.rotation.z=a.kind==='ally'?0:(i===0?-.12:.12);}
  }
- if(a.gun){a.flash.setEnabled(recoil>.72);const socket=a.arms[1].hand;socket.computeWorldMatrix(true);a.gun.computeWorldMatrix(true);const p=B.Vector3.TransformCoordinates(a.gun.metadata.grip,a.gun.getWorldMatrix());canvas.dataset.gripError=String(B.Vector3.Distance(p,socket.getAbsolutePosition()));}
+ if(a.gun){
+ a.gun.computeWorldMatrix(true);a.torso.computeWorldMatrix(true);
+ const left=a.arms[0],long=a.gun.metadata.grip.z<-.08,goal=B.Vector3.TransformCoordinates(V(long?-.052:-.04,long?-.015:-.067,long?.22:-.035),a.gun.getWorldMatrix());
+ const target=B.Vector3.TransformCoordinates(goal,a.torso.getWorldMatrix().clone().invert()),start=left.shoulder.position.clone(),delta=target.subtract(start),distance=Math.max(.06,Math.min(.544,delta.length())),dir=delta.normalize(),l1=.30,l2=.255,along=(l1*l1-l2*l2+distance*distance)/(2*distance);
+ let bend=V(-.55,-1,-.08);bend=bend.subtract(dir.scale(B.Vector3.Dot(bend,dir))).normalize();const elbow=start.add(dir.scale(along)).add(bend.scale(Math.sqrt(Math.max(0,l1*l1-along*along))));
+ const upper=elbow.subtract(start).normalize(),lower=start.add(dir.scale(distance)).subtract(elbow).normalize();
+ const qUpper=new B.Quaternion();B.Quaternion.FromUnitVectorsToRef(V(0,-1,0),upper,qUpper);left.shoulder.rotationQuaternion=qUpper;
+ const inverse=qUpper.conjugate(),rot=new B.Matrix();inverse.toRotationMatrix(rot);const localLower=B.Vector3.TransformNormal(lower,rot);
+ const qLower=new B.Quaternion();B.Quaternion.FromUnitVectorsToRef(V(0,-1,0),localLower.normalize(),qLower);left.elbow.rotationQuaternion=qLower;
+ a.flash.setEnabled(recoil>.72);const socket=a.arms[1].hand;socket.computeWorldMatrix(true);a.gun.computeWorldMatrix(true);const p=B.Vector3.TransformCoordinates(a.gun.metadata.grip,a.gun.getWorldMatrix());canvas.dataset.gripError=String(B.Vector3.Distance(p,socket.getAbsolutePosition()));}
 }
 function remove(a){if(shadow)for(const m of a.r.getChildMeshes())shadow.removeShadowCaster(m);if(a.rig){for(const g of a.rig.entry.animationGroups)g.dispose();for(const k of a.rig.entry.skeletons)k.dispose()}a.r.dispose(false)}
 function marker(x,z,color='#d5c28f'){const m=mat('mark'+x+':'+z,color,.03,color);const r=B.MeshBuilder.CreateTorus('mission marker',{diameter:1.24,thickness:.04,tessellation:44},scene);r.material=m;r.position.set(x,.045,z);return r}
