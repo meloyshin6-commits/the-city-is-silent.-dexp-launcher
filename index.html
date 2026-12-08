@@ -1623,14 +1623,26 @@
   function paintStaticTile(tile,district,theme,chapter,p,cached){
     const zone=SECTORS[district];ctx.fillStyle=zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1||district===0?'grass':'concrete',0,0,1100,570,.75);
     const street=streetTiles[tile];if(street){
-      const b=street.bends;
-      // One shared stroke pass per layer, including junctions. No kerbs across entrances.
-      const routes=[];
-      routes.push({w:street.width,path:()=>{ctx.moveTo(-2,b[0]);for(let j=0;j<3;j++){const x=j*1100/3,next=(j+1)*1100/3;ctx.bezierCurveTo(x+(next-x)/3,b[j],next-(next-x)/3,b[j+1],next,b[j+1]);}ctx.lineTo(1102,b[3]);}});
-      for(const l of street.lanes)routes.push({w:l.width,path:()=>{ctx.moveTo(-2,l.y);ctx.lineTo(1102,l.y);}});
-      for(const c of street.connectors)routes.push({w:c.width,path:()=>{ctx.moveTo(c.x,c.from);ctx.lineTo(c.x,c.to);}});
-      ctx.lineJoin='round';ctx.lineCap='butt';
-      for(const [extra,color] of [[22,'#899083'],[16,'#636d68'],[0,zone.road],[-1,profile.graphics==='low'?null:material('asphalt')]])if(color)for(const route of routes){ctx.beginPath();route.path();ctx.strokeStyle=color;ctx.lineWidth=route.w+extra;ctx.stroke();}
+      // Opaque road geometry: avoid CanvasPattern strokes, including on iOS.
+      ctx.save();
+      ctx.globalAlpha=1;
+      ctx.globalCompositeOperation='source-over';
+      ctx.shadowBlur=0;ctx.shadowColor='transparent';
+      const roadColors=['#394146','#514e45','#454b4b','#43484c','#504e48','#4d5251','#393f44','#49545a','#494c43','#414f53'];
+      for(const [extra,color] of [[22,'#747d73'],[16,'#555f5b'],[0,roadColors[district]||'#394146']]){
+        ctx.fillStyle=color;
+        const half=(street.width+extra)/2;
+        ctx.beginPath();
+        ctx.moveTo(-2,streetCenter(street,0)-half);
+        for(let x=0;x<=1100;x+=5)ctx.lineTo(x,streetCenter(street,x)-half);
+        ctx.lineTo(1102,streetCenter(street,1100)-half);
+        ctx.lineTo(1102,streetCenter(street,1100)+half);
+        for(let x=1100;x>=0;x-=5)ctx.lineTo(x,streetCenter(street,x)+half);
+        ctx.lineTo(-2,streetCenter(street,0)+half);ctx.closePath();ctx.fill();
+        for(const l of street.lanes)ctx.fillRect(-2,l.y-(l.width+extra)/2,1104,l.width+extra);
+        for(const c of street.connectors)ctx.fillRect(c.x-(c.width+extra)/2,c.from,c.width+extra,c.to-c.from);
+      }
+      ctx.restore();
       // Mark only longitudinal streets. Junctions stay clear.
       if(!['cottages','rail','lab'].includes(zone.mode)){ctx.strokeStyle='#c2b58a80';ctx.lineWidth=1.5;ctx.setLineDash([22,25]);const gaps=street.connectors.map(c=>[c.x-c.width/2-5,c.x+c.width/2+5]);for(const l of [{y:null},...street.lanes]){const edges=[0,...gaps.flat(),1100];for(let j=0;j<edges.length-1;j+=2){ctx.beginPath();const a=edges[j],end=edges[j+1];ctx.moveTo(a,l.y??streetCenter(street,a));for(let x=a+10;x<end;x+=10)ctx.lineTo(x,l.y??streetCenter(street,x));ctx.lineTo(end,l.y??streetCenter(street,end));ctx.lineDashOffset=-(tile*1100+a)%47;ctx.stroke();}}ctx.setLineDash([]);ctx.lineDashOffset=0;}
       if(zone.mode==='rail'){for(const l of street.lanes){ctx.strokeStyle='#8c9696';ctx.lineWidth=2;for(const dy of [-13,13]){ctx.beginPath();ctx.moveTo(0,l.y+dy);ctx.lineTo(1100,l.y+dy);ctx.stroke();}for(let x=0;x<1100;x+=22){ctx.fillStyle='#3c3a36';ctx.fillRect(x,l.y-18,5,36);}}}
