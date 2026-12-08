@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'sw.js', 'privacy.html', 'purchase-terms.html', 'reborn-preview/**', '.github/workflows/refresh-reborn-pages.yml']
+    paths: ['index.html', 'sw.js', 'privacy.html', 'purchase-terms.html', 'seller.html', 'reborn-preview/**', '.github/workflows/refresh-reborn-pages.yml']
 permissions:
   contents: read
   pages: write
@@ -37,14 +37,14 @@ jobs:
           base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
           for attempt in $(seq 1 36); do
             ok=1
-            for file in index.html sw.js privacy.html purchase-terms.html; do
+            for file in index.html sw.js privacy.html purchase-terms.html seller.html; do
               if ! curl -fsSL --max-time 10 "$base/$file?verify=$GITHUB_SHA" -o /tmp/city-published-file || ! cmp -s /tmp/city-published-file "$file"; then
                 ok=0
                 break
               fi
             done
             if [ "$ok" = 1 ]; then
-              echo "Published original game and both legal pages match repository."
+              echo "Published original game and all three legal pages match repository."
               exit 0
             fi
             sleep 5
