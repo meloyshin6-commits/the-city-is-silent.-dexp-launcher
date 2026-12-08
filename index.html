@@ -251,6 +251,15 @@
 #gorod-molchit .gm-cine-controls button{font-size:10px;padding:7px 10px;min-height:28px;background:#1a262ce8;border:1px solid #596969;border-radius:4px}
 #gorod-molchit .gm-cine-progress{position:absolute;bottom:0;left:0;right:0;height:3px;background:#252e33}
 #gorod-molchit .gm-cine-progress i{height:100%;display:block;background:#d9b786}
+
+#gorod-molchit .gm-showcase-card{grid-template-columns:44px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:54px;height:54px;padding:4px!important;gap:1px 6px}
+#gorod-molchit .gm-showcase-card>div{grid-column:1;grid-row:1/3;position:relative;display:grid;place-items:center;align-self:stretch;width:44px;height:44px;min-width:0;min-height:0;overflow:hidden;border:1px solid #41524d;border-radius:4px;background:radial-gradient(ellipse,#3e5149,#172225 80%)}
+#gorod-molchit .gm-showcase-card .gm-model-preview{position:static;width:42px;height:42px;max-width:100%;max-height:100%;object-fit:contain;display:block;margin:0}
+#gorod-molchit .gm-showcase-card>span,#gorod-molchit .gm-showcase-card>small{min-width:0;grid-column:2;align-self:center;line-height:1.15}
+#gorod-molchit .gm-full-preview{overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#gorod-molchit .gm-full-preview svg{width:100%;height:auto;max-height:100%;max-width:100%;display:block}
+#gorod-molchit .gm-full-preview .gm-model-preview{display:block;width:100%;height:100%;min-height:0;max-width:100%;max-height:100%;object-fit:contain}
+@media (max-height:360px) and (orientation:landscape){#gorod-molchit .gm-showcase-card{grid-template-columns:36px minmax(0,1fr);height:46px;min-height:46px}#gorod-molchit .gm-showcase-card>div{width:36px;height:36px}#gorod-molchit .gm-showcase-card .gm-model-preview{width:34px;height:34px}}
 </style>
 <script>
 (() => {
@@ -501,9 +510,62 @@
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   const gunArt={'Пистолет':[8,7,0,'#939da0'],'ПП':[14,10,5,'#62797c'],'Дробовик':[22,10,7,'#a58155'],'Винтовка':[24,12,9,'#78856b']};
+  // One fictional weapon artwork definition shared by gameplay, HUD and armory.
+  const weaponModels={
+    'Пистолет':{bounds:[-2,-4,12,8],parts:[
+      ['#222b2e',[[-1,0],[6,0],[5,4],[4,7],[0,7],[-.5,2]]],
+      ['#697476',[[-1,-3.4],[9,-3.4],[11,-2.5],[11,.3],[7,1],[-1,1]]],
+      ['#aeb9b8',[[0,-3.1],[9,-3.1],[9,-2.5],[0,-2.5]]],
+      ['#404b50',[[1,1],[4.4,1],[3.6,6.2],[.6,6.2]]],
+      ['#293236',[[6,.5],[8.5,.5],[7.8,3.8],[5.3,3.8],[5.7,2.7],[7,2.7],[7.4,1.4],[6,1.4]]],
+      ['#252e32',[[.2,-4],[1.5,-4],[1.5,-3],[.2,-3]]],
+      ['#263034',[[8.9,-4],[10,-4],[10,-3],[8.9,-3]]],
+      ['#343f43',[[10.5,-1.7],[12,-1.7],[12,-.2],[10.5,-.2]]],
+      ['#b2b9b2',[[4,-1.9],[6.7,-1.9],[6.7,-.9],[4,-.9]]]]},
+    'ПП':{bounds:[-7,-5,18,8],parts:[
+      ['#39464a',[[-7,-1],[-1,-1],[0,2],[-5,4],[-7,4]]],
+      ['#202b30',[[-7,-2],[-5,-2],[-5,4],[-7,4]]],
+      ['#62777c',[[-1,-3],[9,-3],[11,-1],[11,2],[-1,2]]],
+      ['#a4b4b2',[[0,-3],[9,-3],[10,-2],[0,-2]]],
+      ['#263239',[[1,1],[4,1],[3,7],[.5,7]]],
+      ['#44535a',[[6,1],[8.7,1],[10,7.8],[7.1,7.8]]],
+      ['#344348',[[10,-2],[15,-2],[15,1],[10,1]]],
+      ['#879493',[[11,-1.5],[14,-1.5],[14,-.8],[11,-.8]]],
+      ['#263035',[[15,-1],[18,-1],[18,.7],[15,.7]]],
+      ['#35474e',[[1,-5],[4,-5],[5,-3],[1,-3]]],
+      ['#253135',[[12,-3],[13,-3],[13,-2],[12,-2]]]]},
+    'Дробовик':{bounds:[-10,-4,25,7],parts:[
+      ['#9a805d',[[-10,-1],[-2,-1],[0,1],[-3,3],[-9,6],[-10,5]]],
+      ['#514b42',[[-10,-1],[-8,-1],[-8,5],[-10,6]]],
+      ['#586467',[[-1,-3],[9,-3],[10,1],[-1,1.5]]],
+      ['#a6b0aa',[[0,-3],[8,-3],[8,-2.3],[0,-2.3]]],
+      ['#303b3e',[[8,-2.8],[25,-2.8],[25,-.9],[8,-.9]]],
+      ['#758581',[[9,-2.6],[24,-2.6],[24,-2.15],[9,-2.15]]],
+      ['#323d40',[[10,-.6],[22,-.6],[22,1],[10,1]]],
+      ['#a48054',[[11,-.4],[19,-.4],[19,2],[11,2]]],
+      ['#705738',[[12,.3],[18,.3],[18,.9],[12,.9]]],
+      ['#594c39',[[0,1],[3,1],[1.5,6],[-.5,5]]],
+      ['#344144',[[3,1],[7,1],[6,3.7],[3,3.7],[3.5,2.6],[5.7,2.6],[6,1.7],[3,1.7]]]]},
+    'Винтовка':{bounds:[-11,-6,28,8],parts:[
+      ['#566a57',[[-11,-2],[-2,-2],[0,0],[-3,2],[-10,4],[-11,3]]],
+      ['#273338',[[-11,-2],[-9,-2],[-9,4],[-11,4]]],
+      ['#66776c',[[-1,-3.4],[10,-3.4],[12,-1],[11,2],[-1,2]]],
+      ['#a4b1a3',[[0,-3],[10,-3],[11,-2.3],[0,-2.3]]],
+      ['#334044',[[1,1],[4,1],[3,7],[0,7]]],
+      ['#414e51',[[6,1],[9,1],[11,7.8],[7.5,7.8]]],
+      ['#4e6254',[[11,-2.5],[20,-2.5],[20,1.8],[11,1.8]]],
+      ['#8c9b8a',[[12,-2],[19,-2],[19,-1.4],[12,-1.4]]],
+      ['#2d393d',[[20,-1.8],[26,-1.8],[26,.2],[20,.2]]],
+      ['#5b6969',[[26,-2.1],[28,-2.1],[28,.6],[26,.6]]],
+      ['#29383d',[[3,-5.7],[10,-5.7],[11,-4],[10,-3.5],[3,-3.5],[2,-4.4]]],
+      ['#8aa5a5',[[3,-5.3],[4,-5.3],[4,-4],[3,-4]]],
+      ['#313c40',[[19,-4],[20,-4],[20,-2],[19,-2]]]]}
+  };
+  function weaponModel(name){return weaponModels[name]||weaponModels['Пистолет'];}
+  function drawWeapon(name,recoil=0){const model=weaponModel(name);for(const [color,points] of model.parts){polygon(points,color);ctx.strokeStyle='#182124';ctx.lineWidth=.28;ctx.lineJoin='round';ctx.stroke();}if(recoil>.66){const x=model.bounds[2];polygon([[x,0],[x+5,-2],[x+2.7,0],[x+5,2]],'#ffe0a2');}}
   const skinColors={'Разведчик':['#8aaba7','#435b59','#b6c0a9'],'Спецназ':['#5e6572','#272f39','#85919a'],'Пустыня':['#c1a16e','#746148','#d8bc8a'],'Обычный':['#547e44','#394c39','#93b977'],'Мутант':['#789d42','#46592b','#c1cc77'],'Ледяной':['#78a4c8','#42677d','#b8e3e1']};
   function itemArt(name){
-    if(gunArt[name]){const [len,receiver,stock,c]=gunArt[name],x=20;return '<g stroke="#11181a" stroke-width="1.5" stroke-linejoin="round">'+(stock?'<path d="M'+(20-stock*1.5)+' 27L20 26V38L'+(20-stock*1.5)+' 40Z" fill="'+c+'"/>':'')+'<rect x="20" y="25" width="'+(receiver*1.7)+'" height="10" rx="2" fill="'+c+'"/><rect x="'+(20+receiver*1.7-2)+'" y="27" width="'+((len-receiver+3)*1.8)+'" height="'+(name==='Дробовик'?5:3)+'" fill="#404a4e"/><path d="M23 34L31 34L28 46H21Z" fill="#40494b"/>'+(['ПП','Винтовка'].includes(name)?'<path d="M35 34H42L44 46H37Z" fill="#40494b"/>':'')+(name==='Дробовик'?'<rect x="39" y="30" width="17" height="6" rx="2" fill="#a58054"/>':'')+(name==='Винтовка'?'<rect x="27" y="20" width="15" height="5" rx="2" fill="#adb9ac"/>':'')+'<path d="M22 27H'+(18+receiver*1.7)+'" stroke="#c3c9c4" opacity=".55"/></g>';}
+    if(gunArt[name]){const model=weaponModel(name),[minX,minY,maxX,maxY]=model.bounds,k=Math.min(68/(maxX-minX),48/(maxY-minY)),x=40-(minX+maxX)*k/2,y=31-(minY+maxY)*k/2;return '<g transform="translate('+x+' '+y+') scale('+k+')">'+model.parts.map(p=>'<polygon points="'+p[1].map(q=>q.join(',')).join(' ')+'" fill="'+p[0]+'" stroke="#182124" stroke-width=".28" stroke-linejoin="round"/>').join('')+'</g>';}
     if(skinColors[name]){const [c,d,h]=skinColors[name],z=['Обычный','Мутант','Ледяной'].includes(name);return '<g stroke="#172022" stroke-width="1.5"><path d="M26 41H38V55H25Z M43 41H55L56 55H43Z" fill="'+d+'"/><path d="M25 25L17 43L24 46L31 33 M55 25L63 43L56 46L49 33" fill="'+c+'"/><path d="M27 23L53 23L56 43L24 43Z" fill="'+c+'"/><rect x="32" y="25" width="16" height="16" rx="3" fill="'+d+'"/><rect x="30" y="9" width="20" height="20" rx="'+(z?5:7)+'" fill="'+h+'"/>'+(z?'<path d="M34 17h4m4 0h4m-9 7h6" stroke="#27362d" stroke-width="2"/>':'<path d="M29 17Q28 5 40 5Q52 5 51 17Z" fill="'+d+'"/><rect x="32" y="17" width="16" height="4" rx="1" fill="#25373c"/><path d="M28 34H52" stroke="#bfc2a8" stroke-width="2"/>')+'</g>';}
     if(name==='Собака')return '<g stroke="#352e26" stroke-width="2"><path d="M20 31L10 22" fill="none" stroke="#9e7950" stroke-width="5"/><path d="M22 38v13m12-13v13m13-13v13m10-13v13" stroke="#795b3d" stroke-width="5"/><ellipse cx="35" cy="33" rx="19" ry="11" fill="#9e7950"/><path d="M48 22L49 10L58 21L66 13L67 29Z" fill="#705035"/><ellipse cx="57" cy="29" rx="12" ry="10" fill="#c2a783"/><ellipse cx="66" cy="34" rx="7" ry="4" fill="#a27e55"/><circle cx="60" cy="27" r="2" fill="#171c1d"/></g>';
     if(name==='Мини-зомби')return '<g stroke="#273b27" stroke-width="2"><path d="M31 38L29 52M46 38L48 52" stroke-width="7"/><rect x="28" y="28" width="25" height="18" rx="4" fill="#4a6041"/><path d="M29 32L19 41M51 32L63 39" stroke="#92b66e" stroke-width="6"/><rect x="25" y="10" width="30" height="23" rx="7" fill="#92b66e"/><path d="M31 20h6m7 0h6m-15 7h10" stroke="#34452a" stroke-width="3"/></g>';
@@ -584,7 +646,7 @@
       const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>b.classList.toggle('selected',j===i));
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 62">'+itemArt(o.name)+'</svg>';preview.append(artBox);
-      const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ПРЕДПРОСМОТР ОБЛИКА':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
+      const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
       const title=document.createElement('h2');title.textContent=o.name;const info=document.createElement('p');info.textContent=o.desc;const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
       const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Открытие только за кристаллы. Повторов нет.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
     }
@@ -592,7 +654,7 @@
     if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{details.textContent='Новые предметы появятся по мере прохождения кампании.';}
   }
   function makeModelPreview(name,portrait){
-    const c=document.createElement('canvas');c.width=portrait?128:440;c.height=portrait?128:480;c.className='gm-model-preview';c.setAttribute('aria-label',name);paintModelPreview(c,name,portrait,0);return c;
+    const c=document.createElement('canvas');c.width=portrait?160:440;c.height=portrait?160:480;c.className='gm-model-preview';c.setAttribute('aria-label',name);paintModelPreview(c,name,portrait,0);return c;
   }
   function paintModelPreview(c,name,portrait,t){
     const target=c.getContext('2d');if(!target)return;
@@ -600,10 +662,10 @@
     try{
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.globalAlpha=1;
       const z=['Обычный','Мутант','Ледяной'].includes(name);
-      const angle=Math.PI/2+Math.sin(t*.58)*.82,scale=portrait?4.7:Math.min(c.width/47,c.height/39);
-      ctx.translate(c.width*.5,portrait?c.height*.5+scale*20:c.height*.84);ctx.scale(scale,scale);
+      const angle=portrait?Math.PI*.44:Math.PI/2+Math.sin(t*.58)*.6,scale=portrait?3.9:Math.min(c.width/55,c.height/43);
+      ctx.translate(c.width*.5,portrait?c.height*.82:c.height*.80);ctx.scale(scale,scale);
       if(z)drawInfected({x:0,y:0,angle,visualSeed:4,life:1,maxLife:1,walk:0,motion:0,enemySkin:name});
-      else drawPlayer(0,0,angle,0,0,0,{skin:name,preview:true});
+      else drawPlayer(0,0,angle,0,0,0,{skin:name,preview:true,gun:portrait?'Пистолет':profile.gun});
     }finally{ctx=old;}
   }
   function infectedPreview(name,portrait){
@@ -1368,7 +1430,7 @@
     const legs=[-1,1].map(side=>{const hip=[sx*side*3,-12+sy*side*1.6],f=[hip[0]+mx*stride*side,2+my*stride*side-Math.max(0,stride*side)*.24],k=[(hip[0]+f[0])/2+mx*1.2,(hip[1]+f[1])/2];return{hip,f,k};}).sort((a,b)=>a.f[1]-b.f[1]);
     for(const l of legs){joint(l.hip,l.k,l.f,5.6,vest);if(name==='Спецназ')oval(l.k[0],l.k[1],2.7,2.4,'#59616a');oval(l.f[0]+mx*1.5,l.f[1]+.5,3.8,2.2,'#141b1c');}
     ctx.translate(0,-bob);
-    const sh=[0,-17],gunName=profile.gun,[len,receiver,stock,c]=gunArt[gunName]||gunArt['Пистолет'],long=stock>0;
+    const sh=[0,-17],gunName=options.gun??profile.gun,[len,receiver,stock,c]=gunArt[gunName]||gunArt['Пистолет'],long=stock>0;
     const reloadPhase=!options.preview&&playing&&game.reload>0?Math.sin(Math.PI*game.reload/(game.reloadDuration||.7)):0;
     const back=recoil*1.8,reach=(long?10:8)-back-reloadPhase*4;
     // Projection of the weapon direction onto ground plane. Vertical body axis stays vertical.
@@ -1389,13 +1451,9 @@
     seg([-sx*3+ax*2,-24-sy*1.3],[sx*3+ax*2,-24+sy*1.3],name==='Спецназ'?3:2.1,'#263f47');
     if(name==='Пустыня')seg([-4,-18],[4,-18],2.4,'#765c3e');
     arm(arms[1]);
-    const origin=wp(reach-3,0,reloadPhase*3);
+    const origin=wp(reach-2.2,0,reloadPhase*3);
     ctx.save();ctx.translate(...origin);ctx.rotate(Math.atan2(ay*.56,ax));
-    ctx.fillStyle='#141b1d';ctx.fillRect(0,-2.8,receiver+2,5.6);ctx.fillStyle=c;ctx.fillRect(1,-2,receiver,3);
-    ctx.fillStyle='#353f42';ctx.fillRect(receiver,-1.7,len-receiver+2,gunName==='Дробовик'?3:2);
-    if(long){ctx.fillStyle=c;ctx.fillRect(-stock,-2,stock,4);if(gunName==='ПП'||gunName==='Винтовка')ctx.fillRect(5,1,3,4);if(gunName==='Дробовик'){ctx.fillStyle='#a58054';ctx.fillRect(11,.4,7,2.5);}if(gunName==='Винтовка'){ctx.fillStyle='#a5b0a7';ctx.fillRect(5,-4,5,1.5);}}
-    ctx.fillStyle='#bec6bf';ctx.fillRect(1,-2,Math.max(2,receiver-2),.7);
-    if(recoil>.66){polygon([[len+2,0],[len+9,-3],[len+6,0],[len+9,3]],'#ffe0a2');}
+    drawWeapon(gunName,recoil);
     ctx.restore();ctx.restore();
     if(!options.preview&&playing&&game.hit>.35){oval(x,y-11,9,5,'#e5a09930');}
   }
