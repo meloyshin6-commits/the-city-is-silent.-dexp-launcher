@@ -1,9 +1,9 @@
-name: Refresh Reborn Pages
+name: Refresh game and legal pages
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['reborn-preview/**', '.github/workflows/refresh-reborn-pages.yml']
+    paths: ['index.html', 'sw.js', 'privacy.html', 'purchase-terms.html', 'reborn-preview/**', '.github/workflows/refresh-reborn-pages.yml']
 permissions:
   contents: read
   pages: write
@@ -29,4 +29,25 @@ jobs:
             sleep 5
           done
           echo "Published preview could not be verified."
+          exit 1
+
+      - name: Verify published original game and legal pages
+        run: |
+          set -eu
+          base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
+          for attempt in $(seq 1 36); do
+            ok=1
+            for file in index.html sw.js privacy.html purchase-terms.html; do
+              if ! curl -fsSL --max-time 10 "$base/$file?verify=$GITHUB_SHA" -o /tmp/city-published-file || ! cmp -s /tmp/city-published-file "$file"; then
+                ok=0
+                break
+              fi
+            done
+            if [ "$ok" = 1 ]; then
+              echo "Published original game and both legal pages match repository."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Original game and legal pages could not be verified."
           exit 1
