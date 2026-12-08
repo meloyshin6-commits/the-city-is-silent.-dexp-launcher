@@ -221,6 +221,23 @@
 #gorod-molchit .gm-chapter-card{width:min(70%,340px);padding:10px 6px}
 #gorod-molchit .gm-chapter-card strong{font-size:24px}
 #gorod-molchit .gm-chapter-card span{font-size:11px}
+
+#gorod-molchit .gm-sector-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);gap:6px;overflow:hidden}
+#gorod-molchit .gm-sector-picker>h3{grid-column:1;grid-row:1;padding:0!important;align-self:center;font-size:15px}
+#gorod-molchit .gm-sector-picker>button:first-of-type{position:static!important;grid-column:2;grid-row:1;margin:0}
+#gorod-molchit .gm-sector-intro{grid-column:1/-1;margin:0!important;color:#c2cbbf;font-size:11px}
+#gorod-molchit .gm-sector-grid{grid-column:1/-1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(96px,1fr);gap:6px;overflow:auto;align-content:stretch;touch-action:pan-y}
+#gorod-molchit .gm-sector-card{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;min-height:0;padding:5px!important;margin:0!important;text-align:left;background:#202d2f!important;border-color:#53615e!important;overflow:hidden}
+#gorod-molchit .gm-sector-card.current{border-color:#e1c28a!important;background:#34443e!important}
+#gorod-molchit .gm-sector-card.locked{opacity:.63}
+#gorod-molchit .gm-sector-card small{font-size:8px;color:#dac597;white-space:nowrap}
+#gorod-molchit .gm-sector-card strong{font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+#gorod-molchit .gm-sector-card span{font-size:9px;color:#aab8b2;line-height:1.15;overflow-wrap:anywhere}
+#gorod-molchit .gm-sector-art{height:clamp(25px,10vh,54px);width:100%;overflow:hidden;border-radius:3px}
+#gorod-molchit .gm-sector-art svg{width:100%;height:100%;object-fit:cover}
+#gorod-molchit .gm-map-node.next-mission{border-color:#f0cc85;box-shadow:0 0 0 5px #d5bd71;animation:gm-next-pulse 2s ease-in-out infinite}
+@keyframes gm-next-pulse{50%{box-shadow:0 0 0 9px #d5bd7140}}
+@media(prefers-reduced-motion:reduce){#gorod-molchit .gm-map-node.next-mission{animation:none}}
 </style>
 <script>
 (() => {
@@ -428,26 +445,31 @@
   }
   function rotated(){return !!window.matchMedia?.('(orientation:portrait) and (pointer:coarse)').matches;}
   function showLevels(initial=profile.unlocked){
-    initial=clamp(initial,1,profile.unlocked);openPanel('КАРТА ОПЕРАЦИЙ');panel.classList.add('gm-campaign');
+    initial=clamp(initial,1,profile.unlocked);openPanel('КАМПАНИЯ · ПУТЬ К ЛАБОРАТОРИИ');panel.classList.add('gm-sector-picker');const heading=document.createElement('p');heading.className='gm-sector-intro';heading.textContent='Десять зон. Один шанс спасти напарника. Выбери район операции.';panel.append(heading);const grid=document.createElement('div');grid.className='gm-sector-grid';panel.append(grid);
+    for(const [i,z] of SECTORS.entries()){const first=i*10+1,done=profile.cleared.filter(n=>n>=first&&n<first+10).length,card=document.createElement('button');card.className='gm-sector-card'+(initial>=first&&initial<first+10?' current':'')+(profile.unlocked<first?' locked':'');card.type='button';const art=document.createElement('div');art.className='gm-sector-art';art.innerHTML=sectorArt(i);const num=document.createElement('small');num.textContent=String(i+1).padStart(2,'0')+' / '+(profile.unlocked<first?'ЗАКРЫТО':done+' ИЗ 10');const name=document.createElement('strong');name.textContent=z.name;const range=document.createElement('span');range.textContent=first+'–'+(first+9)+' · '+z.place;card.append(art,num,name,range);card.onclick=()=>showSector(i,initial>=first&&initial<first+10?initial:Math.min(first+9,Math.max(first,profile.unlocked)));grid.append(card);}
+  }
+  function sectorArt(i){const z=SECTORS[i],color=['#899c89','#859878','#a7b8b2','#71818c','#b3a78a','#829ba3','#a7a29b','#d5dfe0','#9caa85','#8eb1b0'][i];let a='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 72"><rect width="180" height="72" fill="'+z.ground+'"/><path d="M0 25H180M0 53H180M40 0V72M118 0V72" stroke="'+z.road+'" stroke-width="10"/>';for(let j=0;j<12;j++){const h=hash(i*991+j*117),x=h%165,y=(h>>>10)%60;if(Math.abs(x-40)<12||Math.abs(x-118)<12||Math.abs(y-25)<9||Math.abs(y-53)<9)continue;a+='<rect x="'+x+'" y="'+y+'" width="'+(10+h%18)+'" height="'+(8+h%10)+'" fill="'+color+'" stroke="#233437" stroke-width="1"/>';}if(i===5)a+='<path d="M0 0H180V9H0Z M0 64H180V72H0Z" fill="#233f4b"/>';if(i===3)a+='<path d="M0 20H180M0 30H180" stroke="#c2c1ae" stroke-width="1"/>';a+='<path d="M9 53H40V25H118V53H172" stroke="#dfc293" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/></svg>';return a;}
+  function showSector(zoneIndex,initial){
+    initial=clamp(initial,zoneIndex*10+1,zoneIndex*10+10);openPanel('КАРТА · '+SECTORS[zoneIndex].name.toUpperCase());panel.querySelector('button').onclick=()=>showLevels(Math.min(initial,profile.unlocked));panel.classList.add('gm-campaign');
     const bar=document.createElement('div');bar.className='gm-sector-bar';panel.append(bar);
     const map=document.createElement('div');map.className='gm-map-viewport';panel.append(map);
     const world=document.createElement('div');world.className='gm-map-world';map.append(world);
     const detail=document.createElement('div');detail.className='gm-map-description';const title=document.createElement('strong'),description=document.createElement('p'),launch=document.createElement('button');detail.append(title,description,launch);panel.append(detail);
-    let chapter=Math.floor((initial-1)/10),nodes=[],zoom=1,offset={x:0,y:0},dragMap=null,swiped=false,fit=1,pts=[];
+    let chapter=zoneIndex,nodes=[],zoom=1,offset={x:0,y:0},dragMap=null,swiped=false,fit=1,pts=[];
     const W=920,H=390;
     const previous=document.createElement('button'),next=document.createElement('button'),sector=document.createElement('strong'),home=document.createElement('button');
     previous.textContent='‹';next.textContent='›';home.textContent='К текущей миссии';bar.append(previous,sector,next,home);
     function draw(){const w=map.clientWidth||680,h=map.clientHeight||200;fit=Math.min(w/W,h/H);const z=fit*zoom,ww=W*z,hh=H*z;offset.x=ww>w?clamp(offset.x,w-ww,0):(w-ww)/2;offset.y=hh>h?clamp(offset.y,h-hh,0):(h-hh)/2;world.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+z+')';}
-    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Последний радиосигнал. Найди выжившего и выведи его из карантинной зоны.':c.description)+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
+    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Найди напарника. Последний сигнал пришёл из жилого квартала.':c.description)+' '+SECTORS[c.chapter].goal+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
     function sectorMap(ch,n){
-      chapter=clamp(ch,0,9);sector.textContent='Сектор '+(chapter+1)+' / 10';previous.disabled=chapter===0;next.disabled=chapter===9;zoom=1;offset={x:0,y:0};
+      chapter=clamp(ch,0,9);sector.textContent=String(chapter+1).padStart(2,'0')+' · '+SECTORS[chapter].name;previous.disabled=chapter===0;next.disabled=chapter===9;zoom=1;offset={x:0,y:0};
       pts=Array.from({length:10},(_,i)=>({x:88+(i%5)*185,y:i<5?105+Math.sin(i*2.2+chapter)*25:285+Math.cos(i*1.9+chapter)*23}));for(let i=5;i<10;i++)pts[i].x=828-(i-5)*185;
-      let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390"><rect width="920" height="390" fill="#263832"/><path d="M-20 240 Q250 175 480 220 T950 120" stroke="#405c60" stroke-width="46" fill="none"/>';
+      let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 390"><rect width="920" height="390" fill="'+SECTORS[chapter].ground+'"/><path d="M0 100H920M0 285H920M270 0V390M640 0V390" stroke="'+SECTORS[chapter].road+'" stroke-width="36" fill="none"/>';
       for(let j=0;j<90;j++){const k=hash(chapter*919+j*77),x=k%900,y=(k>>>10)%370;svg+='<rect x="'+x+'" y="'+y+'" width="'+(16+k%25)+'" height="'+(12+k%21)+'" rx="2" fill="#47564b" stroke="#293b34" stroke-width="2"/>';}
       const path='M'+pts.map(p=>p.x+' '+p.y).join(' L');svg+='<path d="'+path+'" stroke="#182521" stroke-width="25" fill="none" stroke-linejoin="round"/><path d="'+path+'" stroke="#84968a" stroke-width="3" stroke-dasharray="9 7" fill="none"/>';
       const done=Math.max(0,Math.min(10,profile.unlocked-chapter*10));if(done>1)svg+='<path d="M'+pts.slice(0,done).map(p=>p.x+' '+p.y).join(' L')+'" stroke="#b7d59b" stroke-width="5" fill="none"/>';
       world.innerHTML=svg+'</svg>';nodes=[];
-      for(let i=0;i<10;i++){const num=chapter*10+i+1,p=pts[i],el=document.createElement('button');el.className='gm-map-node '+(profile.cleared.includes(num)?'cleared ':'')+(num%10===0?'major ':'')+(num>profile.unlocked?'locked ':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.textContent=num;el.onclick=()=>{if(!swiped)choose(num);};world.append(el);nodes.push({n:num,el});}
+      for(let i=0;i<10;i++){const num=chapter*10+i+1,p=pts[i],el=document.createElement('button');el.className='gm-map-node '+(num===profile.unlocked?'next-mission ':'')+(profile.cleared.includes(num)?'cleared ':'')+(num%10===0?'major ':'')+(num>profile.unlocked?'locked ':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.textContent=num;el.onclick=()=>{if(!swiped)choose(num);};world.append(el);nodes.push({n:num,el});}
       choose(n||chapter*10+1);draw();
     }
     previous.onclick=()=>sectorMap(chapter-1);next.onclick=()=>sectorMap(chapter+1);home.onclick=()=>sectorMap(Math.floor((profile.unlocked-1)/10),profile.unlocked);
@@ -461,7 +483,7 @@
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
-  function openPanel(t){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
+  function openPanel(t){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor','gm-sector-picker');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   function buy(cost,fn,currency='coins'){if(profile[currency]<cost){notice='Недостаточно '+({coins:'денег',crystals:'кристаллов',xp:'опыта'}[currency])+'.';armory();return;}profile[currency]-=cost;fn();refreshWallet();save();armory();}
   const gunArt={'Пистолет':[8,7,0,'#939da0'],'ПП':[14,10,5,'#62797c'],'Дробовик':[22,10,7,'#a58155'],'Винтовка':[24,12,9,'#78856b']};
@@ -746,7 +768,7 @@
     playing=true;
     menu.hidden=true; hud.hidden=false;
     get('[data-weapon-icon]').innerHTML=art(profile.gun);get('[data-weapon-name]').textContent=profile.gun.toUpperCase();hp.textContent=String(game.maxHp);ammo.textContent=game.clip+' / '+game.reserve;refreshWallet();panel.hidden=true;interact.hidden=true;
-    for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;updateMissionUI(0);if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else{setMission('Высадка',game.firstRun?'Борт 07: Город не отвечает. Один сигнал в жилом квартале. Проверь его.':'Вертолёт доставляет группу в город.');chapterCard('ОПЕРАЦИЯ '+String(game.missionLevel).padStart(3,'0'),game.missionLevel===1?'СИГНАЛ':cfg().task.title.toUpperCase(),game.missionLevel===1?'Жилой квартал · 06:42 · Карантинная зона':cfg().sector,3);}
+    for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;updateMissionUI(0);if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else{setMission('Высадка',game.missionLevel===1?'Борт 07: Напарник пропал. Последний сигнал — из жилого квартала. Найди его.':SECTORS[cfg().chapter].goal);chapterCard('ОПЕРАЦИЯ '+String(game.missionLevel).padStart(3,'0'),game.missionLevel===1?'СИГНАЛ':cfg().task.title.toUpperCase(),game.missionLevel===1?'Жилой квартал · 06:42 · Карантинная зона':SECTORS[cfg().chapter].goal,3.8);}
   }
   function loadingArt(c){
     const pal=[['#25353a','#637b78','#b9ac85'],['#332c29','#82694e','#c5a27c'],['#23352d','#637e50','#b2b894'],['#242e40','#62778b','#afbbcb'],['#3c3526','#89784c','#c7aa70'],['#243a42','#5f7c82','#9aafac'],['#342b29','#92634d','#d5a064'],['#263744','#8b9daa','#e0e0d1'],['#333632','#818778','#c0bba0'],['#342a2b','#87595b','#d0aa86']][c.district];
@@ -790,15 +812,15 @@
     playing=false; hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true){addXP(10+game.missionLevel*3);if(!profile.cleared.includes(game.missionLevel))profile.cleared.push(game.missionLevel);profile.unlocked=Math.min(100,Math.max(profile.unlocked,game.missionLevel+1));selectedLevel=Math.min(100,game.missionLevel+1);save();}eventMode=false;
     const title=get('[data-title]');
     const subtitle=get('[data-subtitle]');
-    get('[data-play]').textContent=won===true?'Следующая операция':won===false?'Повторить миссию':'Играть';refreshMenuStatus();
+    get('[data-play]').textContent=won===true?(game.missionLevel===100?'Карта кампании':'Следующая операция'):won===false?'Повторить миссию':'Играть';refreshMenuStatus();
     if(won===null){
       title.lang='en';
       title.innerHTML='THE CITY<br>IS SILENT';
       subtitle.textContent='В эфире тишина. Но кто-то ещё зовёт на помощь.';
     }else{
       title.lang='ru';
-      title.innerHTML=won?'МИССИЯ<br>ВЫПОЛНЕНА':'СВЯЗЬ<br>ПОТЕРЯНА';
-      subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых: '+game.kills+(won&&game.missionLevel===100?' · Кампания завершена!':'.');get('[data-menu-status]').textContent='Получено: '+(profile.coins-game.startMoney)+' денег · '+(profile.crystals-game.startGems)+' кристаллов · '+(profile.xp-game.startXP)+' XP'+(won&&game.missionLevel<100?' · Следующая операция открыта':'');
+      title.innerHTML=won?(game.missionLevel===100?'СИГНАЛ<br>ВОССТАНОВЛЕН':game.missionLevel%10===0?'СЕКТОР<br>ПРОЙДЕН':'МИССИЯ<br>ВЫПОЛНЕНА'):'СВЯЗЬ<br>ПОТЕРЯНА';
+      subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых: '+game.kills+(won&&game.missionLevel===100?' · Кампания завершена!':'.');if(won&&game.missionLevel===1)subtitle.textContent='Напарник укушен. Медик ждёт на базе. В лаборатории может быть лекарство.';else if(won&&game.missionLevel%10===0)subtitle.textContent=SECTORS[cfg().chapter].end;get('[data-menu-status]').textContent='Получено: '+(profile.coins-game.startMoney)+' денег · '+(profile.crystals-game.startGems)+' кристаллов · '+(profile.xp-game.startXP)+' XP'+(won&&game.missionLevel<100?' · Следующая операция открыта':'');
     }
   }
   function nearGeometry(x,tiles){const i=Math.floor(x/1100);return [...(tiles[i]||[]),...(x%1100<48?tiles[i-1]||[]:[]),...(x%1100>1052?tiles[i+1]||[]:[])];}
@@ -900,18 +922,18 @@
     return {...survivor};
   }
   function completeObjective(){
-    game.stage=2;game.taskPoints=[];game.samples=[];setMission('Эвакуация','Задание выполнено. Двигайся к воротам.');feedback('ЗАДАНИЕ ВЫПОЛНЕНО');if(game.firstRun)chapterCard('ЭФИР · 07','СИГНАЛ НАЙДЕН','Выживший с тобой. Впереди блокпост и эвакуация.',2.5);
+    game.stage=2;game.taskPoints=[];game.samples=[];setMission('Эвакуация',game.missionLevel===100?'Сыворотка найдена. Осталось пробиться к вертолёту.':'Задание выполнено. Двигайся к воротам.');if(game.missionLevel===100)chapterCard('ЦЕЛЬ НАЙДЕНА','СЫВОРОТКА','Доставь экспериментальный препарат напарнику.',4);feedback('ЗАДАНИЕ ВЫПОЛНЕНО');if(game.firstRun)chapterCard('ЭФИР · 07','СИГНАЛ НАЙДЕН','Выживший с тобой. Впереди блокпост и эвакуация.',2.5);
   }
   function beginObjective(){
     const c=cfg();game.stage=1;game.taskBase=game.kills;game.taskCount=game.task==='loot'?game.looted.size:0;
     if(['relay','cargo'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x),safeTaskPoint(Math.min(exit.x-500,survivor.x+560))];
     else if(['intel','clear','samples'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x)];
-    setMission(c.task.title,game.firstRun?'Борт 07: Припасы найдены. Держи оружие наготове, сигнал впереди.':c.description);tutorial('fire','ОГОНЬ','Удерживай кнопку огня. Оружие само наводится на ближайшего видимого заражённого.');if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
+    setMission(c.task.title,game.missionLevel===1?'Борт 07: Припасы найдены. Найди напарника.':c.task.title+'. '+SECTORS[c.chapter].goal);tutorial('fire','ОГОНЬ','Удерживай кнопку огня. Оружие само наводится на ближайшего видимого заражённого.');if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
   }
   function advanceObjective(){
     const p=game.player,c=cfg();if(game.stage!==1)return;
     if(game.task==='rescue'&&distance(p,survivor)<24){
-      game.ally={...survivor,walk:0,angle:0};game.trail=[{x:p.x,y:p.y}];completeObjective();transmit('Выживший со мной. К площадке!');
+      game.ally={...survivor,walk:0,angle:0,infected:game.missionLevel===1};game.trail=[{x:p.x,y:p.y}];completeObjective();if(game.missionLevel===1){chapterCard('НАПАРНИК · СВЯЗЬ ВОССТАНОВЛЕНА','ОН УКУШЕН','Напарник: «Меня задело… Не дай мне превратиться». Нужно найти лекарство.',4);transmit('Борт 07: Доставь его к медику. Слышал, в лаборатории испытывали сыворотку.');}else transmit('Выживший со мной. К площадке!');
     }else if(['intel','relay','cargo'].includes(game.task)){
       const a=game.taskPoints[0];if(a&&distance(p,a)<28){game.taskPoints.shift();game.taskCount++;if(!game.taskPoints.length)completeObjective();else transmit('Объект получен. Следующая точка.');}
     }else if(game.task==='clear'||game.task==='samples'){
