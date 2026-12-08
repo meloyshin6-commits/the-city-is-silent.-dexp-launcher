@@ -574,6 +574,34 @@
 #gorod-molchit .gm-menu .gm-ui-skill-details{position:static}
 }
 </style>
+<style id="vars-armory-fit-v1">
+/* Full-width weapon selection strip. No gameplay or economy changes. */
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 76px;gap:6px;min-width:0;min-height:0;overflow:hidden}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-preview{grid-column:1;grid-row:1;min-width:0;min-height:0;padding:4px}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-details{grid-column:2;grid-row:1;min-width:0;min-height:0;overflow-y:auto;padding:6px;gap:4px}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-list{grid-column:1/-1;grid-row:2;position:relative;display:flex;flex-direction:row;align-items:stretch;gap:5px;width:100%;min-width:0;min-height:0;padding:2px 2px 5px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card{flex:0 0 94px;width:94px;max-width:94px;min-width:0;height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(22px,1fr) 12px 11px;gap:2px;padding:3px!important;align-items:center;text-align:center;overflow:hidden;scroll-snap-align:start}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>div{grid-column:1;grid-row:1;width:100%;height:100%;min-height:0;min-width:0;aspect-ratio:auto;align-self:stretch;border:0;background:#19231f}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>div>svg{width:100%;height:100%;max-width:100%;max-height:100%;display:block}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>span,#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>small{grid-column:1;display:block;width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;text-align:center;overflow-wrap:normal}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>span{grid-row:2;font-size:10px;font-weight:700}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>small{grid-row:3;font-size:9px}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-details h2{font-size:clamp(13px,2.4vw,20px)}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-ui-stat{padding:3px 0}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-action{min-height:30px;padding:5px;font-size:11px}
+@media(max-height:360px) and (orientation:landscape){
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-rows:minmax(0,1fr) 62px}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card{flex-basis:82px;width:82px;max-width:82px;grid-template-rows:minmax(16px,1fr) 11px 10px}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>span{font-size:9px}
+#gorod-molchit .gm-menu .gm-weapon-strip .gm-showcase-card>small{font-size:8px}
+}
+@media(max-width:520px) and (orientation:portrait){
+#gorod-molchit .gm-menu .gm-armory>.gm-showcase.gm-weapon-strip{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) 76px minmax(90px,auto);overflow-y:auto}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-preview{grid-column:1;grid-row:1}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-list{grid-column:1;grid-row:2}
+#gorod-molchit .gm-menu .gm-weapon-strip>.gm-showcase-details{grid-column:1;grid-row:3}
+}
+</style>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -1160,21 +1188,21 @@
       for(const h of profile.chestHistory.slice(0,3))item('История · '+h.name,h.rewards.join(' · '),'Получен',()=>{});
     }
     const items=armoryItems;armoryItems=null;
-    const body=document.createElement('div');body.className='gm-showcase';
-    const list=document.createElement('div');list.className='gm-showcase-list';
+    const body=document.createElement('div');const weaponStrip=activeTab==='Оружие'||activeTab==='Магазин';body.className='gm-showcase'+(weaponStrip?' gm-weapon-strip':'');
+    const list=document.createElement('div');list.className='gm-showcase-list';if(weaponStrip)list.setAttribute('aria-label','Выбор оружия · горизонтальная прокрутка');
     const preview=document.createElement('div');preview.className='gm-showcase-preview';
     const details=document.createElement('div');details.className='gm-showcase-details';
     body.append(list,preview,details);panel.append(body);
     const cards=[];
     function select(i){
-      const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>b.classList.toggle('selected',j===i));
+      const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){const card=cards[i];if(card){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
       if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
       const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const info=document.createElement('div');for(const part of o.desc.split(' · ')){const m=part.match(/^(Магазин|Урон|Интервал|Дальность) (.+)$/);if(m){const line=document.createElement('div');line.className='gm-ui-stat';const a=document.createElement('span'),b=document.createElement('b');a.textContent=m[1];b.textContent=m[2];line.append(a,b);info.append(line);}else{const p=document.createElement('p');p.textContent=part;info.append(p);}}const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
       const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');details.append(title,info,status,action);
     }
-    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
+    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.title=o.name+' · '+o.label;card.setAttribute('aria-label',o.name+' · '+o.label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
     if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{details.textContent=activeTab==='Магазин'?'Всё оружие куплено.': 'Новые предметы появятся по мере прохождения кампании.';}
   }
   function makeModelPreview(name,portrait){
