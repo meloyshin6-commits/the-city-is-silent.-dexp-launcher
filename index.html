@@ -707,7 +707,7 @@
   function showChestReveal(name,tier,rewards){openPanel('ТРОФЕИ · '+name.toUpperCase());panel.classList.add('gm-reward-panel');const h=document.createElement('div');h.className='gm-loot-reveal';h.style.setProperty('--loot-color',rarityColors[tier]);h.innerHTML=art(name);const label=document.createElement('strong');label.textContent=rarityNames[tier].toUpperCase();h.append(label);panel.append(h);const grid=document.createElement('div');grid.className='gm-loot-grid';rewards.forEach((r,i)=>{const b=document.createElement('div');b.className='gm-loot-card';b.style.animationDelay=(i*.09)+'s';b.style.setProperty('--loot-color',rarityColors[tier]);b.textContent=r;grid.append(b);});panel.append(grid);btn('Забрать · в арсенал',()=>{activeTab='Сундуки';armory();});foley('reload',.08);buzz(30);}
   function hitPlayer(n){const before=game.player.hp;const reduction=Math.min(.55,gearBonus('helmet')+gearBonus('vest')+.02*skillRank('armor'));game.player.hp=Math.max(0,game.player.hp-Math.max(1,Math.round(n*(1-reduction))));game.damageTaken+=before-game.player.hp;}
 
-  const EVENTS_ENABLED=true;
+  const EVENTS_ENABLED=false;
   let eventMode=false,chosenDifficulty=0;const difficulties=[['Обычная',1,1],['Ветеран',1.25,1.5],['Кошмар',1.55,2],['Ад',1.9,3]];
   function refreshWallet(){hudText(wallet,profile.coins+(playing?(game?.fieldCoins||0):0));hudText(gemHud,profile.crystals+(playing?(game?.fieldGems||0):0));refreshPlayerProfile();}
   const adBanner=document.createElement('button');
@@ -983,7 +983,7 @@
   function armory(){
     openPanel('АРСЕНАЛ VΛRS');panel.classList.add('gm-armory');msg('Ур. '+rankInfo().level+'/150 · Деньги: '+profile.coins+' · Кристаллы: '+profile.crystals+' · Опыт для улучшений: '+profile.xp+' XP');
     const tabs=document.createElement('div');tabs.className='gm-tabs';panel.append(tabs);
-    for(const t of ['Оружие','Экипировка','Модификации','Магазин','Питомцы','Сундуки','Ресурсы','Скины','База','Контракты','События']){
+    for(const t of ['Оружие','Экипировка','Модификации','Магазин','Питомцы','Сундуки','Ресурсы','Скины','База','Контракты',...(EVENTS_ENABLED?['События']:[])]){
       const b=document.createElement('button');b.type='button';b.textContent=t;b.className=t===activeTab?'active':'';b.onclick=()=>{notice='';if(t==='База'){basePanel();return;}if(t==='Контракты'){contractsPanel();return;}if(t==='События'){events();return;}activeTab=t;armory();};tabs.append(b);
     }
     const message=notice;notice='';armoryItems=[];
