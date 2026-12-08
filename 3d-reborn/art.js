@@ -30,7 +30,7 @@ const assetURLs={
  wreck:'https://cdn.mint.gg/owned-artifacts/ccd7dad016082e3c0026b83d0fa11b84df7f064097ec9625b14e9ecc0731714c',
  apartment:'https://cdn.mint.gg/owned-artifacts/d1b19a8dd6a5f195434d0a3c5d798fb1897fddd9d500f81b932036d592d23539'
 };
-const assetJobs=[],assetCache=new Map();canvas.dataset.importedCharacters='0';canvas.dataset.requestedCharacters='0';canvas.dataset.failedCharacters='0';canvas.dataset.modelError='';let disposed=false,assetCount=0,adaptive=1;
+const assetJobs=[],assetCache=new Map();canvas.dataset.importedCharacters='0';canvas.dataset.requestedCharacters='0';canvas.dataset.failedCharacters='0';canvas.dataset.modelError='';canvas.dataset.localCharacters='0';canvas.dataset.gripError='';let disposed=false,assetCount=0,adaptive=1;
 function loadGLTFPlugin(){
  if(B.SceneLoader.IsPluginForExtensionAvailable('.glb'))return Promise.resolve();
  if(window.rebornGLTFPlugin)return window.rebornGLTFPlugin;
@@ -188,13 +188,77 @@ async function attachZombie(actor){
   canvas.dataset.importedCharacters=String(Number(canvas.dataset.importedCharacters||0)+1);
  }catch(e){if(entry){for(const g of entry.animationGroups)g.dispose();for(const k of entry.skeletons)k.dispose()}if(anchor)anchor.dispose(false);if(!disposed&&!actor.r.isDisposed()){canvas.dataset.failedCharacters=String(Number(canvas.dataset.failedCharacters)+1);canvas.dataset.modelError=String(e.message||e);console.warn('Zombie model fallback',id,e.message||e)}}
 }
-function body(name,kind,weapon){const r=new B.TransformNode(name,scene),hero=kind==='hero',ally=kind==='ally',heavy=kind==='heavy',runner=kind==='runner',coat=hero?M.coat:ally?M.friend:heavy?M.zcoat3:runner?M.zcoat2:M.zcoat,skin=hero||ally?M.skin:M.zskin;
-const pelvis=ell('pelvis',0,.82,0,.39,.29,.29,M.pants,r);ell('torso',0,1.15,0,.42,.60,.25,coat,r);ell('chest',0,1.29,.025,.46,.30,.28,coat,r);ell('neck',0,1.47,.015,.14,.21,.14,skin,r);ell('head',0,1.67,.025,.245,.32,.25,skin,r);ell('jaw',0,1.57,.06,.18,.15,.18,skin,r);ell('nose',0,1.65,.15,.047,.07,.05,skin,r);for(const s of [-1,1]){ell('ear',s*.125,1.64,.026,.035,.065,.04,skin,r);ell('eye',s*.048,1.67,.143,.024,.012,.012,M.dark,r)}
-if(hero){ell('helmet',0,1.76,.015,.29,.20,.30,M.vest,r);box('helmet brim',0,1.72,.125,.28,.035,.13,M.vest,r,false);ell('backpack',0,1.10,-.22,.38,.46,.25,M.vest,r);ell('vest',0,1.15,.15,.43,.43,.16,M.vest,r);for(let j=0;j<3;j++)box('vest pocket',-.13+j*.13,1.06,.25,.11,.16,.07,M.coat,r,false);for(const side of [-1,1]){box('shoulder webbing',side*.15,1.34,.15,.075,.23,.11,M.black,r,false);box('vest strap',side*.18,1.15,.24,.055,.30,.045,M.black,r,false)}box('belt',0,.87,.012,.44,.09,.33,M.black,r,false);box('buckle',0,.87,.19,.095,.055,.025,M.metal,r,false)}else ell('hair',0,1.78,-.005,.25,.13,.25,M.hair,r);
-let legs=[],arms=[];for(const s of [-1,1]){const hip=new B.TransformNode('hip',scene);hip.parent=r;hip.position.set(s*.115,.78,0);ell('thigh',0,-.15,0,.17,.40,.16,M.pants,hip);const knee=new B.TransformNode('knee',scene);knee.parent=hip;knee.position.set(0,-.32,0);ell('shin',0,-.15,0,.135,.36,.135,M.pants,knee);ell('boot',0,-.31,.057,.16,.15,.27,M.black,knee);legs.push({hip,knee});const shoulder=new B.TransformNode('shoulder',scene);shoulder.parent=r;shoulder.position.set(s*.26,1.36,0);ell('shoulder',0,-.05,0,.18,.21,.18,coat,shoulder);ell('upper arm',0,-.16,0,.15,.34,.145,coat,shoulder);const elbow=new B.TransformNode('elbow',scene);elbow.parent=shoulder;elbow.position.set(0,-.30,0);ell('forearm',0,-.12,0,.125,.25,.13,skin,elbow);ell('hand',0,-.25,.01,.10,.14,.11,skin,elbow);const hand=new B.TransformNode('weapon grip socket',scene);hand.parent=elbow;hand.position.set(0,-.25,.01);arms.push({shoulder,elbow,hand});}
-let gun=null,flash=null,muzzle=null;if(hero){gun=new B.TransformNode('gun',scene);gun.parent=r;const long=weapon.type!=='Пистолет',len=long?.65:.28;gun.metadata={grip:V(0,-.082,-len*.19)};gun.position.set(.13,1.27,.49);box('receiver',0,.025,.03,.105,.11,len,M.metal,gun,false);box('slide rail',0,.087,.03,.096,.025,len*.8,M.dark,gun,false);box('grip',0,-.082,-len*.19,.085,.16,.095,M.black,gun,false);box('barrel',0,.032,len*.58,.05,.05,len*.40,M.dark,gun,false);if(long){box('stock',0,.01,-len*.65,.105,.14,.26,M.wood,gun,false);box('magazine',0,-.09,.08,.08,.19,.13,M.black,gun,false);}box('sight',0,.105,len*.32,.045,.036,.05,M.dark,gun,false);muzzle=new B.TransformNode('muzzle',scene);muzzle.parent=gun;muzzle.position.set(0,.035,len*.78);flash=ell('flash',0,0,.04,.20,.15,.25,M.flash,muzzle);flash.setEnabled(false)}
-if(heavy)r.scaling.set(1.28,1.18,1.28);if(runner)r.scaling.set(.88,1.04,.9);for(const m of r.getChildMeshes())if(shadow)shadow.addShadowCaster(m);const actor={r,legs,arms,gun,muzzle,flash,phase:0,kind};if(quality!=='low'&&!hero&&!ally){canvas.dataset.requestedCharacters=String(Number(canvas.dataset.requestedCharacters)+1);attachZombie(actor)}return actor}
-function pose(a,dt,moving,angle,recoil=0){a.r.rotation.y=angle;if(a.rig){const g=moving?(a.kind==='runner'?(a.rig.run||a.rig.walk):a.rig.walk):a.rig.idle;if(g!==a.rig.current){a.rig.current.stop();g.start(true);a.rig.current=g}return;}a.phase+=moving?dt*(a.kind==='runner'?12:9):0;for(let i=0;i<2;i++){const l=a.legs[i],swing=moving?Math.sin(a.phase+i*Math.PI)*.55:0;l.hip.rotation.x+=(swing-l.hip.rotation.x)*Math.min(1,dt*15);l.knee.rotation.x=Math.max(0,-swing)*.62;if(a.gun){a.arms[i].shoulder.rotation.x=-1.24;a.arms[i].shoulder.rotation.z=i===0?.22:-.18;a.arms[i].elbow.rotation.x=-.26;}else{a.arms[i].shoulder.rotation.x=a.kind==='ally'?-.20-swing*.6:-.60-swing*.35;a.arms[i].elbow.rotation.x=-.27;}}if(a.gun){a.r.computeWorldMatrix(true);const hand=a.arms[1].hand;hand.computeWorldMatrix(true);const inverse=a.r.getWorldMatrix().clone().invert();const grip=B.Vector3.TransformCoordinates(hand.getAbsolutePosition(),inverse);a.gun.position.copyFrom(grip.subtract(a.gun.metadata.grip));a.flash.setEnabled(recoil>.72)}}
+// Local articulated character geometry. No network or spherical placeholder required.
+function tailored(name,rings,material,parent){
+ const positions=[],indices=[],normals=[],uvs=[],n=8;
+ for(let j=0;j<rings.length;j++){const [y,w,d,z=0]=rings[j];const points=[[-.68,-1],[.68,-1],[1,-.55],[1,.55],[.68,1],[-.68,1],[-1,.55],[-1,-.55]];
+ for(let i=0;i<n;i++){positions.push(points[i][0]*w/2,y,z+points[i][1]*d/2);uvs.push(i/n,j/Math.max(1,rings.length-1))}}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=j*n+i,b=j*n+k,c=a+n,d=b+n;indices.push(a,b,c,b,d,c)}
+ for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const q=(rings.length-1)*n;indices.push(q,q+i,q+i+1)}
+ B.VertexData.ComputeNormals(positions,indices,normals);
+ if(normals[0]*positions[0]+normals[2]*(positions[2]-(rings[0][3]||0))<0){for(let i=0;i<indices.length;i+=3){const t=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=t}B.VertexData.ComputeNormals(positions,indices,normals)}
+ const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;const m=new B.Mesh(name,scene);data.applyToMesh(m);m.material=material;m.parent=parent;m.isPickable=false;return m;
+}
+function body(name,kind,weapon){
+ const r=new B.TransformNode(name,scene),hero=kind==='hero',ally=kind==='ally',heavy=kind==='heavy',runner=kind==='runner',coat=hero?M.coat:ally?M.friend:heavy?M.zcoat3:runner?M.zcoat2:M.zcoat,skin=hero||ally?M.skin:M.zskin;
+ const torso=new B.TransformNode('torso rig',scene);torso.parent=r;if(!hero&&!ally)torso.rotation.x=runner?.14:.07;
+ tailored('trouser waist',[[.76,.31,.23],[.84,.36,.25],[.91,.32,.24]],M.pants,r);
+ tailored('fitted jacket',[[.84,.32,.23],[1.02,.30,.24],[1.22,.39,.26],[1.36,.43,.25],[1.43,.23,.18]],coat,torso);
+ tailored('neck',[[1.40,.12,.12],[1.53,.13,.13]],skin,torso);
+ tailored('head anatomy',[[1.50,.12,.12,.025],[1.56,.19,.19,.018],[1.64,.23,.22],[1.73,.22,.21],[1.79,.16,.16]],skin,torso);
+ box('nose',0,1.647,.115,.039,.061,.043,skin,torso,false);
+ for(const side of [-1,1]){box('ear',side*.117,1.642,0,.029,.064,.05,skin,torso,false);box('eye socket',side*.047,1.67,.108,.041,.020,.016,M.dark,torso,false);box('brow',side*.047,1.69,.111,.055,.012,.012,skin,torso,false)}
+ box('mouth',0,1.567,.112,.063,.014,.012,M.dark,torso,false);
+ if(hero){
+ tailored('tactical helmet',[[1.69,.255,.25],[1.76,.28,.28],[1.83,.23,.24],[1.86,.12,.15]],M.vest,torso);box('helmet brim',0,1.70,.13,.25,.026,.10,M.vest,torso,false);
+ box('field pack',0,1.13,-.19,.32,.41,.17,M.vest,torso,false);box('plate carrier',0,1.14,.135,.34,.39,.11,M.vest,torso,false);
+ for(const side of [-1,1]){box('shoulder strap',side*.135,1.33,.14,.06,.19,.065,M.black,torso,false);box('side webbing',side*.15,1.12,.19,.05,.27,.025,M.black,torso,false)}
+ for(let j=0;j<3;j++)box('utility pouch',-.105+j*.105,1.06,.205,.09,.15,.06,M.coat,torso,false);
+ box('belt',0,.89,0,.35,.065,.26,M.black,r,false);
+ }else{tailored('hair cap',[[1.72,.23,.22],[1.79,.20,.20],[1.81,.12,.13]],M.hair,torso);if(!ally){box('torn shirt seam',-.095,1.10,.132,.045,.26,.014,M.dark,torso,false);box('weathered shirt patch',.09,1.22,.138,.095,.09,.014,M.pants,torso,false)}}
+ let legs=[],arms=[];
+ for(const side of [-1,1]){
+ const hip=new B.TransformNode('hip',scene);hip.parent=r;hip.position.set(side*.105,.79,0);
+ tailored('trouser thigh',[[-.33,.13,.14],[-.23,.16,.17],[-.05,.185,.18],[.055,.18,.18]],M.pants,hip);
+ const knee=new B.TransformNode('knee',scene);knee.parent=hip;knee.position.set(0,-.33,0);
+ tailored('lower trouser',[[-.29,.105,.12],[-.15,.13,.14],[.025,.14,.15]],M.pants,knee);
+ tailored('boot',[[-.455,.145,.26,.052],[-.40,.15,.27,.055],[-.32,.13,.18,.02],[-.25,.115,.125]],M.black,knee);
+ legs.push({hip,knee});
+ const shoulder=new B.TransformNode('shoulder',scene);shoulder.parent=torso;shoulder.position.set(side*.225,1.36,0);
+ tailored('sleeve',[[-.31,.11,.12],[-.18,.145,.15],[-.055,.17,.17],[.035,.15,.15]],coat,shoulder);
+ const elbow=new B.TransformNode('elbow',scene);elbow.parent=shoulder;elbow.position.set(0,-.30,0);
+ tailored('forearm',[[-.235,.082,.09],[-.13,.115,.12],[.01,.12,.12]],hero?coat:skin,elbow);
+ const hand=new B.TransformNode('wrist grip joint',scene);hand.parent=elbow;hand.position.set(0,-.255,.012);
+ if(hero&&side===1){
+ // Palm and fingers surround the grip; the weapon shares this exact coordinate system.
+ box('gloved palm',.043,0,0,.045,.103,.095,M.black,hand,false);
+ for(let i=0;i<3;i++)box('curled glove finger',-.015,-.033+i*.028,.040,.079,.025,.025,M.black,hand,false);
+ box('glove thumb',.020,.045,-.025,.040,.029,.065,M.black,hand,false);
+ }else tailored('hand',[[-.08,.072,.045],[-.015,.09,.055],[.04,.075,.055]],hero?M.black:skin,hand);
+ arms.push({shoulder,elbow,hand});
+ }
+ let gun=null,flash=null,muzzle=null;
+ if(hero){gun=new B.TransformNode('gun',scene);gun.parent=arms[1].hand;const long=weapon.type!=='Пистолет',len=long?.65:.28;
+ const grip=V(0,-.082,-len*.19);gun.metadata={grip};gun.position.copyFrom(grip.scale(-1));
+ box('receiver',0,.025,.03,.105,.11,len,M.metal,gun,false);box('slide rail',0,.087,.03,.096,.025,len*.8,M.dark,gun,false);box('grip',0,-.082,-len*.19,.062,.116,.073,M.dark,gun,false);box('barrel',0,.032,len*.58,.05,.05,len*.40,M.dark,gun,false);
+ if(long){box('stock',0,.01,-len*.65,.105,.14,.26,M.wood,gun,false);box('magazine',0,-.09,.08,.08,.19,.13,M.black,gun,false)}
+ box('sight',0,.105,len*.32,.045,.036,.05,M.dark,gun,false);muzzle=new B.TransformNode('muzzle',scene);muzzle.parent=gun;muzzle.position.set(0,.035,len*.78);flash=ell('flash',0,0,.04,.20,.15,.25,M.flash,muzzle);flash.setEnabled(false);
+ }
+ if(heavy)r.scaling.set(1.22,1.13,1.20);if(runner)r.scaling.set(.90,1.03,.92);
+ for(const m of r.getChildMeshes())if(shadow)shadow.addShadowCaster(m);
+ const actor={r,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
+ pose(actor,0,false,0,0);return actor;
+}
+function pose(a,dt,moving,angle,recoil=0){
+ a.r.rotation.y=angle;a.phase+=moving?dt*(a.kind==='runner'?12:9):0;
+ for(let i=0;i<2;i++){const l=a.legs[i],swing=moving?Math.sin(a.phase+i*Math.PI)*.55:0;l.hip.rotation.x+=(swing-l.hip.rotation.x)*Math.min(1,dt*15);l.knee.rotation.x=Math.max(0,-swing)*.62;
+ const arm=a.arms[i];
+ if(a.gun){arm.shoulder.rotation.x=-1.35;arm.shoulder.rotation.z=i===0?-.31:.31;arm.elbow.rotation.x=-.22;
+ if(i===1){const q1=B.Quaternion.RotationYawPitchRoll(arm.shoulder.rotation.y,arm.shoulder.rotation.x,arm.shoulder.rotation.z),q2=B.Quaternion.RotationYawPitchRoll(arm.elbow.rotation.y,arm.elbow.rotation.x,arm.elbow.rotation.z);arm.hand.rotationQuaternion=q1.multiply(q2).conjugate()}}
+ else{arm.shoulder.rotation.x=a.kind==='ally'?-.20-swing*.6:-.64-swing*.42;arm.elbow.rotation.x=-.32;}
+ }
+ if(a.gun){a.flash.setEnabled(recoil>.72);const socket=a.arms[1].hand;socket.computeWorldMatrix(true);a.gun.computeWorldMatrix(true);const p=B.Vector3.TransformCoordinates(a.gun.metadata.grip,a.gun.getWorldMatrix());canvas.dataset.gripError=String(B.Vector3.Distance(p,socket.getAbsolutePosition()));}
+}
 function remove(a){if(shadow)for(const m of a.r.getChildMeshes())shadow.removeShadowCaster(m);if(a.rig){for(const g of a.rig.entry.animationGroups)g.dispose();for(const k of a.rig.entry.skeletons)k.dispose()}a.r.dispose(false)}
 function marker(x,z,color='#d5c28f'){const m=mat('mark'+x+':'+z,color,.03,color);const r=B.MeshBuilder.CreateTorus('mission marker',{diameter:1.24,thickness:.04,tessellation:44},scene);r.material=m;r.position.set(x,.045,z);return r}
 function resize(){const w=canvas.clientWidth||800,h=canvas.clientHeight||400,dpr=Math.max(1,window.devicePixelRatio||1),maxScale=hi?3:quality==='normal'?1.5:1,pixelBudget=ultra?6500000:hi?4200000:quality==='normal'?1300000:650000,scale=Math.min(dpr,maxScale,Math.sqrt(pixelBudget/(w*h)))*adaptive,limit=engine.getCaps().maxTextureSize||4096;engine.setSize(Math.max(1,Math.min(limit,Math.round(w*scale))),Math.max(1,Math.min(limit,Math.round(h*scale))));const aspect=w/h,span=quality==='low'?5.8:4.6;camera.orthoTop=span;camera.orthoBottom=-span;camera.orthoLeft=-span*aspect;camera.orthoRight=span*aspect}
