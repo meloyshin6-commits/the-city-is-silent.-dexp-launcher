@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const shard=Number(process.env.CAMPAIGN_SHARD||0);
+const base='http://127.0.0.1:8765/';
+const html=fs.readFileSync('reborn-clean/index.html','utf8');
+const adapter=`
+window.__runCampaignTest=()=>{
+  const check=(v,m)=>{if(!v)throw Error('Level '+level+': '+m)};
+  const phases=[],visited=new Set();
+  const advance=(dt=.05)=>{check(running,'simulation stopped unexpectedly: '+phase);tick(dt);if(!visited.has(phase)){visited.add(phase);phases.push(phase)}};
+  const killAll=()=>{for(const e of [...enemies])hurtEnemy(e,e.hp+1)};
+  const clearPoint=pos=>{check(!blocked(pos.x,pos.z),'blocked objective '+pos.x+','+pos.z);player.root.position.copy(pos);advance()};
+  const oldCoins=profile.coins,oldXp=profile.xp;
+  running=true;beginFlight('landing');for(let i=0;i<65;i++)advance();
+  check(phase==='supplies','landing did not end');
+  clearPoint(supplies.position);check(phase==='fight','supplies did not start objective');
+  let loops=0;
+  while(phase==='fight'&&loops++<100){
+    killAll();
+    if(taskKind==='loot'&&roomLoot<2){
+      const doors=roomDoors.filter(d=>!d.looted&&!blocked(d.x,d.z));
+      check(doors.length>0,'no reachable building');
+      clearPoint(new T.Vector3(doors[0].x,0,doors[0].z));
+      roomCooldown=0;enterBuilding(doors[0]);check(room,'building did not open');
+      killAll();clearPoint(room.cache.position);check(room.door.looted,'cache not acquired');
+      player.root.position.set(80,0,4.6);roomCooldown=0;leaveBuilding();check(!room,'building did not close');
+    }else if(objectives.length){
+      for(const g of [...objectives])if(objectives.includes(g))clearPoint(g.position);
+    }
+    for(let i=0;i<25&&phase==='fight';i++)advance();
+  }
+  check(phase==='gate','objective stalled: '+taskKind+' kills='+kills+' samples='+samples+' rooms='+roomLoot+' wave='+wave);
+  clearPoint(safePosition(0,gateZ+5));check(gateActive,'gate did not activate');
+  for(let i=0;i<20&&phase==='gate';i++){killAll();advance()}
+  check(phase==='evac'&&gateOpen&&bossDefeated,'gate or boss stalled');
+  if(ally){check(ally.following,'rescue not registered');ally.root.position.copy(evac.position)}
+  if(sideAlly?.following)sideAlly.root.position.copy(evac.position);
+  clearPoint(evac.position);check(flightMode==='departure','evac did not start');
+  for(let i=0;i<70&&running;i++)advance();
+  check(!running,'extraction did not finish');
+  if(cfg.boss){check(!!cinematic,'chapter story missing');let steps=0;while(cinematic&&steps++<30){const b=[...$('extraPanel').querySelectorAll('button')].find(x=>x.textContent==='Далее');check(b,'story next missing');b.click()}check(!cinematic,'chapter story stalled');check(profile.films.includes(level/10),'chapter story not saved')}
+  const saved=JSON.parse(localStorage.getItem(saveKey));
+  check(saved.cleared.includes(level),'completion not saved');
+  check(saved.unlocked===Math.min(100,level+1),'next mission not unlocked');
+  check(saved.coins>oldCoins&&saved.xp>oldXp,'rewards missing');
+  check(saved.records[level+':'+difficulty.name],'record missing');
+  return {level,task:taskKind,phases,kills,rooms:roomLoot,unlocked:saved.unlocked};
+};
+renderer.setAnimationLoop=()=>{};
+`;
+assert(html.includes('let last=performance.now();renderer.setAnimationLoop'));
+const instrumented=html.replace('let last=performance.now();renderer.setAnimationLoop',adapter+'\nlet last=performance.now();renderer.setAnimationLoop');
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const context=await browser.newContext({viewport:{width:480,height:300},deviceScaleFactor:1});
+await context.addInitScript(()=>{const n=Number(new URLSearchParams(location.search).get('level'));localStorage.setItem('vars-reborn-clean-v1',JSON.stringify({unlocked:n,films:[0],settings:{graphics:'low'},music:false,sfx:false}));});
+await context.route('**/index.html?*',r=>r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:instrumented}));
+let passed=0;
+try{
+  for(let level=shard*10+1;level<=Math.min(100,shard*10+10);level++){
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    try{
+      await page.goto(base+'index.html?level='+level,{waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>typeof window.__runCampaignTest==='function',{}, {timeout:90000});
+      const result=await page.evaluate(()=>window.__runCampaignTest());
+      assert.equal(result.level,level);assert.deepEqual(errors,[]);
+      console.log(JSON.stringify(result));passed++;
+    }catch(e){console.error('Failed level '+level,await page.locator('#error').textContent().catch(()=>''),errors,e);throw e}
+    finally{await page.close()}
+  }
+}finally{await browser.close()}
+console.log('Simulated mission transitions, combat outcomes and saves: '+passed+'/10. This is not human playtesting or a visual check.');
