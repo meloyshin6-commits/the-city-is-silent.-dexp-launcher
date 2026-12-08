@@ -184,7 +184,7 @@ for(let i=0;i<wear.count;i++){wearDummy.position.set((vr()-.5)*12.4,.013,-51+vr(
 function masonryTexture(brick=false){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=brick?'#888078':'#a2a19a';g.fillRect(0,0,512,512);const step=brick?32:128;for(let y=0;y<512;y+=step){const width=brick?96:256;for(let x=-(Math.floor(y/step)%2)*width/2;x<512;x+=width){const gray=Math.floor(125+vr()*28);g.fillStyle=brick?'rgb('+(gray+20)+','+(gray-8)+','+(gray-18)+')':'rgb('+(gray+20)+','+(gray+19)+','+(gray+12)+')';g.fillRect(x+1,y+1,width-2,step-2)}}for(let i=0;i<24;i++){let x=vr()*512,y=vr()*512;const a=g.createLinearGradient(x,y,x+12,y);a.addColorStop(0,'rgba(32,34,29,0)');a.addColorStop(.5,'rgba(32,34,29,.13)');a.addColorStop(1,'rgba(32,34,29,0)');g.fillStyle=a;g.fillRect(x,y,12,40+vr()*140)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t}
 const brickSurface=masonryTexture(true),panelSurface=masonryTexture(false);
 // Architecture pass: reusable materials and façade elements; retain the exact collision and entrance data.
-const buildingPalette=[0xc0b8a4,0xaeb5ad,0xb5a69a,0x9ba5a3,0xb7b8ad];
+const buildingPalette=[0xa49d89,0x939b90,0xa39387,0x87938e,0x979b8e];
 const buildingMats=buildingPalette.map((c,i)=>{const m=facade.clone();m.color.set(c);m.map=i===2?brickSurface:i===3?panelSurface:facade.map;return m});
 const darkWindow=mat(0x172327,.92),plywood=mat(0x71624c,.95),sillMat=mat(0x7d8178,.86);
 const facadeFrame=mat(0x5c625b,.84,.12),facadeMetal=mat(0x454d49,.78,.28),facadeWood=mat(0x81725b,.98);
@@ -314,10 +314,11 @@ function buildCourts(){
    for(const off of [-.40,.40])box(.065,.42,.065,fence,c.side*20.9,.21,z+off,scene,false)
   }
  }
- // Low physical street-edge barriers, interrupted at doorways and accessible alleys.
- for(const side of [-1,1])for(let z=-49;z<=49;z+=2){
-  if(courtOverlap(side,z,1.15)||roomDoors.some(d=>Math.sign(d.x)===side&&Math.abs(d.z-z)<2.35))continue;
-  box(.18,.68,1.84,courtEdge,side*9.87,.34,z,scene,false);
+ // Solid base geometry at every blocked street edge; the wreckage pass dresses these limits.
+ for(const side of [-1,1])for(let z=-51;z<=51;z+=2){
+  if(courtOverlap(side,z,1.0))continue;
+  const door=roomDoors.some(d=>Math.sign(d.x)===side&&Math.abs(d.z-z)<2.15);
+  box(door?.13:.24,door?.46:.58,1.99,courtEdge,side*9.87,door?.23:.29,z,scene,false);
  }
 }
 buildCourts();
@@ -329,13 +330,13 @@ if(cfg.chapter===7){scene.fog.color.set(0xb5c2c4);scene.background.set(0xb5c2c4)
 const weather=level===1?'day':['day','night','rain','fog'][hash(level*113+Date.now()%997)%4];
  // One consistent filmic lighting scheme per weather, with physically lit materials.
 const lightingPresets={
- day:{sky:0x84939a,fog:.0105,hemiSky:0xc9d9e5,hemiGround:0x635b4c,fill:1.55,key:2.55,keyColor:0xffe6c8,exposure:1.02,offset:[-22,34,14]},
- night:{sky:0x283941,fog:.017,hemiSky:0xa0bdd5,hemiGround:0x4c5050,fill:.85,key:.68,keyColor:0xc2d6ef,exposure:1.10,offset:[-18,30,17]},
- rain:{sky:0x76868b,fog:.023,hemiSky:0xc5d5db,hemiGround:0x6a6b60,fill:1.68,key:.84,keyColor:0xd9e5e6,exposure:1.02,offset:[-20,34,12]},
- fog:{sky:0x929e9e,fog:.034,hemiSky:0xd5dcda,hemiGround:0x74776d,fill:1.75,key:.74,keyColor:0xe9e5d4,exposure:1.0,offset:[-20,34,12]}
+ day:{sky:0x687777,fog:.018,hemiSky:0xaebfc3,hemiGround:0x54554b,fill:1.42,key:1.40,keyColor:0xd9d8c6,exposure:.96,offset:[-22,34,14]},
+ night:{sky:0x202c33,fog:.022,hemiSky:0x91a9bc,hemiGround:0x454947,fill:.91,key:.62,keyColor:0xb8c9dc,exposure:1.04,offset:[-18,30,17]},
+ rain:{sky:0x526266,fog:.030,hemiSky:0xb0c3ca,hemiGround:0x555952,fill:1.48,key:.65,keyColor:0xc3cdd0,exposure:1.00,offset:[-20,34,12]},
+ fog:{sky:0x75817d,fog:.039,hemiSky:0xbdc7bf,hemiGround:0x575f54,fill:1.55,key:.62,keyColor:0xcdd1c4,exposure:1.0,offset:[-20,34,12]}
 };
 const outdoorLight={...lightingPresets[weather]};
-if(cfg.chapter===7&&weather!=='night'){outdoorLight.sky=weather==='day'?0xb1bfc5:0x9baeb4;outdoorLight.keyColor=0xe3ebf2;outdoorLight.hemiGround=0x8a9595}
+if(cfg.chapter===7&&weather!=='night'){outdoorLight.sky=weather==='day'?0x89999f:0x788b91;outdoorLight.keyColor=0xd2dee5;outdoorLight.hemiGround=0x757f80}
 const indoorLight={...outdoorLight,sky:0x4c565a,fog:.013,hemiSky:0xc0c9c6,hemiGround:0x555044,fill:1.22,key:1.35,keyColor:0xe6d6be,exposure:1.06,offset:[-12,25,11]};
 let litInterior=false;
 function applySceneLight(preset){scene.background.set(preset.sky);scene.fog.color.set(preset.sky);scene.fog.density=preset.fog;hemi.color.set(preset.hemiSky);hemi.groundColor.set(preset.hemiGround);hemi.intensity=preset.fill;sun.color.set(preset.keyColor);sun.intensity=preset.key;renderer.toneMappingExposure=preset.exposure}
@@ -354,7 +355,7 @@ const carWindow=mat(0x24353c,.32,.16);carWindow.side=T.DoubleSide;
 const carSeal=mat(0x242a28,.91),carBumper=mat(0x333936,.83),carChrome=mat(0x858780,.54,.42);
 const carLamp=mat(0xbab9a5,.38),carTail=mat(0x793f38,.52),carIndicator=mat(0x92603b,.67);
 function carWheelMesh(geo,m,x,y,z,g){const mesh=new T.Mesh(geo,m);mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=false;mesh.receiveShadow=true;g.add(mesh);return mesh}
-function car(x,z,rot,color,type){
+function car(x,z,rot,color,type,collides=true){
  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
  const paint=mat(color,.73,.19);paint.side=T.DoubleSide;
  const isHatch=type==='hatch',isUtility=type==='utility',height=isUtility?1.69:isHatch?1.49:1.42;
@@ -394,7 +395,7 @@ function car(x,z,rot,color,type){
  for(let i=0;i<3;i++)box(.56,.012,.018,carChrome,0,.644+i*.042,2.138,g,false);
  box(.31,.10,.045,carChrome,0,.54,-2.126,g,false);box(.31,.10,.04,carChrome,0,.54,2.13,g,false);
  if(profile.settings.graphics!=='low'&&isUtility){for(const a of [-1,1])box(.06,.06,1.55,carSeal,a*.50,height+.02,-.24,g,false)}
- obstacles.push({x,z,w:1.3,d:2.5});
+ if(collides)obstacles.push({x,z,w:1.3,d:2.5});
 }
 car(-4.7,-6,.12,0x465054,'sedan');car(4.5,9,-.12,0x655b4e,'hatch');car(-4.8,24,.08,0x59463b,'utility');
 // Street furniture is decorative. Preserve the existing walkable corridor and door approaches.
@@ -561,11 +562,7 @@ function extendDistrict(){
   for(const side of [-1,1])box(3,.18,76,concrete,side*8.5,.05,sign*94,scene,false);
   box(108,.06,10,farRoad,0,-.018,sign*63,scene,false);
   box(108,.12,2,concrete,0,.045,sign*69,scene,false);
-  // Visible end-of-operation barricades, instead of an unexplained invisible limit.
-  for(let x=-8.5;x<=8.5;x+=3.4){
-   box(3.2,.80,.62,cap,x,.40,sign*52.35,scene,false);
-   box(2.8,.065,.66,concrete,x,.82,sign*52.35,scene,false)
-  }
+  // End limits are clothed in wreckage by buildDisasterBoundaries().
  }
  for(const side of [-1,1]){
   if(chapter===5&&side>0)continue;
@@ -592,6 +589,76 @@ function extendDistrict(){
  }
 }
 extendDistrict();
+// Story-driven environmental obstacles. All solid-looking additions remain at the existing limits.
+const disasterStone=mat(0x696b60,.98),disasterDark=mat(0x424a43,.95),disasterRust=mat(0x6a5343,.93,.12),disasterWood=mat(0x655f4e,.97),disasterBag=mat(0x57584a,.99);
+function buildDisasterBoundaries(){
+ const low=profile.settings.graphics==='low';
+ // Repeated building rubble shares materials and is batched with the surrounding architecture.
+ function rubble(x,z,n,spanX=1,spanZ=1){
+  for(let i=0;i<n;i++){
+   const h=.14+vr()*.42,w=.24+vr()*.58,d=.28+vr()*.7;
+   const o=box(w,h,d,i%3===0?disasterRust:disasterStone,x+(vr()-.5)*spanX,h*.43,z+(vr()-.5)*spanZ,scene,false);
+   o.rotation.set((vr()-.5)*.8,vr()*Math.PI,(vr()-.5)*.8)
+  }
+ }
+ function sacks(x,z,angle=0){
+  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;scene.add(g);
+  for(let row=0;row<2;row++)for(let i=0;i<3-row;i++){const o=box(.69,.24,.46,disasterBag,(i-(2-row)/2)*.65,.12+row*.23,0,g,false);o.rotation.y=(vr()-.5)*.13}
+ }
+ // Crossing is visibly stopped by a continuous barricade with wrecked cars behind it.
+ for(const sign of [-1,1]){
+  const z=sign*52.65;
+  for(let i=0;i<6;i++){
+   const x=-8.05+i*3.22;
+   box(3.24,.86,.75,disasterStone,x,.43,z,scene,false);
+   const upper=box(2.92,.17,.74,disasterDark,x,.90,z,scene,false);upper.rotation.y=(i%2?.035:-.035);
+   if(i%2===0){const plate=box(.16,.97,2.1,disasterRust,x,.70,z+sign*.43,scene,false);plate.rotation.y=Math.PI/2+.11;plate.rotation.x=.15}
+   rubble(x,z+sign*1.12,low?2:5,2.6,.9);
+  }
+  car(-3.9,z+sign*3.4,Math.PI*.40,0x51483e,'hatch',false);
+  car(4.0,z+sign*4.3,-Math.PI*.39,0x424a44,'utility',false);
+  for(const x of [-7.1,0,7.1])sacks(x,z+sign*.85);
+  if(!low)for(const x of [-6.4,6.4]){const beam=box(.14,1.4,2.65,disasterWood,x,.78,z+sign*1.9,scene,false);beam.rotation.y=Math.PI/2;beam.rotation.z=.16}
+ }
+ // Side boundaries are uneven collapsed masonry, debris and abandoned equipment.
+ for(const side of [-1,1])for(let z=-49;z<=49;z+=3.1){
+  if(courtOverlap(side,z,1.6))continue;
+  const door=roomDoors.some(d=>Math.sign(d.x)===side&&Math.abs(d.z-z)<2.5);
+  if(door){
+   // A clearly passable marked doorway on the street side, with rubble behind the activation point.
+   box(.30,.72,.28,disasterDark,side*10.15,.36,z+1.12,scene,false);
+   continue;
+  }
+  const x=side*10.25;
+  if((Math.floor((z+49)/3.1)%3)===0){
+   box(.52,1.03,1.33,disasterStone,x,.51,z,scene,false);
+   const o=box(.47,.67,1.62,disasterRust,x+side*.20,.79,z+.33,scene,false);o.rotation.x=.34;o.rotation.y=.12;
+   rubble(side*10.6,z,low?2:5,.64,1.8);
+  }else if(vr()<.55){
+   sacks(side*10.32,z,Math.PI/2);rubble(side*10.85,z,low?1:3,.6,1.7)
+  }else{
+   const skip=box(.69,.78,1.25,disasterDark,side*10.36,.40,z,scene,false);skip.rotation.y=(vr()-.5)*.25;
+   box(.73,.09,1.31,disasterRust,side*10.36,.83,z,scene,false);
+   rubble(side*10.9,z,low?1:4,.58,1.7)
+  }
+ }
+ for(const court of courtyards){
+  const z=(court.minZ+court.maxZ)/2;
+  for(let zz=court.minZ+.5;zz<court.maxZ;zz+=1.55)rubble(court.side*20.55,zz,low?2:4,.7,1.1);
+  sacks(court.side*20.6,z,Math.PI/2);
+ }
+}
+buildDisasterBoundaries();
+// A few broad dark stains give roads the look of long neglect, without screen grain.
+const stainCanvas=document.createElement('canvas');stainCanvas.width=128;stainCanvas.height=128;
+const stainCtx=stainCanvas.getContext('2d');const stainGrad=stainCtx.createRadialGradient(64,64,5,64,64,63);
+stainGrad.addColorStop(0,'rgba(23,28,25,.43)');stainGrad.addColorStop(.46,'rgba(35,38,33,.24)');stainGrad.addColorStop(1,'rgba(35,38,33,0)');
+stainCtx.fillStyle=stainGrad;stainCtx.fillRect(0,0,128,128);
+const stainTex=new T.CanvasTexture(stainCanvas);stainTex.colorSpace=T.SRGBColorSpace;
+const stainMat=new T.MeshBasicMaterial({map:stainTex,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+const stainCount=profile.settings.graphics==='low'?20:46,stains=new T.InstancedMesh(new T.PlaneGeometry(1,1),stainMat,stainCount),stainDummy=new T.Object3D();
+for(let i=0;i<stainCount;i++){stainDummy.position.set((vr()-.5)*11.8,.017,-50+vr()*100);stainDummy.rotation.set(-Math.PI/2,0,vr()*6.28);stainDummy.scale.set(.6+vr()*1.8,1+vr()*3.8,1);stainDummy.updateMatrix();stains.setMatrixAt(i,stainDummy.matrix)}
+stains.instanceMatrix.needsUpdate=true;stains.computeBoundingSphere();scene.add(stains);
 batchStaticCity();
 // Separate exterior from the off-map interior scene so the extended ground cannot show through rooms.
 const exterior=new T.Group();for(const child of [...scene.children])if(!child.isLight&&child!==sun.target&&child!==rainLines)exterior.add(child);scene.add(exterior);
