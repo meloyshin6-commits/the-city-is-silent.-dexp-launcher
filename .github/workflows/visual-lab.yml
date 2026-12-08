@@ -1,0 +1,33 @@
+name: Publish Visual Lab
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'visual-lab/**'
+      - '.github/workflows/visual-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request Pages refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify the isolated demo
+        run: |
+          set -eu
+          base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
+          for attempt in $(seq 1 36); do
+            if curl -fsSL --max-time 10 "$base/visual-lab/index.html?verify=$GITHUB_SHA" -o /tmp/visual-lab.html && cmp -s /tmp/visual-lab.html visual-lab/index.html; then
+              echo "Published Visual Lab matches repository."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Visual Lab publication not verified."
+          exit 1
