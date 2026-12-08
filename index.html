@@ -395,6 +395,21 @@
 #gorod-molchit .gm-bottom-stack{width:min(36%,300px)}
 #gorod-molchit .gm-bottom-stack .gm-action-bar button{min-height:29px;min-width:28px}
 @media(max-height:350px) and (orientation:landscape){#gorod-molchit .gm-bottom-stack .gm-action-bar button{min-height:26px;min-width:24px}#gorod-molchit .gm-hud-top .gm-ad-demo-banner{min-height:25px;padding:3px 6px;font-size:10px}}
+
+#gorod-molchit .gm-shop-nav{display:flex;gap:6px;grid-column:1/-1;flex-shrink:0;align-items:center}
+#gorod-molchit .gm-shop-nav button{margin:0;padding:4px 12px;min-height:26px}
+#gorod-molchit .gm-shop-nav button.active{border-color:#9bbfba;background:#315655}
+#gorod-molchit .gm-crystal-store{grid-column:1/-1;min-height:0;overflow:auto;touch-action:pan-y;padding:3px 4px;display:flex;flex-direction:column;gap:5px}
+#gorod-molchit .gm-crystal-store h3{margin:0;font-size:15px}
+#gorod-molchit .gm-crystal-store p{font-size:10px;color:#b5cbc5;margin:0}
+#gorod-molchit .gm-crystal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#gorod-molchit .gm-crystal-card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;padding:5px 9px;border:1px solid #547f80;border-radius:4px;background:linear-gradient(125deg,#183c3e,#132b2d);min-width:0}
+#gorod-molchit .gm-crystal-art{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:3px;height:24px}
+#gorod-molchit .gm-crystal-art svg{height:22px;width:22px;max-width:16%;min-width:0}
+#gorod-molchit .gm-crystal-card strong{font-size:17px;color:#e1f4ef}
+#gorod-molchit .gm-crystal-card button{min-height:27px;padding:3px 8px;margin:0;font-weight:bold;white-space:nowrap;background:#315b5c;border:1px solid #6c9895;color:#e1f4ef;opacity:1}
+#gorod-molchit .gm-armory:has(.gm-crystal-store){grid-template-rows:auto auto auto auto minmax(0,1fr);overflow:hidden}
+@media(max-height:350px){#gorod-molchit .gm-crystal-art{height:16px}#gorod-molchit .gm-crystal-art svg{height:16px;width:16px}#gorod-molchit .gm-crystal-card{padding:3px 6px}}
 </style>
 <script>
 (() => {
@@ -931,12 +946,30 @@
   function syncContract(weekly=false){const key=weekly?'week':'day',period=contractPeriod(weekly),old=profile.contracts[key];if(!old||old.period!==period)profile.contracts[key]={period,start:{...profile.stats},claimed:false};return profile.contracts[key];}
   function contractsPanel(){openPanel('КОНТРАКТЫ · VΛRS');for(const weekly of [false,true]){const c=syncContract(weekly),goals=weekly?{kills:120,extractions:10,rooms:15}:{kills:20,extractions:2,rooms:3},progress=Object.entries(goals).map(([k,n])=>Math.max(0,profile.stats[k]-(c.start[k]||0))),done=Object.values(goals).every((n,i)=>progress[i]>=n);item(weekly?'Недельный контракт':'Ежедневный контракт','Заражённые '+Math.min(progress[0],goals.kills)+'/'+goals.kills+' · Вылеты '+Math.min(progress[1],goals.extractions)+'/'+goals.extractions+' · Дома '+Math.min(progress[2],goals.rooms)+'/'+goals.rooms,c.claimed?'Получен':done?'Забрать награду':'В процессе',()=>{if(done&&!c.claimed){c.claimed=true;grantCrate(weekly?'epic':'rare');profile.coins+=weekly?500:100;addXP(weekly?400:100);save();}contractsPanel();});}for(const [key,n,goal,title] of [['kills','100 убийств',100,'Первая сотня'],['kills','1000 убийств',1000,'Охотник'],['extractions','25 операций',25,'Ветеран'],['rooms','50 зданий',50,'Мародёр']]){const done=profile.stats[key]>=goal;item(title,n+' · '+Math.min(profile.stats[key],goal)+'/'+goal,profile.achievements.includes(title)?'Получен':done?'Забрать':'В процессе',()=>{if(done&&!profile.achievements.includes(title)){profile.achievements.push(title);grantCrate('rare');save();}contractsPanel();});}const rank=rankInfo();if(rank.level===150)item('Престиж','Сохранить оружие и базу, начать новую шкалу EXP. Общий номер престижа '+profile.prestige,'Новый цикл',()=>{if(rankInfo().level!==150)return; if(confirm('Начать новый цикл уровней? Экипировка, база, опыт для улучшений и кампания сохранятся.')){profile.prestige++;profile.totalXp=0;profile.rankStartXP=profile.xp;grantCrate('legend');save();contractsPanel();}});save();btn('База',basePanel);}
   function basePanel(){openPanel('БАЗА · БОРТ 07');panel.classList.add('gm-base-panel');const rank=rankInfo();msg('Уровень персонажа '+rank.level+'/150 · '+(rank.level===150?'MAX':rank.left+' / '+rank.next+' EXP')+' · Деньги '+profile.coins);const xpBar=document.createElement('progress');xpBar.max=rank.level===150?1:rank.next;xpBar.value=rank.level===150?1:rank.left;xpBar.className='gm-rank-progress';panel.append(xpBar);msg('Всего EXP: '+profile.totalXp+' · Доступно для улучшений: '+profile.xp);msg('Крит '+((rank.crit+.012*skillRank('critical'))*100).toFixed(1)+'% · Голова '+((rank.head+.01*skillRank('head'))*100).toFixed(1)+'%');for(const [k,n,desc] of [['medbay','Медпункт','+5 HP на ступень'],['workshop','Мастерская','+4 запасных патрона на ступень'],['storage','Склад','+5% денег из тайников на ступень']]){const level=profile.base?.[k]||0,cost=120+level*180;item(n,desc+' · '+level+'/10',level>=10?'MAX':'Улучшить · '+cost,()=>{if(level<10&&profile.coins>=cost){profile.coins-=cost;profile.base={...profile.base,[k]:level+1};save();}basePanel();});}msg('Репутация: '+profile.reputation+' · Скидка оружейника '+(Math.min(.15,profile.reputation*.005)*100).toFixed(1)+'%.');btn('Контракты и достижения',contractsPanel);msg('Уровень укрепления: '+Math.min(20,1+Math.floor(Object.values(profile.base||{}).reduce((a,b)=>a+(Number(b)||0),0)*19/30))+'/20 · Эвакуаций: '+profile.stats.extractions+' · Зачисток: '+profile.stats.rooms);btn('Мастерская и ресурсы',()=>{activeTab='Ресурсы';armory();});btn('Арсенал',armory);}
+  const crystalPacks=[{amount:12,price:49},{amount:30,price:99},{amount:70,price:199},{amount:200,price:499},{amount:450,price:999},{amount:1000,price:1999}];
+  let shopCategory='weapons';
+  function crystalStore(){
+    const body=document.createElement('div');body.className='gm-crystal-store';
+    const title=document.createElement('h3');title.textContent='Кристаллы';body.append(title);
+    const status=document.createElement('p');status.textContent='Внутриигровая валюта · Оплата пока недоступна';body.append(status);
+    const grid=document.createElement('div');grid.className='gm-crystal-grid';
+    for(const [i,pack] of crystalPacks.entries()){
+      const card=document.createElement('div');card.className='gm-crystal-card';
+      const art=document.createElement('div');art.className='gm-crystal-art';art.setAttribute('aria-hidden','true');
+      for(let j=0;j<=i;j++)art.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M7 6H25L30 13 16 28 2 13Z M2 13H30 M7 6 11 13 16 28 21 13 25 6 M11 13 16 6 21 13" fill="#6ab7b722" stroke="#a8e3df" stroke-width="1.5" stroke-linejoin="round"/></svg>');
+      const amount=document.createElement('strong');amount.textContent=String(pack.amount);
+      const price=document.createElement('button');price.type='button';price.disabled=true;price.textContent=pack.price.toLocaleString('ru-RU')+' ₽';price.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей. Оплата пока недоступна');
+      card.append(art,amount,price);grid.append(card)
+    }
+    body.append(grid);const note=document.createElement('p');note.textContent='Только для использования в игре. Обмен на реальные деньги не предусмотрен.';body.append(note);panel.append(body);
+  }
   function armory(){
     openPanel('АРСЕНАЛ VΛRS');panel.classList.add('gm-armory');msg('Ур. '+rankInfo().level+'/150 · Деньги: '+profile.coins+' · Кристаллы: '+profile.crystals+' · Опыт для улучшений: '+profile.xp+' XP');
     const tabs=document.createElement('div');tabs.className='gm-tabs';panel.append(tabs);
     for(const t of ['Оружие','Экипировка','Модификации','Магазин','Питомцы','Сундуки','Ресурсы','Скины','База','Контракты','События']){
       const b=document.createElement('button');b.type='button';b.textContent=t;b.className=t===activeTab?'active':'';b.onclick=()=>{notice='';if(t==='База'){basePanel();return;}if(t==='Контракты'){contractsPanel();return;}if(t==='События'){events();return;}activeTab=t;armory();};tabs.append(b);
     }
+    if(activeTab==='Магазин'){const shopNav=document.createElement('div');shopNav.className='gm-shop-nav';for(const [id,label] of [['weapons','Оружие'],['crystals','Кристаллы']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=shopCategory===id?'active':'';b.onclick=()=>{shopCategory=id;armory()};shopNav.append(b)}panel.append(shopNav);if(shopCategory==='crystals'){armoryItems=null;crystalStore();return}}
     const message=notice;notice='';armoryItems=[];
     if(activeTab==='Оружие'||activeTab==='Магазин')for(const [name,w] of Object.entries(weapons)){
       const own=profile.guns.includes(name),info=weaponInfo[name],price=Math.round(info.price*(1-Math.min(.15,profile.reputation*.005))),unlock=info.unlock,locked=info.effect?!profile.cleared.includes(unlock):profile.unlocked<unlock;
