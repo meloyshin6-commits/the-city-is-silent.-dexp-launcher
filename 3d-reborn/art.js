@@ -329,7 +329,7 @@ for(let i=0;i<4;i++)box('backpack webbing',0,1.01+i*.075,-.286,.27,.015,.017,M.b
  pose(actor,0,false,0,0);if(!hero&&!ally){canvas.dataset.requestedCharacters=String(Number(canvas.dataset.requestedCharacters||0)+1);void attachZombie(actor);}return actor;
 }
 function pose(a,dt,moving,angle,recoil=0){
- a.r.rotation.y=angle;a.phase+=moving?dt*(a.kind==='runner'?12:a.kind==='heavy'?6.5:9):0;if(!a.gun&&a.kind!=='ally'){a.torso.rotation.z=(moving?Math.sin(a.phase*.5)*.085:0);a.torso.rotation.x=(a.kind==='runner'?.20:a.kind==='heavy'?.12:.09)+(moving?Math.cos(a.phase*2)*.035:0);}
+ a.r.rotation.y=angle;if(a.rig){const next=moving?(a.kind==='runner'&&a.rig.run?a.rig.run:a.rig.walk):a.rig.idle;if(next!==a.rig.current){a.rig.current.stop();next.start(true);a.rig.current=next;}return;}a.phase+=moving?dt*(a.kind==='runner'?12:a.kind==='heavy'?6.5:9):0;if(!a.gun&&a.kind!=='ally'){a.torso.rotation.z=(moving?Math.sin(a.phase*.5)*.085:0);a.torso.rotation.x=(a.kind==='runner'?.20:a.kind==='heavy'?.12:.09)+(moving?Math.cos(a.phase*2)*.035:0);}
  for(let i=0;i<2;i++){const l=a.legs[i],swing=moving?Math.sin(a.phase+i*Math.PI)*.55:0;l.hip.rotation.x+=(swing-l.hip.rotation.x)*Math.min(1,dt*15);l.knee.rotation.x=Math.max(0,-swing)*.62;
  const arm=a.arms[i];
  if(a.gun){arm.shoulder.rotation.x=-1.35;arm.shoulder.rotation.z=i===0?-.40:.24;arm.elbow.rotation.x=i===0?-.40:-.22;
