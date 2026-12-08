@@ -129,11 +129,17 @@ jobs:
             @Override protected void onDestroy() { if(web!=null){web.destroy();web=null;}super.onDestroy(); }
           }
           EOF
-      - uses: android-actions/setup-android@v3
       - name: Build debug APK
         working-directory: android-test
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdk"
+          if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]; then
+            "$sdk" --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;34.0.0"
+          fi
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
           gradle --no-daemon :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk ../The-City-Is-Silent-Reborn-3D-test.apk
           unzip -t ../The-City-Is-Silent-Reborn-3D-test.apk
