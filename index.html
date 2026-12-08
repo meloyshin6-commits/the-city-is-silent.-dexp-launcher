@@ -261,33 +261,81 @@
     const t=Math.max(0,Math.min(1100,x))/1100*3,i=Math.min(2,Math.floor(t)),u=t-i;
     return st.bends[i]+(st.bends[i+1]-st.bends[i])*(u*u*(3-2*u));
   }
-  function streetBounds(st,x){const y=streetCenter(st,x);return {top:y-62,bottom:y+62};}
-  function roadside(st,x,y,margin=8){const b=streetBounds(st,x);return y<b.top-margin||y>b.bottom+margin;}
+  function streetBounds(st,x){const y=streetCenter(st,x),w=(st.width||91)/2+12;return {top:y-w,bottom:y+w};}
+  function roadside(st,x,y,margin=8){const b=streetBounds(st,x);return (y<b.top-margin||y>b.bottom+margin)&&!st.lanes.some(l=>Math.abs(y-l.y)<l.width/2+margin+10)&&!st.connectors.some(c=>Math.abs(x-c.x)<c.width/2+margin+10&&y>c.from-margin&&y<c.to+margin);}
+  // Ten district plans. Every traversable corridor and obstacle shares the same world coordinates.
+  const SECTORS=[
+    {name:'Жилой район',place:'Кварталы и дворы',goal:'Спасти напарника и выяснить, куда эвакуировали учёных.',end:'Медик подтвердил заражение напарника. В пригороде остались журналы эвакуации.',ground:'#4d5650',road:'#424b50',lanes:[148,420],width:76,mode:'blocks'},
+    {name:'Пригород',place:'Посёлки и лесные просеки',goal:'Найти врача и журнал эвакуации исследовательской группы.',end:'Врач оставил координаты больницы. Там изучали первые случаи заражения.',ground:'#53634b',road:'#77715a',lanes:[132,435],width:64,mode:'cottages'},
+    {name:'Больница',place:'Корпуса и служебные дворы',goal:'Забрать анализы крови и историю экспериментального препарата.',end:'Архив указывает на подземный узел связи. Нужен доступ к закрытой сети.',ground:'#646e6a',road:'#686f6e',lanes:[138,432],width:80,mode:'hospital'},
+    {name:'Метро',place:'Депо и наземные подходы к тоннелям',goal:'Восстановить связь и получить координаты центра исследований.',end:'Радиосеть заработала. Лаборатория обесточена; нужен промышленный генератор.',ground:'#41474c',road:'#555b60',lanes:[150,420],width:66,mode:'rail'},
+    {name:'Промзона',place:'Цеха и контейнерные проезды',goal:'Найти оборудование и резервный источник питания.',end:'Энергоблок найден. Реагенты для сыворотки доставляли через порт.',ground:'#5a594f',road:'#6b6860',lanes:[146,423],width:86,mode:'factory'},
+    {name:'Порт',place:'Причалы, склады и контейнеры',goal:'Забрать груз с реактивами и документы о его происхождении.',end:'Реактивы на борту. В городском архиве хранится ключ к проекту.',ground:'#3e6269',road:'#747875',lanes:[145,425],width:80,mode:'port'},
+    {name:'Центр города',place:'Проспекты и перекрёстки',goal:'Найти архив проекта и маршрут через разрушенный город.',end:'Ключ найден. Северный район скрывает последний рабочий ретранслятор.',ground:'#5e5b55',road:'#4b5256',lanes:[136,434],width:94,mode:'avenues'},
+    {name:'Северный район',place:'Заснеженные улицы и дворы',goal:'Запустить ретранслятор и установить связь с лабораторией.',end:'Получен ответ: образец сыворотки сохранился. Вход перекрыт военными.',ground:'#969f9e',road:'#6d7c83',lanes:[142,428],width:72,mode:'snow'},
+    {name:'Военная база',place:'Казармы, ангары и КПП',goal:'Получить пропуск и открыть путь в исследовательский комплекс.',end:'Периметр открыт. Остаётся добыть экспериментальную сыворотку.',ground:'#626655',road:'#65695d',lanes:[140,430],width:82,mode:'base'},
+    {name:'Лаборатория',place:'Корпуса комплекса и технические проходы',goal:'Найти экспериментальную сыворотку и вернуть её напарнику.',end:'Сыворотка доставлена. Напарник получил инъекцию. Его состояние стабилизируется.',ground:'#718181',road:'#596c70',lanes:[142,428],width:78,mode:'lab'}
+  ];
+  const STORY_BEATS=[
+    ['Найти напарника','Запас медикаментов','Радиосвязь с медиками','Аптечный склад','Зачистка двора','Образцы заражённых','Эвакуационный груз','Спасти медика','Журнал карантина','Прорыв блокады'],
+    ['Поиск врача','Журнал эвакуации','Сигнал из посёлка','Медпункт','Зачистка просеки','Следы инфекции','Оборудование врача','Спасти проводника','Координаты больницы','Выход из посёлка'],
+    ['Поиск лаборанта','История болезни','Связь с архивом','Медицинский запас','Зачистка корпуса','Образцы для анализа','Холодильный контейнер','Эвакуация врача','Архив препарата','Прорыв карантина'],
+    ['Спасти связиста','Схема сети','Радиоузлы','Служебные запасы','Зачистка депо','Образцы из тоннеля','Коммутационный блок','Спасти техника','Координаты комплекса','Последний ретранслятор'],
+    ['Найти инженера','Чертёж энергоблока','Запуск маяков','Ремонтный склад','Зачистка цеха','Проверка заражения','Генератор','Эвакуация механика','Грузовой манифест','Промышленный блокпост'],
+    ['Найти портового рабочего','Накладная','Связь с диспетчером','Склад реагентов','Зачистка причала','Проверка образцов','Контейнер с реактивами','Спасти диспетчера','Документы проекта','Выход из порта'],
+    ['Найти архивиста','Ключ проекта','Восстановить сеть','Запасы убежища','Зачистка проспекта','Образцы из центра','Архивный груз','Спасти курьера','Маршрут на север','Прорыв баррикады'],
+    ['Спасти оператора','Схема ретранслятора','Запустить антенны','Зимние запасы','Зачистка района','Холодные образцы','Блок питания','Спасти связиста','Ответ лаборатории','Северный блокпост'],
+    ['Найти офицера','Код доступа','Восстановить КПП','Медпункт базы','Зачистка ангара','Образцы из изолятора','Пропуск комплекса','Эвакуация инженера','Карта периметра','Открыть периметр'],
+    ['Найти учёного','Протокол сыворотки','Восстановить питание','Реагенты','Зачистка корпуса','Контрольные образцы','Охлаждающий модуль','Спасти исследователя','Ключ хранилища','Сыворотка']
+  ];
   function buildDistrict(level){
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=0;
+    const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter];
     for(let tile=0;tile<tileCount;tile++){
       const hh=[],cc=[];houseTiles.push(hh);carTiles.push(cc);
-      const seed=hash(level*571+tile*971),center=285+(seed%101)-50;
-      const bends=[285,center,285+((seed>>>9)%91)-45,285];
-      const alleys=[];
-      streetTiles.push({bends,alleys,kind:seed%5,seed});
-      for(let side=0;side<2;side++){
-        const count=4+(hash(seed+side*111)%3),cell=1100/count;
-        for(let i=0;i<count;i++){
-          const k=hash(seed+i*331+side*917),left=i*cell+18+(k%22),w=Math.min(cell-52,95+((k>>>8)%120)),x=tile*1100+left;
-          const st=streetTiles[tile],ys=Array.from({length:9},(_,j)=>streetCenter(st,left+w*j/8));const front=side?Math.max(365,Math.max(...ys)+86):Math.min(220,Math.min(...ys)-86);
-          const h=side?Math.min(150,560-front):Math.max(55,front-30-(k%38)),y=side?front+20:front-h;
-          if(x<exit.x+65&&x+w>exit.x-65&&side===1&&y<350)continue;
-          if(k%11===0&&i!==1)continue;
-          const door={x:x+w/2,y:side?y-32:y+h+18};
-          const item={id:tile*20+side*10+i,x,y,w,h,z:18+(k%29),i:side?6+i:i,door,style:k%6,detail:k%29,enterable:i===1||i===count-1};
-          houses.push(item);hh.push(item);
+      const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
+      const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
+      const bends=[285,285+(seed% (amp*2+1))-amp,285+((seed>>>9)%(amp*2+1))-amp,285];
+      const cross=[190+(seed%55),550+((seed>>>8)%55)-27,910-((seed>>>16)%55)];
+      const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
+      const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
+      // In each sector use the same lane height across tile boundaries; road strokes meet exactly.
+      const st={bends,alleys:[],lanes,connectors,kind:chapter,seed,width:zone.width,zone:chapter};streetTiles.push(st);
+      const overlaps=(x,y,w,h,r=10)=>hh.some(b=>x<b.x+b.w+r&&x+w>b.x-r&&y<b.y+b.h+r&&y+h>b.y-b.z*.56-r);
+      const add=(left,y,w,h,z,style,enterable,side)=>{
+        const x=base+left;if(w<38||h<28||left<12||left+w>1088||y<62||y+h>530||overlaps(x,y,w,h,7))return;
+        if(x<exit.x+140&&x+w>exit.x-220)return;
+        if(x<340&&x+w>60&&y<335&&y+h>265)return;
+        if(x<busX+100&&x+w>busX-30&&y<350&&y+h>225)return;
+        const id=tile*100+hh.length,door={x:x+w/2,y:side?y-20-z*.56:y+h+18};
+        const item={id,x,y,w,h,z,i:side?6+hh.length%5:hh.length%6,door,style,detail:hash(seed+id)%29,enterable};houses.push(item);hh.push(item);
+      };
+      // Buildings occupy the blocks BETWEEN roads, not the roads themselves.
+      const bounds=[0,...cross,1100];
+      for(let j=0;j<bounds.length-1;j++){
+        const left=bounds[j]+(j?53:15),right=bounds[j+1]-(j<bounds.length-2?53:15),span=right-left;
+        if(span<48)continue;
+        for(let side=0;side<2;side++){
+          const lane=lanes[side],outerY=side?lane.y+lane.width/2+13:65,outerH=side?520-outerY:lane.y-lane.width/2-13-outerY;
+          if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'||mode==='blocks'?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
+          const mx=(left+right)/2,centers=[streetCenter(st,left),streetCenter(st,mx),streetCenter(st,right)];
+          const top=side?Math.max(...centers)+zone.width/2+15:lane.y+lane.width/2+14;
+          const bottom=side?lane.y-lane.width/2-14:Math.min(...centers)-zone.width/2-15;
+          const space=bottom-top;
+          if(space>39){const k=hash(seed+j*719+side*281),skip=(mode==='cottages'&&k%3===0)||(mode==='rail'&&j%2===0);
+            if(!skip){const z=mode==='avenues'?34:mode==='factory'||mode==='port'?16:mode==='lab'||mode==='hospital'?13:11;
+              add(left+6,top+(side?z*.56:0),span-12,space-8-(side?z*.56:0),z,mode==='lab'?3:mode==='port'||mode==='factory'?2:k%6,true,side);}}
         }
       }
-      for(let side=0;side<2;side++){const row=hh.filter(b=>(b.i>=6)===(side===1)).sort((a,b)=>a.x-b.x);for(let i=1;i<row.length;i++){const a=row[i-1],b=row[i],gap=b.x-a.x-a.w;if(gap>=34)alleys.push({x:(a.x+a.w+b.x)/2-tile*1100,width:Math.min(70,gap-12),side});}}
-      for(let j=0;j<5;j++){const k=hash(seed+j*881),wx=tile*1100+95+j*205+k%52,yy=[240,325,255,339][k%4],w=32+k%15,h=13+k%6;
-        if(Math.abs(wx-busX)<110||Math.abs(wx-(exit.x-160))<60||Math.abs(wx-exit.x)<95||wx<230||wx>exit.x-60)continue;
-        if(hh.some(q=>wx<q.x+q.w+15&&wx+w>q.x-15&&yy<q.y+q.h+15&&yy+h>q.y-30))continue;
+      // Alternating chokepoints require a detour via one of the side lanes. Keep the starting and extraction areas clear.
+      if(tile>0||stage>0){
+        const x=base+cross[1]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
+        if(x>420&&x<exit.x-430&&Math.abs(x-busX)>130&&!overlaps(x,y-h/2,w,h,4)){
+          const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
+        }
+      }
+      for(let j=0;j<(mode==='cottages'?2:4);j++){const k=hash(seed+j*881),wx=base+95+j*245+k%40,w=32+k%15,h=13+k%6,yy=streetCenter(st,wx-base)+(k%2?1:-1)*(zone.width/2-13)-h/2;
+        if(wx<350||wx>exit.x-430||Math.abs(wx-busX)<110||overlaps(wx,yy,w,h,12)||cc.some(c=>wx<c[0]+c[2]+10&&wx+w>c[0]-10&&yy<c[1]+c[3]+10&&yy+h>c[1]-10))continue;
         const car=[wx,yy,w,h,cars[k%cars.length][4]];roadCars.push(car);cc.push(car);
       }
     }
@@ -304,7 +352,7 @@
  [6100,2470,4,10,68,4,3,13,5,34,3,9],
  [6500,2800,4,12,80,3.6,3,14,5,38,3,10]
  ].map(([end,rescue,wave,cap,limit,interval,hp,damage,loot,cash,gems,xp])=>({end,rescue,wave,cap,limit,interval,hp,damage,loot,cash,gems,xp}));
- const DISTRICTS=['Жилой квартал','Старый город','Зелёный район','Деловой центр','Склады','Промзона','Выгоревший квартал','Северный район','Блокпост','Зона карантина'];
+ const DISTRICTS=SECTORS.map(z=>z.name);
  const TASKS=[
  {kind:'rescue',title:'Спасти выжившего',desc:'Найди человека по радиосигналу и проведи к вертолёту.'},
  {kind:'intel',title:'Забрать документы',desc:'Забери разведывательные документы в отмеченной точке и доставь на эвакуацию.'},
@@ -318,9 +366,9 @@
  {kind:'clear',title:'Операция против босса',desc:'Зачисти подход, уничтожь усиленного босса и эвакуируйся.'}
  ];
  const LEVELS=Array.from({length:100},(_,i)=>{
- const n=i+1,d=i%10,chapter=Math.floor(i/10),b=BASE_LEVELS[d],t=TASKS[(d+chapter*3)%10];
+ const n=i+1,d=i%10,chapter=Math.floor(i/10),b=BASE_LEVELS[d],baseTask=TASKS[d],t={...baseTask,title:STORY_BEATS[chapter][d],desc:baseTask.desc};if(n===100){t.kind='intel';t.desc='Забери экспериментальную сыворотку из хранилища. Уничтожь последнего босса и доставь препарат напарнику.';}
  const late=n>10,progress=Math.min(1,(n-1)/99);
- return {...b,n,chapter,district:(d+chapter*3)%10,task:n%10===0?TASKS[9]:t,
+ return {...b,n,chapter,district:chapter,task:t,
  end:Math.ceil(2600*Math.pow(1.02,i)),
  rescue:Math.round(Math.ceil(2600*Math.pow(1.02,i))*(.32+((n*17)%10)*.012)),
  wave:Math.min(7,3+Math.floor(i/20)),cap:Math.min(18,5+Math.floor(i/7)),
@@ -328,15 +376,15 @@
  hp:Math.min(4,1+Math.floor(i/24)),damage:Math.min(18,6+Math.floor(i/8)),
  loot:Math.min(12,2+Math.floor(i/9)),cash:Math.min(34,9+Math.floor(i/4)),
  gems:Math.min(4,1+Math.floor(i/30)),xp:Math.min(14,4+Math.floor(i/9)),
- killGoal:Math.min(18,3+Math.floor(n/5)),sector:'Сектор '+(chapter+1)+' · '+DISTRICTS[(d+chapter*3)%10],
- description:(n%10===0?TASKS[9]:t).desc
+ killGoal:Math.min(18,3+Math.floor(n/5)),sector:'Сектор '+(chapter+1)+' · '+DISTRICTS[chapter],
+ description:t.desc
  };});
  let selectedLevel=1;
  const cfg=()=>LEVELS[(game?.missionLevel||selectedLevel)-1];
  function configureMap(level){
-   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;
+   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
    busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+45;supply.x=busX+80;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);buildDistrict(level);
-   function safePoint(o){for(const dx of [0,20,-20,40,-40,70,-70,100,-100])for(const y of [300,290,345,270,350,240])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(survivor);safePoint(supply);
+   function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
  }
@@ -787,7 +835,7 @@
   function spawn(){
     const p=game.player,c=cfg();if(game.people.length>=c.cap||game.spawned>=c.limit)return false;
     const front=game.wave++%3!==0,tx=clamp(p.x+(front?235:-170),65,game.gate.x-40),spots=[];
-    for(let x=Math.max(45,tx-180);x<Math.min(game.gate.x-28,tx+180);x+=22)for(const y of [232,252,282,312,345,365]){
+    for(let x=Math.max(45,tx-180);x<Math.min(game.gate.x-28,tx+180);x+=22)for(const y of [150,180,232,252,282,312,345,365,410,440]){
       const a={x,y};if(distance(a,p)<95||!openAt(x,y,6)||game.people.some(e=>distance(e,a)<20))continue;
       if(game.nav&&game.nav.target>=0){const i=closestNav(a,game.nav);if(i<0||game.nav.dist[i]<0)continue;}spots.push({...a,score:Math.abs(x-tx)+Math.random()*110});
     }
@@ -848,7 +896,7 @@
     }
   }
   function safeTaskPoint(x){
-    for(const dx of [0,20,-20,40,-40,70,-70,100,-100])for(const y of [300,290,345,270,350,240])if(openAt(x+dx,y,8))return{x:x+dx,y};
+    for(const dx of [0,20,-20,40,-40,70,-70,100,-100])for(const y of [game.missionLevel%3===0?150:game.missionLevel%3===1?420:290,300,290,345,270,350,240,150,420])if(openAt(x+dx,y,8))return{x:x+dx,y};
     return {...survivor};
   }
   function completeObjective(){
@@ -1043,7 +1091,7 @@
     const district=cfg().district;
     const themes=[['#74736b','#53616a','#829081'],['#8a7260','#60564e','#ac9275'],['#576d5d','#56685c','#8c9c77'],['#777987','#565968','#9b9fb5'],['#86795a','#686553','#b4a57b'],['#526773','#4b6068','#86a1b0'],['#80615a','#684d4b','#b98268'],['#677786','#515a6c','#9baac0'],['#817b6e','#696b61','#b8ae91'],['#74625b','#5b4545','#b87d66']];
     const theme=themes[district];const chapter=cfg().chapter;
-    const districtSigns=['ЖИЛОЙ КВАРТАЛ','СТАРЫЙ ГОРОД','ЗЕЛЁНЫЙ РАЙОН','ДЕЛОВОЙ ЦЕНТР','СКЛАДЫ','ПРОМЗОНА','ВЫГОРЕВШИЙ КВАРТАЛ','СЕВЕРНЫЙ РАЙОН','БЛОКПОСТ','ЗОНА КАРАНТИНА'];
+    const districtSigns=SECTORS.map(z=>z.name.toUpperCase());
     const view=width/scale;
     const follow=playing?p.x:493+Math.sin(lookTime*.19)*83;
     camera=clamp(follow-view*.46,-46,Math.max(-46,exit.x+150-view));
@@ -1054,21 +1102,21 @@
     const first=Math.max(0,Math.floor((camera-160)/1100)), last=Math.min(tileCount-1,Math.floor((camera+view+160)/1100));
     for(let tile=first;tile<=last;tile++){
     ctx.save();ctx.translate(tile*1100,0);
-    ctx.fillStyle='#50574f';ctx.fillRect(0,0,1100,570);texture('grass',0,0,1100,570,.85);
+    const zone=SECTORS[district];ctx.fillStyle=zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1||district===0?'grass':'concrete',0,0,1100,570,.75);
     const street=streetTiles[tile];if(street){
       const b=street.bends;
-      // Side streets terminate at the curb; the main street is drawn last.
-      for(const al of street.alleys){const ax=al.x,bounds=streetBounds(street,ax),edge=al.side?bounds.bottom:bounds.top;
-        const y=al.side?edge:54,h=al.side?535-edge:edge-54;
-        ctx.fillStyle='#606359';ctx.fillRect(ax-al.width/2-4,y,al.width+8,h);
-        ctx.fillStyle='#363e40';ctx.fillRect(ax-al.width/2,y,al.width,h);texture('asphalt',ax-al.width/2,y,al.width,h);
-        ctx.fillStyle='#9a978247';ctx.fillRect(ax-1,y,2,h);
-      }
-      ctx.lineJoin='round';ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(-1,b[0]);for(let j=0;j<3;j++){const x=j*1100/3,next=(j+1)*1100/3;ctx.bezierCurveTo(x+(next-x)/3,b[j],next-(next-x)/3,b[j+1],next,b[j+1]);}ctx.lineTo(1101,b[3]);
-      ctx.strokeStyle='#81847a';ctx.lineWidth=124;ctx.stroke();
-      ctx.strokeStyle='#626761';ctx.lineWidth=117;ctx.stroke();
-      ctx.strokeStyle='#41494c';ctx.lineWidth=91;ctx.stroke();const asphalt=material('asphalt');if(asphalt){ctx.strokeStyle=asphalt;ctx.lineWidth=90;ctx.stroke();}
-      ctx.strokeStyle='#c2b58a99';ctx.lineWidth=1.6;ctx.setLineDash([22,25]);ctx.lineDashOffset=-(tile*1100)%47;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
+      // One shared stroke pass per layer, including junctions. No kerbs across entrances.
+      const routes=[];
+      routes.push({w:street.width,path:()=>{ctx.moveTo(-2,b[0]);for(let j=0;j<3;j++){const x=j*1100/3,next=(j+1)*1100/3;ctx.bezierCurveTo(x+(next-x)/3,b[j],next-(next-x)/3,b[j+1],next,b[j+1]);}ctx.lineTo(1102,b[3]);}});
+      for(const l of street.lanes)routes.push({w:l.width,path:()=>{ctx.moveTo(-2,l.y);ctx.lineTo(1102,l.y);}});
+      for(const c of street.connectors)routes.push({w:c.width,path:()=>{ctx.moveTo(c.x,c.from);ctx.lineTo(c.x,c.to);}});
+      ctx.lineJoin='round';ctx.lineCap='butt';
+      for(const [extra,color] of [[22,'#899083'],[16,'#636d68'],[0,zone.road],[-1,material('asphalt')]])if(color)for(const route of routes){ctx.beginPath();route.path();ctx.strokeStyle=color;ctx.lineWidth=route.w+extra;ctx.stroke();}
+      // Mark only longitudinal streets. Junctions stay clear.
+      if(!['cottages','rail','lab'].includes(zone.mode)){ctx.strokeStyle='#c2b58a80';ctx.lineWidth=1.5;ctx.setLineDash([22,25]);for(const l of [{y:null},...street.lanes]){ctx.beginPath();const rr=l.y===null?routes[0]:routes[street.lanes.indexOf(l)+1];rr.path();ctx.lineDashOffset=-(tile*1100)%47;ctx.stroke();}ctx.setLineDash([]);ctx.lineDashOffset=0;}
+      if(zone.mode==='rail'){for(const l of street.lanes){ctx.strokeStyle='#8c9696';ctx.lineWidth=2;for(const dy of [-13,13]){ctx.beginPath();ctx.moveTo(0,l.y+dy);ctx.lineTo(1100,l.y+dy);ctx.stroke();}for(let x=0;x<1100;x+=22){ctx.fillStyle='#3c3a36';ctx.fillRect(x,l.y-18,5,36);}}}
+      if(zone.mode==='port'){ctx.fillStyle='#334b54';ctx.fillRect(0,0,1100,55);ctx.fillRect(0,535,1100,35);ctx.strokeStyle='#b9b8a0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,55);ctx.lineTo(1100,55);ctx.moveTo(0,535);ctx.lineTo(1100,535);ctx.stroke();}
+      if(zone.mode==='snow'){ctx.fillStyle='#d5dedb36';for(let j=0;j<18;j++){const xx=hash(street.seed+j*119)%1100,yy=j%2?83:500;oval(xx,yy,22,7,'#cbd7d15e');}}
     }
     if(street){for(let j=0;j<100;j++){const k=hash(street.seed+j*287),x=k%1100,y=(k>>>11)%565;ctx.fillStyle=j%3===0?'#aaa28a16':'#121b1c22';ctx.fillRect(x,y,2+k%8,1+k%3);}for(let j=0;j<7;j++){const k=hash(street.seed+j*761),x=45+k%1010,y=[83,190,360,485][j%4];if(!roadside(street,x,y,14)||street.alleys.some(a=>Math.abs(a.x-x)<a.width/2+20&&(a.side?y>streetCenter(street,x):y<streetCenter(street,x)))||!openAt(tile*1100+x,y,16))continue;if(street.kind===0||street.kind===3){oval(x+7,y+6,21,9,'#0b151744');oval(x,y,15,12,'#233c32');oval(x-5,y-7,14,11,'#4e6747');oval(x+5,y-10,10,9,'#637951');ctx.fillStyle='#514c3c';ctx.fillRect(x-2,y-2,4,9);}else if(street.kind===1){ctx.fillStyle='#252e2f';ctx.fillRect(x-10,y-5,20,10);ctx.fillStyle='#7d8b82';ctx.fillRect(x-9,y-7,18,3);}else{block(x-6,y-4,12,8,7,'#727669','#434b47','#303a39');}}}
     // District names remain in the HUD rather than floating over the asphalt.
@@ -1079,7 +1127,7 @@
     for(let k=0;k<6;k++){const x=((k*193+district*83+tile*27)%1040)+30,y=232+((k*41+district*17)%125);ctx.strokeStyle=theme[0];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+12,y+5);ctx.lineTo(x+20,y-3);ctx.stroke();}
     for(const [x,oldY] of lamps){
       const lower=oldY>285,edge=streetBounds(street,x),y=lower?edge.bottom+7:edge.top-7;
-      if(!openAt(tile*1100+x,y,8)||street.alleys.some(a=>a.side===Number(lower)&&Math.abs(a.x-x)<a.width/2+20))continue;oval(x,y+2,5,3,'#222927');ctx.strokeStyle='#252e30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.quadraticCurveTo(x,y-43,x+10,y-43);ctx.stroke();ctx.strokeStyle='#93938a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-1,y-2);ctx.lineTo(x-1,y-36);ctx.stroke();ctx.fillStyle='#374247';ctx.fillRect(x+6,y-45,13,5);oval(x+12,y-41,6,2,'#e2c285');if(hash(street.seed+x)%4!==0){const g=ctx.createRadialGradient(x+12,y-39,1,x+12,y-39,23);g.addColorStop(0,'#e5bf7439');g.addColorStop(1,'#e5bf7400');ctx.fillStyle=g;ctx.fillRect(x-11,y-62,46,46);}
+      if(!roadside(street,x,y,2)||!openAt(tile*1100+x,y,8)||street.alleys.some(a=>a.side===Number(lower)&&Math.abs(a.x-x)<a.width/2+20))continue;oval(x,y+2,5,3,'#222927');ctx.strokeStyle='#252e30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.quadraticCurveTo(x,y-43,x+10,y-43);ctx.stroke();ctx.strokeStyle='#93938a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-1,y-2);ctx.lineTo(x-1,y-36);ctx.stroke();ctx.fillStyle='#374247';ctx.fillRect(x+6,y-45,13,5);oval(x+12,y-41,6,2,'#e2c285');if(hash(street.seed+x)%4!==0){const g=ctx.createRadialGradient(x+12,y-39,1,x+12,y-39,23);g.addColorStop(0,'#e5bf7439');g.addColorStop(1,'#e5bf7400');ctx.fillStyle=g;ctx.fillRect(x-11,y-62,46,46);}
     }
     for(const b of houseTiles[tile]||[]){
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
@@ -1103,9 +1151,9 @@
     for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}
     ctx.restore();
     }
-    for(const [x,y,w,h,color] of roadCars){
+    for(const [x,y,w,h,color,kind] of roadCars){
       if(x<camera-80||x>camera+view+80)continue;
-      drawCar(x,y,w,h,color);
+      if(kind==='blockade'){block(x,y,w,h,12,color,'#434846','#303637');ctx.fillStyle='#baab78';for(let j=8;j<h-4;j+=18)ctx.fillRect(x+4,y+j,w-8,3);}else drawCar(x,y,w,h,color);
     }
     if(busX<camera+view+200 && busX>camera-450){
       block(...barrier,8,'#676760','#494840','#373936');
@@ -1120,7 +1168,7 @@
       const g=game.gate,x=g.x;ctx.fillStyle='#444b49';ctx.fillRect(x-13,55,26,480);
       ctx.fillStyle='#252b2b';ctx.fillRect(x-12,225,24,145);
       if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,231,16,136);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=235;y<364;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
-      else {ctx.clearRect(x-12,230,24,135);ctx.fillStyle='#303638';ctx.fillRect(x-13,230,26,135);ctx.fillStyle='#799d73';ctx.fillRect(x-10,215,20,15);ctx.fillRect(x-10,365,20,15);}
+      else {ctx.fillStyle='#303638';ctx.fillRect(x-13,230,26,135);ctx.fillStyle='#799d73';ctx.fillRect(x-10,215,20,15);ctx.fillRect(x-10,365,20,15);}
       marker(x,225,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':'ЗАЧИСТИ ЗОНУ');
       ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('H',exit.x,exit.y+10);
     }
