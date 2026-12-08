@@ -28,13 +28,20 @@ function actorSurface(m,base,cloth){const t=new B.DynamicTexture(m.name+' surfac
 for(const [m,b,cloth] of [[M.coat,'#626a55',true],[M.vest,'#454a3a',true],[M.pants,'#414744',true],[M.zcoat,'#77716b',true],[M.zcoat2,'#58636a',true],[M.zcoat3,'#625b54',true],[M.friend,'#8c7c67',true],[M.skin,'#b69275',false],[M.zskin,'#9b998b',false]])actorSurface(m,b,cloth);
 M.glass.backFaceCulling=false;M.glass.diffuseColor=C('#414d53');M.glass.specularColor.set(.23,.23,.23);M.glass.specularPower=96;M.asphalt.diffuseTexture.uScale=3;M.asphalt.diffuseTexture.vScale=10;M.concrete.diffuseTexture.uScale=2;M.concrete.diffuseTexture.vScale=6;M.brick.diffuseTexture.uScale=2;M.brick.diffuseTexture.vScale=1.5;for(const m of [M.asphalt,M.concrete,M.brick,M.wood])if(m.bumpTexture){m.bumpTexture.uScale=m.diffuseTexture.uScale;m.bumpTexture.vScale=m.diffuseTexture.vScale;}
 // Photographic CC0 surface maps are shipped with this game; no third-party fetch at runtime.
+// Physically based architectural surfaces; retain the local fallback maps.
+for(const key of ['brick','asphalt','concrete','wood']){
+ const old=M[key],m=new B.PBRMaterial(old.name+' PBR',scene);
+ m.albedoColor=old.diffuseColor.clone();m.albedoTexture=old.diffuseTexture;m.bumpTexture=old.bumpTexture;
+ m.metallic=0;m.roughness=key==='asphalt'?.91:.84;m.environmentIntensity=.55;
+ M[key]=m;old.dispose(false,false);
+}
 canvas.dataset.photoMaps='0';
 function photoSurface(m,id,u,v,tint,depth){
  const load=(suffix,normal)=>{let texture;texture=new B.Texture('assets/surfaces/'+id+'_'+suffix+'.jpg',scene,false,true,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{
  if(scene.isDisposed)return;
- const prev=normal?m.bumpTexture:m.diffuseTexture;
+ const prev=normal?m.bumpTexture:m.albedoTexture;
  texture.uScale=u;texture.vScale=v;texture.anisotropicFilteringLevel=Math.min(engine.getCaps().maxAnisotropy||4,hi?16:8);
- if(normal){texture.level=depth;m.bumpTexture=texture;}else{m.diffuseTexture=texture;m.diffuseColor=C(tint);m.specularColor.set(.025,.025,.025);}
+ if(normal){texture.level=depth;m.bumpTexture=texture;}else{m.albedoTexture=texture;m.albedoColor=C(tint);}
  if(prev&&prev!==texture)prev.dispose();canvas.dataset.photoMaps=String(Number(canvas.dataset.photoMaps||0)+1);
  },()=>{if(texture)texture.dispose()});
  };
@@ -319,7 +326,7 @@ for(let i=0;i<4;i++)box('backpack webbing',0,1.01+i*.075,-.286,.27,.015,.017,M.b
  if(heavy)r.scaling.set(1.22,1.13,1.20);if(runner)r.scaling.set(.90,1.03,.92);
  for(const m of r.getChildMeshes())if(shadow)shadow.addShadowCaster(m);
  const contact=floorDecal('character contact shadow',0,0,.68,.56,dirt,.028);contact.parent=r;const actor={r,torso,legs,arms,gun,muzzle,flash,phase:0,kind};if(!hero&&!ally)canvas.dataset.localCharacters=String(Number(canvas.dataset.localCharacters||0)+1);
- pose(actor,0,false,0,0);return actor;
+ pose(actor,0,false,0,0);if(!hero&&!ally){canvas.dataset.requestedCharacters=String(Number(canvas.dataset.requestedCharacters||0)+1);void attachZombie(actor);}return actor;
 }
 function pose(a,dt,moving,angle,recoil=0){
  a.r.rotation.y=angle;a.phase+=moving?dt*(a.kind==='runner'?12:a.kind==='heavy'?6.5:9):0;if(!a.gun&&a.kind!=='ally'){a.torso.rotation.z=(moving?Math.sin(a.phase*.5)*.085:0);a.torso.rotation.x=(a.kind==='runner'?.20:a.kind==='heavy'?.12:.09)+(moving?Math.cos(a.phase*2)*.035:0);}
