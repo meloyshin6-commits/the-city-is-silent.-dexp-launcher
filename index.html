@@ -1563,10 +1563,10 @@
     const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');let seed=hash(kind.length*771+kind.charCodeAt(0));
     const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     g.clearRect(0,0,256,256);
-    for(let i=0;i<6500;i++){const x=rnd()*256,y=rnd()*256,d=rnd();g.fillStyle=d>.5?'#e1d8bc19':'#050b102a';const z=kind==='asphalt'?1+rnd()*2:1+rnd()*4;g.fillRect(x,y,z,z*(.3+rnd()*.7));}
+    // No synthetic grain overlay; retain material-specific surface details.
     if(kind==='brick'){for(let y=0;y<256;y+=16){g.strokeStyle='#14191b55';g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();for(let x=-(y%32?16:0);x<256;x+=32){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke();g.fillStyle='#ded1af13';g.fillRect(x+2,y+2,29,3);}}}
     if(kind==='roof'||kind==='concrete'){for(let i=0;i<35;i++){let x=rnd()*256,y=rnd()*256;g.strokeStyle='#111a1b40';g.beginPath();g.moveTo(x,y);for(let j=0;j<4;j++){x+=rnd()*14-7;y+=rnd()*12;g.lineTo(x,y);}g.stroke();}}
-    if(kind==='grass'){for(let i=0;i<1800;i++){let x=rnd()*256,y=rnd()*256;g.strokeStyle=i%3?'#1a331c44':'#7e976046';g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*3-1,y-2-rnd()*4);g.stroke();}}
+    if(kind==='grass'){for(let i=0;i<180;i++){let x=rnd()*256,y=rnd()*256;g.strokeStyle=i%3?'#1a331c30':'#7e976030';g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*3-1,y-2-rnd()*4);g.stroke();}}
     if(kind==='wood'){for(let y=0;y<256;y+=14){g.fillStyle='#0a11154c';g.fillRect(0,y,256,1);for(let i=0;i<9;i++){g.fillStyle='#b9a58b27';g.fillRect(rnd()*256,y+rnd()*12,10+rnd()*65,.8);}}}
     const pattern=ctx.createPattern(c,'repeat');materials.set(kind,pattern);return pattern;
   }
