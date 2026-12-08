@@ -8,8 +8,8 @@ const adapter=`
 window.__runCampaignTest=()=>{
   const check=(v,m)=>{if(!v)throw Error('Level '+level+': '+m)};
   const phases=[],visited=new Set();
-  const advance=(dt=.05)=>{check(running,'simulation stopped unexpectedly: '+phase);tick(dt);if(!visited.has(phase)){visited.add(phase);phases.push(phase)}};
-  const killAll=()=>{for(const e of [...enemies])hurtEnemy(e,e.hp+1)};
+  const advance=(dt=.05)=>{check(running,'simulation stopped unexpectedly: '+phase);tick(dt);updateFallen(dt);if(!visited.has(phase)){visited.add(phase);phases.push(phase)}};
+  const killAll=()=>{for(const e of [...enemies])hurtEnemy(e,e.hp+1);check(fallen.length<=2,'visual actor limit exceeded');check(fallen.every(f=>!enemies.includes(f.actor)),'defeated actor remains in combat');};
   const clearPoint=pos=>{check(!blocked(pos.x,pos.z),'blocked objective '+pos.x+','+pos.z);player.root.position.copy(pos);advance()};
   const oldCoins=profile.coins,oldXp=profile.xp;
   running=true;beginFlight('landing');for(let i=0;i<65;i++)advance();
@@ -39,7 +39,7 @@ window.__runCampaignTest=()=>{
   if(sideAlly?.following)sideAlly.root.position.copy(evac.position);
   clearPoint(evac.position);check(flightMode==='departure','evac did not start');
   for(let i=0;i<70&&running;i++)advance();
-  check(!running,'extraction did not finish');
+  check(!running,'extraction did not finish');check(fallen.length===0,'defeated actors not cleared after mission');
   if(cfg.boss){check(!!cinematic,'chapter story missing');let steps=0;while(cinematic&&steps++<30){const b=[...$('extraPanel').querySelectorAll('button')].find(x=>x.textContent==='Далее');check(b,'story next missing');b.click()}check(!cinematic,'chapter story stalled');check(profile.films.includes(level/10),'chapter story not saved')}
   const saved=JSON.parse(localStorage.getItem(saveKey));
   check(saved.cleared.includes(level),'completion not saved');
