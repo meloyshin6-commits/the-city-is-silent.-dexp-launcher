@@ -135,3 +135,31 @@ jobs:
             failure.png
             reborn-clean/assets/*.glb
           if-no-files-found: warn
+  campaign-transition-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and assets
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          mkdir -p reborn-clean/assets
+          curl --fail --location --retry 2 --max-time 60 https://models.vinish.dev/people/soldier.glb -o reborn-clean/assets/soldier.glb
+          for name in zombie-walker zombie-worker zombie-woman; do
+            curl --fail --location --retry 2 --max-time 60 "https://vinish-models.pages.dev/zombies/$name.glb" -o "reborn-clean/assets/$name.glb"
+          done
+      - name: Simulate ten missions through extraction
+        env:
+          CAMPAIGN_SHARD: ${{ matrix.shard }}
+        run: |
+          python3 -m http.server 8765 --directory reborn-clean > /tmp/reborn-server.log 2>&1 &
+          node reborn-clean/tests/campaign-browser.mjs
