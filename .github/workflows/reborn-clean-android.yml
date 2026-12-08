@@ -1,0 +1,144 @@
+name: Reborn 3D Android test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [reborn-3d-from-scratch]
+    paths: ['reborn-clean/**', '.github/workflows/reborn-clean-android.yml']
+permissions:
+  contents: read
+concurrency:
+  group: reborn-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Assemble offline web assets
+        run: |
+          set -eux
+          mkdir -p android-test/app/src/main/assets/game/assets
+          cp reborn-clean/{index.html,campaign.js,locales.js} android-test/app/src/main/assets/game/
+          cd android-test/app/src/main/assets/game
+          curl --fail --location --retry 2 --max-time 60 https://models.vinish.dev/people/soldier.glb -o assets/soldier.glb
+          for name in zombie-walker zombie-worker zombie-woman; do
+            curl --fail --location --retry 2 --max-time 60 "https://vinish-models.pages.dev/zombies/$name.glb" -o "assets/$name.glb"
+          done
+          npm pack three@0.160.0 --silent
+          tar -xzf three-0.160.0.tgz
+          mkdir -p vendor/three/build vendor/three/examples
+          cp package/build/three.module.js vendor/three/build/
+          cp package/LICENSE vendor/three/
+          cp -r package/examples/jsm vendor/three/examples/
+          rm -rf package three-0.160.0.tgz
+          sed -i 's|https://cdn.jsdelivr.net/npm/three@0.160.0/|./vendor/three/|g' index.html
+          cp "$GITHUB_WORKSPACE/reborn-clean/README.md" ASSET-LICENSES.md
+      - name: Generate isolated Android test wrapper
+        run: |
+          set -eux
+          cd android-test
+          mkdir -p app/src/main/java/studio/varden/reborn
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'CityIsSilentReborn'
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'studio.varden.reborn'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'studio.varden.reborn.test'
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName '0.1-test'
+              }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+            <application android:label="The City Is Silent: Reborn (Test)" android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true" android:allowBackup="false" android:usesCleartextTraffic="false">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:screenOrientation="fullSensor">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/studio/varden/reborn/MainActivity.java <<'EOF'
+          package studio.varden.reborn;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.view.View;
+          import java.io.*;
+          import java.util.*;
+          public class MainActivity extends Activity {
+            private WebView web;
+            private static final String HOST = "reborn.local";
+            @Override public void onCreate(Bundle state) {
+              super.onCreate(state);
+              getWindow().getDecorView().setSystemUiVisibility(5894);
+              getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+              web = new WebView(this);
+              web.setBackgroundColor(0xff111518);
+              WebSettings settings = web.getSettings();
+              settings.setJavaScriptEnabled(true);
+              settings.setDomStorageEnabled(true);
+              settings.setAllowFileAccess(false);
+              settings.setAllowContentAccess(false);
+              settings.setMediaPlaybackRequiresUserGesture(true);
+              web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                  return !HOST.equals(req.getUrl().getHost());
+                }
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                  if (!HOST.equals(req.getUrl().getHost())) return new WebResourceResponse("text/plain","UTF-8",403,"Blocked",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+                  String path = req.getUrl().getPath();
+                  if (path == null || path.equals("/")) path="/index.html";
+                  if (path.contains("..")) return null;
+                  try {
+                    String mime = path.endsWith(".js") ? "text/javascript" : path.endsWith(".html") ? "text/html" : path.endsWith(".glb") ? "model/gltf-binary" : path.endsWith(".json") ? "application/json" : path.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
+                    return new WebResourceResponse(mime, mime.startsWith("text/")?"UTF-8":null, getAssets().open("game"+path));
+                  } catch(IOException e) { return new WebResourceResponse("text/plain","UTF-8",404,"Not found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0])); }
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient());
+              setContentView(web);
+              web.loadUrl("https://"+HOST+"/index.html");
+            }
+            @Override protected void onPause() { super.onPause(); if(web!=null){web.onPause();web.pauseTimers();} }
+            @Override protected void onResume() { super.onResume(); if(web!=null){web.resumeTimers();web.onResume();} }
+            @Override protected void onDestroy() { if(web!=null){web.destroy();web=null;}super.onDestroy(); }
+          }
+          EOF
+      - name: Build debug APK
+        working-directory: android-test
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../The-City-Is-Silent-Reborn-3D-test.apk
+          unzip -t ../The-City-Is-Silent-Reborn-3D-test.apk
+          ls -lh ../The-City-Is-Silent-Reborn-3D-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reborn-3d-test-apk
+          path: The-City-Is-Silent-Reborn-3D-test.apk
+          if-no-files-found: error
