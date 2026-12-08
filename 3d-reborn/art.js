@@ -109,7 +109,7 @@ function shell(name,rings,material,parent){
  for(let j=0;j<rings.length;j++)for(let i=0;i<n;i++){positions.push(...rings[j][i]);uvs.push(i/n,j/Math.max(1,rings.length-1))}
  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n,a=j*n+i,b=j*n+k,c=(j+1)*n+i,d=(j+1)*n+k;indices.push(a,b,c,b,d,c)}
  for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const q=(rings.length-1)*n;indices.push(q,q+i,q+i+1)}
- B.VertexData.ComputeNormals(positions,indices,normals);const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;
+ B.VertexData.ComputeNormals(positions,indices,normals);if(normals[1]+normals[4]>0){for(let i=0;i<indices.length;i+=3){const tmp=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=tmp}B.VertexData.ComputeNormals(positions,indices,normals)}const data=new B.VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;
  const mesh=new B.Mesh(name,scene);data.applyToMesh(mesh);mesh.material=material;mesh.parent=parent;mesh.isPickable=false;return mesh;
 }
 function quad(name,points,material,parent){
