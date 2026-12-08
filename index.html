@@ -83,17 +83,23 @@
 #gorod-molchit .gm-tabs{padding-bottom:4px}
 @media(max-height:360px) and (orientation:landscape){#gorod-molchit .gm-showcase-card{grid-template-columns:39px minmax(0,1fr);height:47px;min-height:47px}#gorod-molchit .gm-showcase-card>div{width:39px;height:39px}#gorod-molchit .gm-showcase-card .gm-model-preview{width:37px;height:37px}}
 </style><style>
-/* Compact settings only; preserve armory, shop and legal-document navigation. */
-#gorod-molchit .gm-settings-panel{padding:10px 12px}
-#gorod-molchit .gm-settings-panel>h3{margin:0 0 5px;font-size:17px}
-#gorod-molchit .gm-settings-panel .gm-item{padding:3px 8px;gap:8px;margin:3px 0;border-radius:6px;min-height:44px;box-sizing:border-box}
-#gorod-molchit .gm-settings-panel .gm-item-art{width:36px;height:30px;flex:0 0 36px}
-#gorod-molchit .gm-settings-panel .gm-item-art svg{width:100%;height:100%;object-fit:contain}
-#gorod-molchit .gm-settings-panel .gm-item-info strong{display:block;font-size:13px;line-height:1.2}
-#gorod-molchit .gm-settings-panel .gm-item-info small{font-size:10px;line-height:1.25;margin-top:1px}
-#gorod-molchit .gm-settings-panel .gm-item>button{margin:0;padding:4px 9px;min-height:36px;min-width:76px;font-size:12px;border-radius:5px}
-#gorod-molchit .gm-settings-panel>button{margin:2px;padding:5px 10px;min-height:36px;font-size:12px;border-radius:5px}
-#gorod-molchit .gm-settings-panel>.gm-legal{margin:5px 0 0 auto!important;font-size:11px}
+/* Compact 2.5D settings only: rows size to their contents, never clip artwork. */
+#gorod-molchit .gm-panel.gm-settings-panel{padding:8px 10px;overflow-y:auto;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#gorod-molchit .gm-panel.gm-settings-panel>h3{margin:0 0 4px;padding:8px 100px 12px 0;font-size:16px;line-height:1.15}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:7px;margin:4px 0;padding:4px 7px;min-height:40px;height:auto;box-sizing:border-box;border-radius:6px;overflow:visible}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-art{display:grid;place-items:center;box-sizing:border-box;width:30px;height:30px;min-width:0;min-height:0;max-width:100%;max-height:100%;padding:0;margin:0;align-self:center;line-height:0}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-art>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-info{min-width:0;margin:0;overflow-wrap:anywhere}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-info>strong{display:block;font-size:13px;line-height:1.15}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-info>small{display:block;font-size:11px;line-height:1.2;margin:2px 0 0}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>button{margin:0;padding:4px 8px;min-height:32px;height:auto;min-width:70px;max-width:none;white-space:normal;font-size:12px;line-height:1.15;border-radius:5px}
+#gorod-molchit .gm-panel.gm-settings-panel>button{margin:2px;padding:5px 10px;min-height:32px;font-size:12px;border-radius:5px}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-legal{margin:5px 0 0 auto!important;font-size:11px}
+@media (max-height:460px) and (orientation:landscape){
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item{grid-template-columns:28px minmax(0,1fr) auto;min-height:36px;padding:3px 7px;margin:3px 0}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>.gm-item-art{width:28px;height:28px}
+#gorod-molchit .gm-panel.gm-settings-panel>.gm-item>button{min-height:28px}
+}
 </style>
 </head>
 <body>
