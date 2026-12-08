@@ -21,7 +21,7 @@ jobs:
           ref: main
       - uses: actions/checkout@v4
         with:
-          ref: 341948f502790a15cc2d0506b4d93f75b7aaa5f4
+          ref: cc3947f647c058243dfde33f1d1d577c38241f8b
           path: reborn-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -98,6 +98,16 @@ jobs:
                     assert.equal(await page.locator('.sector-card').count(),10);
                   }
                   if(id==='armoryButton'){
+                    await page.locator('#extraPanel').getByRole('button',{name:'Магазин',exact:true}).tap();
+                    await page.locator('#extraPanel').getByRole('button',{name:'Кристаллы',exact:true}).tap();
+                    assert.equal(await page.locator('.crystal-pack').count(),6);
+                    assert.deepEqual(await page.locator('.crystal-pack strong').allTextContents(),['12','30','70','200','450','1000']);
+                    assert.equal(await page.locator('.crystal-price:disabled').count(),6);
+                    await page.screenshot({path:'crystals-'+name+'-'+width+'x'+height+'.png',timeout:45000});
+                    await page.locator('#panelBack').tap();
+                    await page.locator('#panelBack').tap();
+                    await page.locator('#panelBack').tap();
+                    await page.locator('#armoryButton').tap();
                     for(const [label,body] of [['База','Уровень'],['Контракты','Контракты'],['События','События'],['Экипировка','Экипировка'],['Сундуки','Сундуки'],['Питомцы','Питомцы'],['Скины','Разведчик']]){
                       await page.locator('#panelBack').tap();
                       await page.locator('#armoryButton').tap();
