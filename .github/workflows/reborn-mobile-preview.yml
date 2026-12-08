@@ -21,7 +21,7 @@ jobs:
           ref: main
       - uses: actions/checkout@v4
         with:
-          ref: 1c5a6fdf3434e7427f0e7b23616d5e34247d7111
+          ref: 6d5cbf7f84fb504f76b83d5c626787a0ee0c24c4
           path: reborn-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -102,6 +102,30 @@ jobs:
                 await page.locator('#start').tap();
                 await page.getByRole('button',{name:'Пропустить',exact:true}).tap();
                 await page.waitForFunction(()=>document.querySelector('#overlay').hidden,{},{timeout:20000});
+                await page.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
+                await page.evaluate(()=>{
+                  const root=document.querySelector('#gameRoot');
+                  const stick=document.querySelector('#stick'),fire=document.querySelector('#fire');
+                  const emit=(el,type,id,x,y)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',buttons:type==='pointerup'?0:1,clientX:x,clientY:y}));
+                  const coords=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2+(root.classList.contains('rotated')?r.width*.4:0),r.y+r.height/2+(root.classList.contains('rotated')?0:r.height*.4)]};
+                  const check=(v,m)=>{if(!v)throw Error(m)};
+                  const active=()=>document.querySelector('#knob').style.transform!=='none';
+                  const idle=()=>document.querySelector('#knob').style.transform==='none';
+                  const fireIdle=()=>document.querySelector('#fireKnob').style.transform==='none';
+                  const [x,y]=coords(stick),[fx,fy]=coords(fire);
+                  emit(stick,'pointerdown',701,x,y);check(active(),'stick did not engage');
+                  emit(window,'pointerup',701,x,y);check(idle(),'outside pointerup stuck');
+                  emit(stick,'pointerdown',702,x,y);emit(window,'pointercancel',702,x,y);check(idle(),'pointercancel stuck');
+                  emit(stick,'pointerdown',703,x,y);emit(fire,'pointerdown',704,fx,fy);
+                  check(active(),'simultaneous input lost');
+                  emit(window,'pointerup',704,fx,fy);check(active()&&fireIdle(),'release fire cleared movement or left firing active');
+                  window.dispatchEvent(new Event('blur'));check(idle()&&fireIdle(),'blur stuck');
+                  emit(stick,'pointerdown',705,x,y);window.dispatchEvent(new Event('touchend',{bubbles:true}));check(idle(),'touchend fallback stuck');
+                  emit(stick,'pointerdown',706,x,y);emit(window,'lostpointercapture',706,x,y);check(idle(),'lost capture stuck');
+                  emit(stick,'pointerdown',707,x,y);check(active(),'next touch after cancellation rejected');
+                  window.dispatchEvent(new Event('pagehide'));check(idle()&&fireIdle(),'pagehide stuck');
+                  emit(stick,'pointerdown',708,x,y);window.dispatchEvent(new Event('orientationchange'));check(idle()&&fireIdle(),'rotation stuck');
+                });
                 assert.deepEqual(errors,[]);
                 assert.deepEqual(external,[]);
                 await page.screenshot({path:name+'-'+width+'x'+height+'.png',timeout:45000});
