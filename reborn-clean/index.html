@@ -72,7 +72,7 @@ html,body{width:100%;height:100%;touch-action:auto;overscroll-behavior:none}
 #menuActions{grid-template-columns:1fr;gap:6px;margin:auto 0}
 #menuActions button{min-height:clamp(33px,10vh,58px);text-align:left;padding:7px 12px;letter-spacing:.04em;border-radius:3px;border-left:3px solid #798b81;background:linear-gradient(90deg,#283633,#1a2425)}
 #menuActions button:first-child{border-color:#b98573;background:linear-gradient(90deg,#81493e,#452e2c);font-weight:bold;font-size:clamp(14px,4vh,20px)}
-#menuActions button::after{content:'›';float:right;color:#c2cbb9}
+#menuActions button::after{content:'';float:right;width:7px;height:7px;margin:6px 3px 0 0;border-right:1px solid #c2cbb9;border-top:1px solid #c2cbb9;transform:rotate(45deg);pointer-events:none}
 #menuActions button:active,#extraPanel button:active{filter:brightness(1.2)}
 #extraPanel.sector-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start}
 #extraPanel.sector-picker>h3{grid-column:1/-1;margin:0;color:#d8d9ca;font-size:14px}
