@@ -671,19 +671,35 @@
   const adBanner=document.createElement('button');
   adBanner.className='gm-ad-demo-banner';adBanner.type='button';adBanner.hidden=true;
   get('.gm-hud-top').append(adBanner);
-  let adPaused=false,adLevel=0,adToken=0,adGranted=false,lastAdStatus='Ещё не запрашивалась';
+  let adPaused=false,adLevel=0,adToken=0,adGranted=false,lastAdStatus='Ещё не запрашивалась',adRecovering=false,adAudioWasRunning=false,adRecoveryTimer=0;
   function adCount(level){return Math.min(5,Math.max(0,Number(profile.adViews?.[level])||0));}
   function refreshAd(){const level=game?.missionLevel;adBanner.hidden=!nativeAds||!playing||eventMode||!level||profile.adsAllowed===false||profile.cleared.includes(level)||adCount(level)>=5;adBanner.disabled=adPaused;adBanner.textContent=adPaused?'Загрузка рекламы…':'▶  +3 кристалла · '+adCount(level)+'/5';}
   window.cityAdEvent=(token,status,detail='')=>{if(!adPaused||token!==adToken)return;lastAdStatus=status+(detail?' · '+detail:'');if(status==='loading'){adBanner.textContent='Загрузка рекламы…';return;}
     if(status==='reward'){if(!adGranted&&playing&&game.missionLevel===adLevel&&!profile.cleared.includes(adLevel)&&adCount(adLevel)<5){adGranted=true;profile.adViews={...profile.adViews,[adLevel]:adCount(adLevel)+1};addCrystals(3,true);}return;}
     if(status==='shown'){adBanner.textContent='Реклама';return;}
-    adPaused=false;release();refreshAd();if(playing){if(adGranted)feedback('+3 КРИСТАЛЛА');else if(status==='error')feedback('Реклама: '+(detail||'нет объявления. Попробуй позже.'),5);else feedback('Просмотр не завершён',2);}
+    finishAdRecovery(status,detail);
   };
   adBanner.onclick=()=>{if(!nativeAds||adPaused||!playing||eventMode||profile.adsAllowed===false||profile.cleared.includes(game.missionLevel)||adCount(game.missionLevel)>=5)return;
     if(profile.adsAllowed!==true){if(!confirm('Добровольная реклама Яндекса. Для показа SDK может обрабатывать технические данные устройства и соединения, рекламные идентификаторы и события показа. Персонализация и геолокация отключены. Разрешить показ? Отказ не влияет на игру.')){profile.adsAllowed=false;save();refreshAd();return;}profile.adsAllowed=true;save();}
-    adPaused=true;release();adGranted=false;adLevel=game.missionLevel;adToken++;refreshAd();
+    adPaused=true;adRecovering=false;release();adGranted=false;adLevel=game.missionLevel;adToken++;refreshAd();pauseGameForAd();
     try{window.CityAds.showRewarded(adToken);}catch{window.cityAdEvent(adToken,'error');}
   };
+  function pauseGameForAd(){
+    stopFrameLoop();adAudioWasRunning=!!sound&&sound.state==='running';
+    if(sound&&sound.state==='running'){try{sound.suspend().catch(()=>{});}catch{}}
+  }
+  function finishAdRecovery(status,detail){
+    if(adRecovering)return;adRecovering=true;const token=adToken;
+    clearTimeout(adRecoveryTimer);
+    const recover=()=>{if(token!==adToken||!adPaused)return;if(document.hidden){adRecoveryTimer=setTimeout(recover,180);return;}
+      release();lastTime=0;lastRender=0;musicNext=0;adPaused=false;adRecovering=false;layout();refreshAd();
+      if(adAudioWasRunning&&sound&&sound.state!=='running'){try{sound.resume().catch(()=>{});}catch{}}
+      adAudioWasRunning=false;
+      if(playing){if(adGranted)feedback('+3 КРИСТАЛЛА');else if(status==='error')feedback('Реклама: '+(detail||'нет объявления. Попробуй позже.'),5);else feedback('Просмотр не завершён',2);}
+      startFrameLoop();
+    };
+    adRecoveryTimer=setTimeout(recover,280);
+  }
   function earn(n,pickup=false){if(playing)game.fieldCoins+=n;else profile.coins+=n;refreshWallet();save();if(pickup){tone(920,1450,.09,.065,'sine');tone(1480,1950,.16,.035,'triangle');buzz(18);}}
   function addXP(n){const prev=rankInfo().level;n=Math.max(0,Math.round(n*(1+.03*skillRank('xp'))));profile.xp+=n;profile.totalXp+=n;refreshWallet();save();if(playing&&rankInfo().level>prev)feedback('УРОВЕНЬ '+rankInfo().level+(Math.floor(rankInfo().level/5)>Math.floor(prev/5)&&!profile.prestige?' · НОВОЕ ОЧКО НАВЫКА':''),2.2);}
   function addCrystals(n,ad=false){if(playing&&!ad)game.fieldGems+=n;else profile.crystals+=n;refreshWallet();save();}
@@ -1853,9 +1869,9 @@
   function layout(){
     const rect=screen.getBoundingClientRect();
     width=screen.clientWidth||rect.width;height=screen.clientHeight||rect.height;ratio=Math.min(devicePixelRatio||1,profile.graphics==='low'?.85:profile.graphics==='high'?2:1.25);
-    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+    const cw=Math.round(width*ratio),ch=Math.round(height*ratio);const resized=canvas.width!==cw||canvas.height!==ch;if(resized){canvas.width=cw;canvas.height=ch;}
     scale=Math.max(.66,Math.min(1.22,height/440));
-    applyControls();render();
+    if(!adPaused&&!document.hidden){applyControls();if(resized||!playing)render();}else if(!adPaused)applyControls();
   }
   const joystickOrigins={stick:null,fire:null};
   let aimActive=false;
@@ -1899,7 +1915,7 @@
   window.addEventListener('touchend',e=>{if(!e.touches.length)release();},{capture:true,passive:true});
   window.addEventListener('touchcancel',release,{capture:true,passive:true});
   window.addEventListener('pagehide',release);window.addEventListener('orientationchange',release);
-  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)release();});
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden){release();stopFrameLoop();}else if(!adPaused){lastTime=0;lastRender=0;startFrameLoop();}});
   for(const el of [stick,fire]){el.addEventListener('contextmenu',e=>{e.preventDefault();release();});el.addEventListener('dragstart',e=>e.preventDefault());}
   const reloadButton=get('.gm-reload');
   reloadButton.addEventListener('pointerdown',e=>{
@@ -1918,17 +1934,20 @@
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',release);
   let lastRender=0;
+  let frameRequest=null;
+  function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
+  function stopFrameLoop(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}lastTime=0;}
   function frame(now){
-    if(document.hidden){lastTime=now;requestAnimationFrame(frame);return;}
+    frameRequest=null;if(document.hidden||adPaused){lastTime=0;return;}
     const dt=Math.min(.04,(now-(lastTime||now))/1000);
     lastTime=now;lookTime+=dt;tickTagline(dt);
-    if(cinematic){tickCinematic(dt);requestAnimationFrame(frame);return;}
-    if(adPaused){requestAnimationFrame(frame);return;}
+    if(cinematic){tickCinematic(dt);startFrameLoop();return;}
+    if(adPaused)return;
     if(playing)update(dt);
     const interval=profile.graphics==='low'?1000/30:1000/60;if((playing||screen.dataset.scene==='result')&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
-    requestAnimationFrame(frame);
+    startFrameLoop();
   }
-  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();requestAnimationFrame(frame); refreshMenuStatus();refreshPlayerProfile();showIntro();
+  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();showIntro();
 })();
 </script>
 </main>

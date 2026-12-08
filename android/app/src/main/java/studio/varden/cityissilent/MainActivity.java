@@ -37,20 +37,24 @@ public class MainActivity extends Activity {
   @JavascriptInterface public void showRewarded(int token){runOnUiThread(()->requestRewarded(token));}
  }
  private boolean resumed;
+ private boolean hasWindowFocus;
+ private final Runnable flushEvents=()->{if(destroyed||web==null||!resumed||!hasWindowFocus)return;while(!pendingEvents.isEmpty())web.evaluateJavascript(pendingEvents.removeFirst(),null);};
  private final java.util.ArrayDeque<String> pendingEvents=new java.util.ArrayDeque<>();
  private void event(int token,String status){event(token,status,"");}
  private void event(int token,String status,String detail){
   android.util.Log.i("CityAds",status+" "+detail);
   if(destroyed)return;
   String script="window.cityAdEvent&&window.cityAdEvent("+token+","+org.json.JSONObject.quote(status)+","+org.json.JSONObject.quote(detail)+")";
-  if(web!=null&&resumed)web.evaluateJavascript(script,null);else pendingEvents.add(script);
+  pendingEvents.add(script);
+  handler.removeCallbacks(flushEvents);
+  if(resumed&&hasWindowFocus)handler.postDelayed(flushEvents,(status.equals("closed")||status.equals("error"))?180:0);
  }
  private boolean valid(int token){return !destroyed&&busy&&activeToken==token;}
  private void finishAd(int token,String status){finishAd(token,status,"");}
  private void finishAd(int token,String status,String detail){
   if(!valid(token))return;
   if(loadTimeout!=null){handler.removeCallbacks(loadTimeout);loadTimeout=null;}
-  if(!showing&&adLoader!=null)adLoader.cancelLoading();
+  if(adLoader!=null){if(!showing)adLoader.cancelLoading();adLoader=null;}
   if(currentAd!=null){currentAd.setAdEventListener(null);currentAd=null;}
   busy=false;showing=false;event(token,status,detail);
  }
@@ -121,8 +125,8 @@ public class MainActivity extends Activity {
    if(c!=null){c.hide(WindowInsets.Type.systemBars());c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);}
   } else getWindow().getDecorView().setSystemUiVisibility(5894);
  }
- @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);if(hasFocus)immersive();}
+ @Override public void onWindowFocusChanged(boolean hasFocus){super.onWindowFocusChanged(hasFocus);hasWindowFocus=hasFocus;if(hasFocus){immersive();handler.removeCallbacks(flushEvents);handler.postDelayed(flushEvents,180);}}
  @Override protected void onPause(){resumed=false;super.onPause();if(web!=null)web.onPause();}
- @Override protected void onResume(){super.onResume();resumed=true;if(web!=null){web.onResume();while(!pendingEvents.isEmpty())web.evaluateJavascript(pendingEvents.removeFirst(),null);}immersive();}
+ @Override protected void onResume(){super.onResume();resumed=true;if(web!=null)web.onResume();immersive();handler.removeCallbacks(flushEvents);handler.postDelayed(flushEvents,180);}
  @Override protected void onDestroy(){destroyed=true;handler.removeCallbacksAndMessages(null);if(adLoader!=null)adLoader.cancelLoading();if(currentAd!=null)currentAd.setAdEventListener(null);if(web!=null){web.removeJavascriptInterface("CityAds");web.destroy();web=null;}super.onDestroy();}
 }
