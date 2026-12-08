@@ -30,7 +30,19 @@
 @media(max-width:600px){#gorod-molchit .gm-mission{max-width:calc(100% - 70px)}#gorod-molchit .gm-wallet{top:64px;right:12px}}
 </style><style>
 #gorod-molchit .gm-ad-demo-banner{grid-column:1;grid-row:3;justify-self:start;pointer-events:auto;min-height:32px;padding:5px 9px;border:1px solid #579ca8;border-radius:5px;background:#13262c;color:#a1e2f1;font-size:11px;font-weight:800}
-</style><style>#gorod-molchit .gm-fire{display:grid;place-items:center;background:#101416b3;border-color:#ac8177}#gorod-molchit .gm-fire i{pointer-events:none;width:40%;height:40%;border:1px solid #dfaea0;border-radius:50%;background:#9d6d5e99}#gorod-molchit .gm-sector-grid{grid-template-columns:repeat(5,minmax(0,1fr))}</style><style>#gorod-molchit .gm-rank-progress{width:100%;height:12px;accent-color:#8cc8bf}#gorod-molchit .gm-hud-top .gm-stats b[data-xp]{font-size:10px;white-space:nowrap}</style></head>
+</style><style>#gorod-molchit .gm-fire{display:grid;place-items:center;background:#101416b3;border-color:#ac8177}#gorod-molchit .gm-fire i{pointer-events:none;width:40%;height:40%;border:1px solid #dfaea0;border-radius:50%;background:#9d6d5e99}#gorod-molchit .gm-sector-grid{grid-template-columns:repeat(5,minmax(0,1fr))}</style><style>#gorod-molchit .gm-rank-progress{width:100%;height:12px;accent-color:#8cc8bf}#gorod-molchit .gm-hud-top .gm-stats b[data-xp]{font-size:10px;white-space:nowrap}</style><style>
+#gorod-molchit .gm-joystick,#gorod-molchit .gm-fire{transform:translate(calc(-50% + var(--float-x,0px)),calc(-50% + var(--float-y,0px)));transition:background-color .08s,border-color .08s;overflow:visible}
+#gorod-molchit .gm-fire::before,#gorod-molchit .gm-edit-fire::before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:var(--threshold,35%);height:var(--threshold,35%);border:1px dashed #dcb2a8;border-radius:50%;box-sizing:border-box;pointer-events:none;opacity:.9}
+#gorod-molchit .gm-fire i,#gorod-molchit .gm-edit-stick i{width:28%;height:28%;border-radius:50%;border:1px solid #d6b4a7;background:#9d6d5eb0;position:absolute;left:36%;top:36%;pointer-events:none}
+#gorod-molchit .gm-fire.gm-firing{background:#622f2ac9;border-color:#ffc3a1;box-shadow:inset 0 0 0 2px #c87666}
+#gorod-molchit .gm-fire.gm-firing i{background:#f1a17b;border-color:#ffcfb3}
+#gorod-molchit .gm-fire.gm-firing::before{border-style:solid;border-color:#ffc3a1}
+#gorod-molchit .gm-edit-stick{border-radius:50%;padding:0}
+#gorod-molchit .gm-edit-stick:not(.gm-edit-fire) i{background:#7b9b95;border-color:#c4dfd7}
+#gorod-molchit .gm-edit-fire{border-color:#bd8578;background:#593f3a}
+#gorod-molchit .gm-control-select button.active{background:#496460;border-color:#bad6ce}
+#gorod-molchit .gm-control-hint{font-size:10px;line-height:1.35;color:#c4cbc6}
+</style></head>
 <body>
 <main>
 <div id="gorod-molchit" class="viz-dotted-background">
@@ -433,7 +445,7 @@
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
  }
-  const defaultControls={stick:{x:12,y:77,size:90,opacity:85},fire:{x:89,y:76,size:90,opacity:92},reload:{x:76,y:80,size:55,opacity:85}};
+  const defaultControls={stick:{x:12,y:77,size:90,opacity:85,deadzone:12,float:0},fire:{x:89,y:76,size:90,opacity:92,deadzone:55,float:30},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,sfx:true,vibration:true};
   const nativeAds=typeof window.CityAds?.showRewarded==='function';
   const saveKey='vars-city-v2';
@@ -727,16 +739,16 @@
     const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
     const edit=document.createElement('div');edit.className='gm-edit-settings';panel.append(edit);let current='stick',moving=null;const nodes={},fields={};
     const selector=document.createElement('div');selector.className='gm-control-select';edit.append(selector);
-    function choose(k){current=k;for(const [id,f] of Object.entries(fields))f.input.value=profile.controls[k][id]??100;paint();}
+    function choose(k){current=k;paint();}
     function sizePlaceholder(c){return Math.min(c.size,Math.max(40,height*.4))*Math.max(.25,Math.min((area.clientWidth||300)/Math.max(1,width),(area.clientHeight||140)/Math.max(1,height)))/2;}
-    function paint(){for(const [k,n] of Object.entries(nodes)){const c=profile.controls[k];n.style.left='clamp('+sizePlaceholder(c)+'px, '+c.x+'%, calc(100% - '+sizePlaceholder(c)+'px))';n.style.top='clamp('+sizePlaceholder(c)+'px, '+c.y+'%, calc(100% - '+sizePlaceholder(c)+'px))';const ratio=Math.min((area.clientWidth||300)/Math.max(1,width),(area.clientHeight||140)/Math.max(1,height));const size=Math.min(c.size,Math.max(40,height*.4))*Math.max(.25,ratio);n.style.width=size+'px';n.style.height=size+'px';n.style.opacity=String((c.opacity??100)/100);n.classList.toggle('selected',k===current);}for(const [id,f] of Object.entries(fields)){f.input.value=profile.controls[current][id]??100;f.value.textContent=f.input.value+(id==='size'?' px':'%');}applyControls();}
-    for(const [k,label] of [['stick','Движение'],['fire','Стрельба'],['reload','Перезарядка']]){const sel=document.createElement('button');sel.textContent=label;sel.onclick=()=>choose(k);selector.append(sel);const n=document.createElement('button');n.textContent=k==='stick'?'✥':k==='fire'?'✥':'↻';n.className='gm-edit-control';nodes[k]=n;area.append(n);n.addEventListener('pointerdown',e=>{choose(k);moving=e.pointerId;n.setPointerCapture(e.pointerId);});n.addEventListener('pointermove',e=>{if(moving!==e.pointerId)return;const p=logicalPoint(e,area);profile.controls[k].x=Math.round(clamp(p.x/area.clientWidth*100,8,92));profile.controls[k].y=Math.round(clamp(p.y/area.clientHeight*100,12,88));paint();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(ev,()=>{moving=null;save();});}
-    for(const [id,label,min,max] of [['size','Размер',40,150],['opacity','Прозрачность',25,100],['x','Позиция X',8,92],['y','Позиция Y',12,88]]){const row=document.createElement('label'),name=document.createElement('span'),input=document.createElement('input'),value=document.createElement('small');name.textContent=label;input.type='range';input.min=min;input.max=max;input.oninput=()=>{profile.controls[current][id]=Number(input.value);paint();save();};row.append(name,input,value);edit.append(row);fields[id]={input,value};}
-    const actions=document.createElement('div');actions.className='gm-control-select';edit.append(actions);
+    function paint(){for(const [k,n] of Object.entries(nodes)){const c=profile.controls[k];n.style.left='clamp('+sizePlaceholder(c)+'px, '+c.x+'%, calc(100% - '+sizePlaceholder(c)+'px))';n.style.top='clamp('+sizePlaceholder(c)+'px, '+c.y+'%, calc(100% - '+sizePlaceholder(c)+'px))';const ratio=Math.min((area.clientWidth||300)/Math.max(1,width),(area.clientHeight||140)/Math.max(1,height));const size=Math.min(c.size,Math.max(40,height*.4))*Math.max(.25,ratio);n.style.width=size+'px';n.style.height=size+'px';n.style.opacity=String((c.opacity??100)/100);n.classList.toggle('selected',k===current);if(k!=='reload')n.style.setProperty('--threshold',(c.deadzone*.64)+'%');}for(const [id,f] of Object.entries(fields)){const optional=id==='deadzone'||id==='float';f.row.hidden=optional&&current==='reload';f.row.style.display=f.row.hidden?'none':'';f.input.disabled=f.row.hidden;if(!f.row.hidden){f.input.min=id==='deadzone'?(current==='fire'?20:0):f.min;f.input.max=id==='deadzone'?(current==='fire'?85:45):f.max;f.input.value=profile.controls[current][id]??defaultControls[current][id];f.value.textContent=f.input.value+(id==='size'?' px':'%');}}for(const b of selector.children)b.classList.toggle('active',b.dataset.control===current);applyControls();}
+    for(const [k,label] of [['stick','Движение'],['fire','Стрельба'],['reload','Перезарядка']]){const sel=document.createElement('button');sel.textContent=label;sel.dataset.control=k;sel.onclick=()=>choose(k);selector.append(sel);const n=document.createElement('button');n.textContent=k==='reload'?'↻':'';n.className='gm-edit-control'+(k==='reload'?' gm-edit-reload':' gm-edit-stick '+(k==='fire'?'gm-edit-fire':''));if(k!=='reload')n.append(document.createElement('i'));nodes[k]=n;area.append(n);n.addEventListener('pointerdown',e=>{choose(k);moving=e.pointerId;n.setPointerCapture(e.pointerId);});n.addEventListener('pointermove',e=>{if(moving!==e.pointerId)return;const p=logicalPoint(e,area);profile.controls[k].x=Math.round(clamp(p.x/area.clientWidth*100,8,92));profile.controls[k].y=Math.round(clamp(p.y/area.clientHeight*100,12,88));paint();});for(const ev of ['pointerup','pointercancel','lostpointercapture'])n.addEventListener(ev,()=>{moving=null;save();});}
+    for(const [id,label,min,max] of [['size','Размер',40,150],['opacity','Прозрачность',25,100],['x','Позиция X',8,92],['y','Позиция Y',12,88],['deadzone','Мёртвая зона / порог',0,85],['float','Плавание базы',0,45]]){const row=document.createElement('label'),name=document.createElement('span'),input=document.createElement('input'),value=document.createElement('small');name.textContent=label;input.type='range';input.min=min;input.max=max;input.oninput=()=>{profile.controls[current][id]=Number(input.value);paint();save();};row.append(name,input,value);edit.append(row);fields[id]={input,value,row,min,max};}
+    const hint=document.createElement('p');hint.className='gm-control-hint';hint.textContent='Стрельба начинается только после выхода за кольцо порога. Простое касание не стреляет. Плавание — допустимый сдвиг основания. Перезарядка настраивается отдельно.';edit.append(hint);const actions=document.createElement('div');actions.className='gm-control-select';edit.append(actions);
     for(const [label,fn] of [['Сбросить',()=>{profile.controls=JSON.parse(JSON.stringify(defaultControls));paint();save();}],['Готово',()=>{save();settings();}]]){const n=document.createElement('button');n.textContent=label;n.onclick=fn;actions.append(n);}
     paint();
   }
-  function applyControls(){for(const [k,el] of [['stick',stick],['fire',fire],['reload',get('.gm-reload')]]){const c=profile.controls[k];const size=Math.min(c.size,Math.max(40,height*.4));el.style.width=size+'px';el.style.height=size+'px';el.style.opacity=String((c.opacity??100)/100);el.style.left='clamp('+size/2+'px, '+c.x+'%, calc(100% - '+size/2+'px))';el.style.top='clamp('+size/2+'px, '+c.y+'%, calc(100% - '+size/2+'px))';}}
+  function applyControls(){for(const [k,el] of [['stick',stick],['fire',fire],['reload',get('.gm-reload')]]){const c=profile.controls[k];const size=Math.min(c.size,Math.max(40,height*.4));el.style.width=size+'px';el.style.height=size+'px';el.style.opacity=String((c.opacity??100)/100);if(k!=='reload')el.style.setProperty('--threshold',(c.deadzone*.64)+'%');el.style.left='clamp('+size/2+'px, '+c.x+'%, calc(100% - '+size/2+'px))';el.style.top='clamp('+size/2+'px, '+c.y+'%, calc(100% - '+size/2+'px))';}}
   get('[data-settings]').onclick=settings;const baseButton=document.createElement('button');baseButton.textContent='База';baseButton.type='button';baseButton.onclick=basePanel;get('.gm-extra').prepend(baseButton);
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');btn('Начать событие',()=>{panel.hidden=true;eventMode=true;start();});}
   get('[data-armory]').onclick=armory;get('[data-events]').onclick=events;
@@ -868,7 +880,7 @@
     const step=game.gate.open?3:game.stage===2?2:game.stage===1?1:0;get('.gm-route-progress').dataset.step=String(step);get('[data-route-label]').textContent=['Высадка','Задание','Эвакуация','Взлёт'][step];}
   function directionTo(t){const el=get('[data-target-direction]'),p=game.player,dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);el.hidden=!!(game.flight||game.landing||game.room||game.boarding||d<38);if(!el.hidden){el.style.setProperty('--bearing',Math.atan2(dy,dx)+'rad');el.textContent=Math.ceil(d/10)+' м';}}
   function refreshMenuStatus(){get('[data-menu-status]').textContent=profile.cleared.length?'Операций завершено: '+profile.cleared.length+' / 100 · Следующая миссия: '+profile.unlocked:'КАМПАНИЯ · 100 ОПЕРАЦИЙ';}
-  function releasePointer(id){if(id===drag){drag=null;axis={x:0,y:0};knob.style.transform='';try{if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);}catch{}}if(id===firing){firing=null;aimAxis={x:0,y:0};fire.querySelector('i').style.transform='';try{if(fire.hasPointerCapture?.(id))fire.releasePointerCapture(id);}catch{}}}
+  function releasePointer(id){if(id===drag){drag=null;axis={x:0,y:0};clearJoystick('stick',stick,knob);try{if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);}catch{}}if(id===firing){firing=null;aimAxis={x:0,y:0};aimActive=false;clearJoystick('fire',fire,fire.querySelector('i'));try{if(fire.hasPointerCapture?.(id))fire.releasePointerCapture(id);}catch{}}}
   function release(){const ids=[drag,firing].filter(id=>id!==null);for(const id of ids)releasePointer(id);keys.clear(); firing=null; drag=null; axis={x:0,y:0}; knob.style.transform='';}
   function finishStart(prepared=false){
     clearTimeout(introTimeout);introTimeout=null;intro.hidden=true;
@@ -1058,7 +1070,7 @@
   }
   function manualTarget(angle){const p=game.room?{x:game.rx,y:game.ry}:game.player,targets=game.room?(game.roomEnemies.get(game.room.id)||[]):game.people;return targets.filter(e=>{const dx=e.x-p.x,dy=e.y-p.y,t=dx*Math.cos(angle)+dy*Math.sin(angle),side=Math.abs(-dx*Math.sin(angle)+dy*Math.cos(angle));return t>0&&t<gun()[3]&&side<(e.boss?15:9)&&(game.room?roomClear(p,e):straight(p,e));}).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
   let aimAxis={x:0,y:0};
-  function fireManual(){if(firing!==null&&Math.hypot(aimAxis.x,aimAxis.y)>.23){const a=Math.atan2(aimAxis.y,aimAxis.x);game.player.angle=a;game.player.aimHold=.3;shoot(manualTarget(a),a);}else if(keys.has('Space')){shoot(manualTarget(game.player.angle),game.player.angle);}}
+  function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y,aimAxis.x);game.player.angle=a;game.player.aimHold=.3;shoot(manualTarget(a),a);}else if(keys.has('Space')){shoot(manualTarget(game.player.angle),game.player.angle);}}
   function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head,crit=!head&&roll<rank.head+rank.crit;const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
@@ -1579,20 +1591,44 @@
     scale=Math.max(.66,Math.min(1.22,height/440));
     applyControls();render();
   }
-  function track(event){
-    if(!canControl()||stick.clientWidth<=0||stick.clientHeight<=0){releasePointer(event.pointerId);return;}
-    const rect=stick.getBoundingClientRect();
-    const point=logicalPoint(event,stick),x=point.x-stick.clientWidth/2,y=point.y-stick.clientHeight/2;
-    const strength=Math.max(stick.clientWidth*.32,Math.hypot(x,y));
-    axis={x:x/strength,y:y/strength};
-    knob.style.transform='translate('+axis.x*stick.clientWidth*.32+'px,'+axis.y*stick.clientWidth*.32+'px)';
+  const joystickOrigins={stick:null,fire:null};
+  let aimActive=false;
+  function controlVector(dx,dy,radius,deadzone){
+    const raw=Math.hypot(dx,dy)/Math.max(1,radius),d=Math.max(0,Math.min(.85,deadzone));
+    const mag=Math.min(1,Math.max(0,(raw-d)/(1-d))),len=Math.hypot(dx,dy)||1;
+    return {x:dx/len*mag,y:dy/len*mag,raw,visualX:dx/len*Math.min(1,raw),visualY:dy/len*Math.min(1,raw)};
   }
+  function aimGate(wasActive,raw,threshold){return raw>=(wasActive?Math.max(.08,threshold-.12):threshold);}
+  function clearJoystick(k,el,thumb){
+    joystickOrigins[k]=null;el.style.removeProperty('--float-x');el.style.removeProperty('--float-y');el.classList.remove('gm-held','gm-firing');if(thumb)thumb.style.transform='';
+  }
+  function startJoystick(k,el,event){
+    const local=logicalPoint(event,el),point=logicalPoint(event,screen),c=profile.controls[k],w=el.clientWidth,h=el.clientHeight,r=w*.32;
+    const dx=local.x-w/2,dy=local.y-h/2,limit=w*.5*Math.max(0,Math.min(45,c.float||0))/100;
+    const center={x:point.x-dx,y:point.y-dy};
+    const shift=Math.min(1,limit/Math.max(1,Math.hypot(dx,dy)));
+    const sx=clamp(dx*shift,w/2-center.x,Math.max(w/2,width-w/2)-center.x),sy=clamp(dy*shift,h/2-center.y,Math.max(h/2,height-h/2)-center.y);
+    joystickOrigins[k]={x:point.x,y:point.y,r};
+    el.style.setProperty('--float-x',sx+'px');el.style.setProperty('--float-y',sy+'px');el.classList.add('gm-held');
+  }
+  function trackJoystick(k,el,thumb,event){
+    if(!canControl()||!joystickOrigins[k]||el.clientWidth<=0){releasePointer(event.pointerId);return;}
+    const origin=joystickOrigins[k],p=logicalPoint(event,screen),c=profile.controls[k];
+    const threshold=k==='fire'?clamp(c.deadzone/100,.2,.85):clamp(c.deadzone/100,0,.45);
+    const v=controlVector(p.x-origin.x,p.y-origin.y,origin.r,k==='fire'?0:threshold);
+    thumb.style.transform='translate('+v.visualX*origin.r+'px,'+v.visualY*origin.r+'px)';
+    if(k==='stick')axis={x:v.x,y:v.y};
+    else {aimAxis={x:v.x,y:v.y};aimActive=aimGate(aimActive,v.raw,threshold);el.classList.toggle('gm-firing',aimActive);}
+  }
+  function track(event){trackJoystick('stick',stick,knob,event);}
+  function trackAim(event){trackJoystick('fire',fire,fire.querySelector('i'),event);}
   const canControl=()=>playing&&!adPaused&&!game.flight&&!game.landing&&!game.boarding&&!cinematic;
   function captureControl(el,e){e.preventDefault();try{el.setPointerCapture(e.pointerId);}catch{}}
-  stick.addEventListener('pointerdown',e=>{if(!canControl()||drag!==null||e.pointerType==='mouse'&&e.button!==0)return;drag=e.pointerId;captureControl(stick,e);track(e);});
+  stick.addEventListener('pointerdown',e=>{if(!canControl()||drag!==null||e.pointerType==='mouse'&&e.button!==0)return;drag=e.pointerId;captureControl(stick,e);startJoystick('stick',stick,e);track(e);});
+  fire.innerHTML='<i></i>';fire.setAttribute('aria-label','Джойстик направления стрельбы');
+  fire.addEventListener('pointerdown',e=>{if(!canControl()||firing!==null||e.pointerType==='mouse'&&e.button!==0)return;firing=e.pointerId;aimActive=false;aimAxis={x:0,y:0};captureControl(fire,e);startJoystick('fire',fire,e);trackAim(e);});
   window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&e.buttons===0){releasePointer(e.pointerId);return;}if(e.pointerId===drag)track(e);if(e.pointerId===firing)trackAim(e);},true);
   for(const type of ['pointerup','pointercancel','lostpointercapture']){window.addEventListener(type,e=>releasePointer(e.pointerId),true);stick.addEventListener(type,e=>releasePointer(e.pointerId));fire.addEventListener(type,e=>releasePointer(e.pointerId));}
-  fire.innerHTML='<i></i>';fire.setAttribute('aria-label','Джойстик направления стрельбы');function trackAim(e){if(!canControl()){releasePointer(e.pointerId);return;}const q=logicalPoint(e,fire),x=q.x-fire.clientWidth/2,y=q.y-fire.clientHeight/2,d=Math.max(fire.clientWidth*.32,Math.hypot(x,y));aimAxis={x:x/d,y:y/d};fire.querySelector('i').style.transform='translate('+aimAxis.x*fire.clientWidth*.3+'px,'+aimAxis.y*fire.clientHeight*.3+'px)';}fire.addEventListener('pointerdown',e=>{if(!canControl()||firing!==null||e.pointerType==='mouse'&&e.button!==0)return;firing=e.pointerId;captureControl(fire,e);trackAim(e);fireManual();});
   // Safari may lose pointer events when system gestures, multitouch or app switching interrupt a drag.
   window.addEventListener('touchend',e=>{if(!e.touches.length)release();},{capture:true,passive:true});
   window.addEventListener('touchcancel',release,{capture:true,passive:true});
