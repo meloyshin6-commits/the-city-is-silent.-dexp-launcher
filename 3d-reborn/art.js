@@ -184,14 +184,14 @@ for(let z=-8;z<47;z+=4)box('faded lane',0,.018,z,.09,.008,1.55,M.white);for(let 
 building(-8.4,1.0,5.9,9.4,4.9,-1);building(-8.4,12.0,5.9,9.6,5.6,-1);building(-8.4,24,5.9,9.7,4.5,-1);building(-8.4,36,5.9,9.8,5.8,-1);
 building(8.9,17,6.2,8.6,2.6,1);building(8.9,36,6.2,9,3.4,1);
 // Enclosed room: complete roof and facade remain visible outdoors; only the room shell is hidden while the player is inside.
-box('room floor',7.3,.035,3.5,4.4,.07,5.6,M.wood);box('far wall',9.5,1.35,3.5,.18,2.7,5.6,M.brick);obstacle(9.5,3.5,.18,5.6);for(const zz of [.78,6.22]){box('end wall',7.3,1.35,zz,4.4,2.7,.18,M.plaster);obstacle(7.3,zz,4.4,.18)}for(const zz of [1.6,5.4]){box('low cutaway',5.18,.44,zz,.18,.88,1.66,M.brick);obstacle(5.18,zz,.18,1.66)}box('sofa',8.37,.38,4.7,1.68,.72,.83,M.vest);box('sofa back',8.37,.80,5.03,1.68,.65,.20,M.vest);obstacle(8.37,4.7,1.68,.83);box('table',7.5,.62,3.15,1.0,.10,.68,M.wood);for(const x of [7.10,7.9])for(const z of [2.90,3.4])box('table leg',x,.29,z,.065,.58,.065,M.metal);obstacle(7.5,3.15,1,.68);box('cabinet',8.98,.94,1.65,.72,1.88,.62,M.wood);obstacle(8.98,1.65,.72,.62);
+box('room floor',7.3,.035,3.5,4.4,.07,5.6,M.wood);box('far wall base',9.5,.48,3.5,.18,.96,5.6,M.brick);obstacle(9.5,3.5,.18,5.6);for(const zz of [.78,6.22]){box('end wall base',7.3,.48,zz,4.4,.96,.18,M.plaster);obstacle(7.3,zz,4.4,.18)}for(const zz of [1.6,5.4]){box('low cutaway',5.18,.44,zz,.18,.88,1.66,M.brick);obstacle(5.18,zz,.18,1.66)}box('sofa',8.37,.38,4.7,1.68,.72,.83,M.vest);box('sofa back',8.37,.80,5.03,1.68,.65,.20,M.vest);obstacle(8.37,4.7,1.68,.83);box('table',7.5,.62,3.15,1.0,.10,.68,M.wood);for(const x of [7.10,7.9])for(const z of [2.90,3.4])box('table leg',x,.29,z,.065,.58,.065,M.metal);obstacle(7.5,3.15,1,.68);box('cabinet',8.98,.94,1.65,.72,1.88,.62,M.wood);obstacle(8.98,1.65,.72,.62);
 box('fridge',8.91,.88,5.72,.65,1.76,.66,M.stone);box('fridge seam',8.57,1.20,5.72,.025,.018,.59,M.dark);box('fridge handles',8.54,1.35,5.50,.06,.20,.045,M.metal);obstacle(8.91,5.72,.65,.66);
 for(const zz of [2.35,4.55]){box('room window',9.39,1.45,zz,.035,.86,.96,M.glass);for(const off of [-.48,.48])box('window frame',9.34,1.45,zz+off,.08,.91,.05,M.wood);box('window divider',9.34,1.45,zz,.08,.04,.96,M.wood);}
 cyl('table lantern base',7.4,.73,3.20,.13,.12,M.dark,null,true);cyl('table lantern glass',7.4,.84,3.20,.10,.12,M.warm,null,true);cyl('lantern cap',7.4,.91,3.20,.15,.04,M.dark);
 floorDecal('room warm light',7.45,3.2,3.3,3.0,lightPool,.073);
 interiorRoof=new B.TransformNode('complete exterior roof and upper facade',scene);
 const cover=(n,x,y,z,w,h,d,m)=>{const a=box(n,x,y,z,w,h,d,m,interiorRoof,false);a.receiveShadows=true;if(shadow)shadow.addShadowCaster(a);return a};
-cover('flat weathered roof',7.3,2.83,3.5,4.64,.24,5.88,M.dark);
+cover('flat weathered roof',7.3,2.83,3.5,4.64,.24,5.88,M.dark);cover('far wall upper',9.5,1.83,3.5,.18,1.74,5.6,M.brick);for(const z of [.78,6.22])cover('end wall upper',7.3,1.83,z,4.4,1.74,.18,M.plaster);
 for(const x of [5.08,9.52])cover('roof edge',x,3.04,3.5,.16,.28,5.88,M.stone);
 for(const z of [.62,6.38])cover('roof edge',7.3,3.04,z,4.5,.28,.16,M.stone);
 for(const z of [1.6,5.4])cover('street facing full wall',5.18,1.79,z,.18,1.84,1.66,M.brick);
@@ -293,7 +293,7 @@ for(let i=0;i<4;i++)box('backpack webbing',0,1.01+i*.075,-.286,.27,.015,.017,M.b
  pose(actor,0,false,0,0);return actor;
 }
 function pose(a,dt,moving,angle,recoil=0){
- a.r.rotation.y=angle;a.phase+=moving?dt*(a.kind==='runner'?12:9):0;
+ a.r.rotation.y=angle;a.phase+=moving?dt*(a.kind==='runner'?12:a.kind==='heavy'?6.5:9):0;if(!a.gun&&a.kind!=='ally'){a.torso.rotation.z=(moving?Math.sin(a.phase*.5)*.085:0);a.torso.rotation.x=(a.kind==='runner'?.20:a.kind==='heavy'?.12:.09)+(moving?Math.cos(a.phase*2)*.035:0);}
  for(let i=0;i<2;i++){const l=a.legs[i],swing=moving?Math.sin(a.phase+i*Math.PI)*.55:0;l.hip.rotation.x+=(swing-l.hip.rotation.x)*Math.min(1,dt*15);l.knee.rotation.x=Math.max(0,-swing)*.62;
  const arm=a.arms[i];
  if(a.gun){arm.shoulder.rotation.x=-1.35;arm.shoulder.rotation.z=i===0?-.40:.24;arm.elbow.rotation.x=i===0?-.40:-.22;
