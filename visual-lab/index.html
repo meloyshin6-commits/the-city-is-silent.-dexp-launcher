@@ -2182,7 +2182,7 @@
       if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.drone){const hx=p.x+20,hy=p.y-24+Math.sin(lookTime*5)*2;oval(hx,hy,12,4,'#727b7e');oval(hx,hy,4,4,'#d6ecec');for(const j of [-10,10])oval(hx+j,hy-3,6,1.5+Math.abs(Math.sin(lookTime*30))*2,'#a8b5b5');if(game.helperShots.length)oval(hx,hy,5,4,'#ffe6a3');}
       if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/FLIGHT_TIME);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME));}
-      if(game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;marker(e.x,e.y,'#e8c77b',e.kind.toUpperCase()+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с');}
+      if(game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;if(labEnhanced&&e.kind==='Сигнал SOS'&&e.x>camera-60&&e.x<camera+view+60)labSurvivor(e.x,e.y,1,0,true);marker(e.x,e.y,'#e8c77b',e.kind.toUpperCase()+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с');}
       const actors=game.people.filter(e=>e.x>camera-60&&e.x<camera+view+60&&e.y*scale+cameraY>-45&&e.y*scale+cameraY<height+65).map(e=>({...e,kind:'infected'}));
       if(!game.evacuating&&(!game.boarding||!game.boarding.playerInside)&&!game.flight)actors.push({...p,kind:'player'});
       if(game.ally&&!game.evacuating&&(!game.boarding||!game.boarding.allyInside)) actors.push({...game.ally,kind:'ally'});
@@ -2398,9 +2398,51 @@
     if(!fallen&&playing&&!cinematic){const bw=e.boss?60:34,yy=e.y-size*(29*h+5);ctx.fillStyle='#252426';ctx.fillRect(e.x-bw/2,yy,bw,5);ctx.fillStyle=e.boss?'#c65143':'#d3b259';ctx.fillRect(e.x-bw/2,yy,bw*Math.max(0,e.life/Math.max(1,e.maxLife||e.life)),5);ctx.fillStyle='#f3eee3';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(Math.max(0,Math.ceil(e.life*10))+'/'+Math.ceil((e.maxLife||e.life)*10),e.x,yy-3);if(e.hitLabelTime>0){ctx.fillStyle=e.hitColor;ctx.font='bold 10px system-ui';ctx.fillText(tr(e.hitLabel),e.x,yy-22-(1-e.hitLabelTime/.65)*15);}if(e.boss){ctx.fillStyle='#efb68c';ctx.fillText(tr(bossCfg().name.toUpperCase())+' · '+(e.phase||1),e.x,yy-14);}}
   }
   function drawFallen(e){drawInfected(e,true);}
+  // Survivor art is independent of rescue AI and mission rewards.
+  const labCivilianStyles=[
+    ['#84705b','#41494b','#c4a98e','#3d3129','jacket'],
+    ['#667b80','#424953','#bca28b','#4a3930','hood'],
+    ['#9a9682','#485958','#d2b69a','#77756b','medic'],
+    ['#6b7567','#4c4940','#b89c80','#3c3830','worker'],
+    ['#73615c','#484c57','#c7aa91','#282b29','coat']
+  ];
+  let labAllyMotion={ref:null,x:0,y:0,t:0,gait:0};
+  function labSurvivor(x,y,angle,walk=0,sideEvent=false){
+    const mission=game.missionLevel||1,title=cfg().task.title;
+    const variant=sideEvent?4:/медик|врач|учён|лаборант/i.test(title)?2:/техник|механик|инженер/i.test(title)?3:(mission-1)%2;
+    const [coat,pants,skin,hair,kind]=labCivilianStyles[variant],a=Number.isFinite(angle)?angle:0;
+    const ax=Math.cos(a),ay=Math.sin(a),sx=-ay,sy=ax,following=!sideEvent&&!!game.ally;
+    let gait=0;
+    if(following){
+      const m=labAllyMotion;
+      if(m.ref!==game.ally){labAllyMotion={ref:game.ally,x,y,t:lookTime,gait:0};}
+      else {const dt=Math.max(.001,lookTime-m.t),speed=Math.hypot(x-m.x,y-m.y)/dt,target=Math.min(1,speed/35);m.gait+=(target-m.gait)*Math.min(1,dt*11);m.x=x;m.y=y;m.t=lookTime;gait=m.gait;}
+    }
+    const phase=Number.isFinite(walk)?walk:0,stride=Math.sin(phase)*4*gait,bob=Math.abs(stride)*.17+Math.sin(lookTime*2.7+mission)*.22;
+    ctx.save();ctx.translate(x,y);
+    oval(3,3,11,4.4,'#080d10a0');polygon([[-4,0],[4,0],[17,9],[9,11]],'#08101428');
+    const seg=(p,q,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();};
+    const legs=[-1,1].map(side=>{const hip=[sx*side*2.8,-11+sy*side*1.1],foot=[hip[0]+ax*stride*side,2+ay*stride*side*.7],knee=[(hip[0]+foot[0])/2+ax*.9,(hip[1]+foot[1])/2];return{hip,foot,knee};}).sort((p,q)=>p.foot[1]-q.foot[1]);
+    for(const l of legs){anatomy(l.hip,l.knee,2.4,1.8,pants);anatomy(l.knee,l.foot,1.8,1.2,pants);seg([l.knee[0]+.5,l.knee[1]],[l.foot[0]+.4,l.foot[1]-1],.5,'#c7c7ba45');oval(l.foot[0]+ax*.9,l.foot[1]+.3,2.9,1.6,'#282e2e');}
+    ctx.translate(0,-bob);
+    const arms=[-1,1].map(side=>{const sh=[sx*side*4.5,-17+sy*side*1.6],sw=Math.sin(phase+side*Math.PI/2)*3*gait,el=[sh[0]-ax*sw*.4+sx*side*.7,sh[1]+4],hand=[sh[0]-ax*sw,sh[1]+8+ay*sw*.4];return{sh,el,hand};}).sort((p,q)=>p.sh[1]-q.sh[1]);
+    const arm=l=>{anatomy(l.sh,l.el,2,1.5,coat);anatomy(l.el,l.hand,1.5,1.05,coat);oval(l.hand[0],l.hand[1],1.45,1.3,skin);};
+    arm(arms[0]);
+    if(kind==='hood'||kind==='worker'){oval(-ax*3.4,-15-ay*2,4.6,6.1,'#3b4541');seg([-ax*3.4-2,-18],[-ax*3.4-2,-13],.7,'#8a918078');}
+    humanTorso(0,-15,8.5,11.3,coat,null,a);seg([0,-19.2],[0,-9.6],.7,'#353a36');seg([-3.7,-13.1],[-1.2,-13.1],.65,'#d7c6a363');seg([1.2,-13.1],[3.6,-13.1],.65,'#d7c6a363');
+    if(kind==='medic'){polygon([[-3,-17],[-1,-19],[0,-15],[1,-19],[3,-17],[2,-10],[-2,-10]],'#b2b4a1');ctx.fillStyle='#965d55';ctx.fillRect(2.1,-15.7,1.1,3.2);ctx.fillRect(1.05,-14.65,3.2,1.1);}
+    if(kind==='coat'||kind==='jacket'){seg([-3.8,-18],[-1,-15],1.3,'#4e4b40');seg([3.8,-18],[1,-15],1.3,'#4e4b40');}
+    if(kind==='hood')oval(0,-22.3,4.8,4.1,'#4d6265');
+    anatomy([0,-19],[0,-22.5],1.9,1.6,skin);humanHead(0,-24,4.1,4.6,skin,a,kind==='hood'?'#50666a':hair);
+    if(ay>-.6){for(const side of [-1,1])oval(ax*.6+sx*side*1.35,-24+ay*.3+sy*side*.6,.48,.35,'#403a33');}
+    arm(arms[1]);ctx.restore();
+    // Discrete neutral ally indicator, not an enemy health bar.
+    ctx.save();ctx.strokeStyle='#b9cec0a0';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(x-3,y-32);ctx.lineTo(x,y-35);ctx.lineTo(x+3,y-32);ctx.stroke();ctx.restore();
+  }
   function actor(x,y,angle,kind,walk,motion,recoil){
     if(kind==='infected'){drawInfected({x,y,angle,walk,motion:motion??(walk?1:0)});return;}
     if(kind==='player'){drawPlayer(x,y,playing?(game.player.visualAngle??angle):angle,walk,motion,recoil);return;}
+    if(kind==='ally'&&labEnhanced){labSurvivor(x,y,angle,walk);return;}
     const player=kind==='player', ally=kind==='ally';
     const a=Math.cos(angle),b=Math.sin(angle);
     oval(x+4,y+2,10,4,'#080b0bad');
@@ -2519,7 +2561,7 @@
     startFrameLoop();
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();
-  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB · 1.3</span><button type="button">Новый визуал</button><button type="button">Ночь</button>';
+  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB · 1.4</span><button type="button">Новый визуал</button><button type="button">Ночь</button>';
   const [labToggle,labTime]=labBar.querySelectorAll('button');labToggle.onclick=()=>{labEnhanced=!labEnhanced;labToggle.textContent=labEnhanced?'Новый визуал':'Оригинал';tileCache.clear();carArtCache.clear();roomArtCache.clear();layout();render();};labTime.onclick=()=>{labNight=!labNight;labTime.textContent=labNight?'Ночь':'День';render();};screen.append(labBar);
   // Start the real first mission immediately; only demo progress is stored.
   profile.graphics='normal';profile.storyFilms=[0];introSeen=true;finishStart(true);game.flight=0;game.firstRun=false;game.spawn=.7;setMission('Визуальный тест','Исследуй улицу. Сравни оригинал и новый визуал.');
