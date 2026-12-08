@@ -107,7 +107,16 @@ jobs:
             await mobile.getByRole('button',{name:'Пропустить',exact:true}).tap();
             await mobile.waitForFunction(()=>document.querySelector('#mission').textContent.includes('Припасы'),{},{timeout:120000});
             const mobileAmmo=await mobile.locator('#ammo').textContent();
-            await mobile.getByRole('button',{name:'Огонь и прицеливание'}).tap();
+            const fire=mobile.getByRole('button',{name:'Огонь и прицеливание'});
+            await fire.tap();
+            assert.equal(await mobile.locator('#ammo').textContent(),mobileAmmo);
+            const rect=await fire.boundingBox();
+            const client=await mobile.context().newCDPSession(mobile);
+            const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+            await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+            await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-rect.width*.6,y}]});
+            await mobile.waitForFunction(old=>document.querySelector('#ammo').textContent!==old,mobileAmmo,{timeout:15000});
+            await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
             assert.notEqual(await mobile.locator('#ammo').textContent(),mobileAmmo);
             assert.equal(await mobile.locator('#pause,#radar').count(),0);
             assert.equal(await mobile.getByRole('button',{name:'Выйти в меню',exact:true}).count(),1);
