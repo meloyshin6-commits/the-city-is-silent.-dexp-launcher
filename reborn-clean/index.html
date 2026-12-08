@@ -280,7 +280,7 @@ function building(x,z,w,d,h){
  roomDoors.push({id:roomDoors.length,x:side*9,z:doorZ,looted:false})
 }
 const patterns=[[10,11,10],[6,7,3.7],[13,17,8],[9,22,5],[15,21,7],[12,19,5],[12,12,17],[8,9,6],[10,16,4],[14,18,8]];
-const [bw,bd,bh]=patterns[cfg.chapter];for(let side of [-1,1])for(let i=0;i<6;i++){const z=-45+i*18+(rand()-.5)*2;building(side*(12+bw/2),z,bw+rand(),Math.min(12.5,bd+rand()),bh+rand()*bh*.3)}
+const [bw,bd,bh]=patterns[cfg.chapter];for(let side of [-1,1])for(let i=0;i<6;i++){const z=-45+i*18+(rand()-.5)*2;building(side*(12+bw/2),z,bw+rand(),Math.min(11.5,bd+rand()),bh+rand()*bh*.3)}
 // Actual connected side courts, not just distant decoration. Existing doors and objectives stay put.
 const courtyards=[];
 for(const side of [-1,1]){
@@ -294,7 +294,7 @@ for(const side of [-1,1]){
 }
 function courtOverlap(side,z,margin=0){return courtyards.some(c=>c.side===side&&z+margin>=c.minZ&&z-margin<=c.maxZ)}
 function buildCourts(){
- const fence=mat(0x50584f,.88,.15),courtGround=concrete.clone(),courtEdge=mat(0x717469,.95);
+ const fence=mat(0x50584f,.88,.15),courtGround=concrete.clone(),courtEdge=mat(0x717469,.95),courtPaint=mat(0x8c8a77,.95),courtWood=mat(0x655a49,.96),courtFoliage=mat(cfg.chapter===7?0x9ca8a3:0x5b6652,.98);
  for(const c of courtyards){
   const length=c.maxZ-c.minZ+.65,z=(c.minZ+c.maxZ)/2;
   box(10.2,.06,length,courtGround,c.side*14.7,.108,z,scene,false);
@@ -304,6 +304,15 @@ function buildCourts(){
   }
   box(.16,.85,length,courtEdge,c.side*19.68,.425,z,scene,false);
   box(.12,.06,length,fence,c.side*19.68,.88,z,scene,false);
+  // Courtyard paving and enclosed street furniture outside the walkable perimeter.
+  for(let px=10.4;px<19.2;px+=2.1)box(.023,.007,length-.12,courtEdge,c.side*px,.145,z,scene,false);
+  for(const zEdge of [c.minZ+.16,c.maxZ-.16])box(7.7,.008,.075,courtPaint,c.side*14.5,.15,zEdge,scene,false);
+  if(profile.settings.graphics!=='low'){
+   box(.58,.42,Math.min(2,length-.2),courtEdge,c.side*20.17,.21,z,scene,false);
+   box(.48,.16,Math.min(1.84,length-.3),courtFoliage,c.side*20.17,.48,z,scene,false);
+   box(.41,.085,Math.min(1.28,length-.3),courtWood,c.side*20.9,.45,z,scene,false);
+   for(const off of [-.40,.40])box(.065,.42,.065,fence,c.side*20.9,.21,z+off,scene,false)
+  }
  }
  // Low physical street-edge barriers, interrupted at doorways and accessible alleys.
  for(const side of [-1,1])for(let z=-49;z<=49;z+=2){
