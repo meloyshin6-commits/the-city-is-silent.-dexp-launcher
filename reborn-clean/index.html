@@ -183,8 +183,102 @@ for(let i=0;i<wear.count;i++){wearDummy.position.set((vr()-.5)*12.4,.013,-51+vr(
 // Separate texture layers add age without grain or screen noise.
 function masonryTexture(brick=false){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=brick?'#888078':'#a2a19a';g.fillRect(0,0,512,512);const step=brick?32:128;for(let y=0;y<512;y+=step){const width=brick?96:256;for(let x=-(Math.floor(y/step)%2)*width/2;x<512;x+=width){const gray=Math.floor(125+vr()*28);g.fillStyle=brick?'rgb('+(gray+20)+','+(gray-8)+','+(gray-18)+')':'rgb('+(gray+20)+','+(gray+19)+','+(gray+12)+')';g.fillRect(x+1,y+1,width-2,step-2)}}for(let i=0;i<24;i++){let x=vr()*512,y=vr()*512;const a=g.createLinearGradient(x,y,x+12,y);a.addColorStop(0,'rgba(32,34,29,0)');a.addColorStop(.5,'rgba(32,34,29,.13)');a.addColorStop(1,'rgba(32,34,29,0)');g.fillStyle=a;g.fillRect(x,y,12,40+vr()*140)}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t}
 const brickSurface=masonryTexture(true),panelSurface=masonryTexture(false);
-const buildingPalette=[0xc0b8a4,0xaeb5ad,0xb5a69a,0x9ba5a3,0xb7b8ad];const buildingMats=buildingPalette.map((c,i)=>{const m=facade.clone();m.color.set(c);m.map=i===2?brickSurface:i===3?panelSurface:facade.map;return m});const darkWindow=mat(0x172327,.92);const plywood=mat(0x71624c,.95);const sillMat=mat(0x7d8178,.86);
-function building(x,z,w,d,h){let g=new T.Group();g.position.set(x,0,z);scene.add(g);box(w,h,d,buildingMats[Math.floor(vr()*buildingMats.length)],0,h/2,0,g);box(w+.24,.24,d+.24,trim,0,h+.12,0,g);for(let f=0;f<Math.floor(h/2.8);f++){let yy=1.8+f*2.75;for(let zz=-d/2+1.5;zz<d/2-.5;zz+=2.7){let side=x<0?1:-1;box(.1,1.5,1.65,black,side*(w/2+.025),yy,zz,g);const windowRoll=vr();box(.12,1.24,1.41,windowRoll<.2?darkWindow:windowRoll<.29?plywood:glass,side*(w/2+.09),yy,zz,g);box(.14,.07,1.5,trim,side*(w/2+.14),yy,zz,g);if(profile.settings.graphics!=='low')box(.24,.09,1.67,sillMat,side*(w/2+.18),yy-.75,zz,g,false);box(.14,1.25,.065,trim,side*(w/2+.14),yy,zz,g)}}if(profile.settings.graphics!=='low'){const face=x<0?1:-1;for(let floor=1;floor<Math.floor(h/2.75);floor++)box(.10,.10,d,trim,face*(w/2+.065),floor*2.75,0,g,false);box(.10,.32,d,concrete,face*(w/2+.09),.38,0,g,false);for(let edge of [-1,1])box(.12,h,.16,trim,face*(w/2+.08),h/2,edge*(d/2-.16),g,false);if(h>6){box(w*.32,.48,d*.20,concrete,w*.19,h+.24,-d*.20,g,false);box(w*.15,.74,d*.13,trim,-w*.22,h+.37,d*.23,g,false)}}box(w+.1,.18,d+.1,concrete,0,.2,0,g);obstacles.push({x,z,w:w/2+.4,d:d/2+.4});const side=x<0?-1:1;const doorZ=z;box(.14,2.1,1.1,black,-side*(w/2+.12),1.05,0,g);roomDoors.push({id:roomDoors.length,x:side*9,z:doorZ,looted:false})}
+// Architecture pass: reusable materials and façade elements; retain the exact collision and entrance data.
+const buildingPalette=[0xc0b8a4,0xaeb5ad,0xb5a69a,0x9ba5a3,0xb7b8ad];
+const buildingMats=buildingPalette.map((c,i)=>{const m=facade.clone();m.color.set(c);m.map=i===2?brickSurface:i===3?panelSurface:facade.map;return m});
+const darkWindow=mat(0x172327,.92),plywood=mat(0x71624c,.95),sillMat=mat(0x7d8178,.86);
+const facadeFrame=mat(0x5c625b,.84,.12),facadeMetal=mat(0x454d49,.78,.28),facadeWood=mat(0x81725b,.98);
+const entranceDoor=mat(0x3e4945,.86,.14),entranceGlass=mat(0x34464b,.43,.12);
+const roofSurface=mat(0x686b63,.96),roofEdge=mat(0x535951,.91);
+const archLow=profile.settings.graphics==='low',archHigh=profile.settings.graphics==='high';
+function brokenPane(){
+ const c=document.createElement('canvas');c.width=128;c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle='#28383b';ctx.fillRect(0,0,128,128);
+ ctx.fillStyle='#151e20';ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(91,0);ctx.lineTo(70,39);ctx.lineTo(115,82);ctx.lineTo(79,110);ctx.lineTo(21,83);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#657170';ctx.lineWidth=1.3;
+ for(const p of [[[0,45],[70,39],[128,12]],[[0,103],[21,83],[70,39],[97,128]],[[70,39],[115,82],[128,94]]]){ctx.beginPath();ctx.moveTo(...p[0]);for(const pt of p.slice(1))ctx.lineTo(...pt);ctx.stroke()}
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshStandardMaterial({map,roughness:.65,metalness:.08});
+}
+const damagedGlass=brokenPane();
+function building(x,z,w,d,h){
+ const g=new T.Group();g.position.set(x,0,z);scene.add(g);
+ const face=x<0?1:-1,wall=face*w/2,material=buildingMats[Math.floor(vr()*buildingMats.length)];
+ const floors=Math.floor(h/2.8),shop=[0,2,6,9].includes(cfg.chapter),cottage=[1,7].includes(cfg.chapter);
+ box(w,h,d,material,0,h/2,0,g);
+ box(w+.24,.24,d+.24,trim,0,h+.12,0,g);
+ // Window openings are composed of recessed-looking dark reveals, panes and frames.
+ for(let f=0;f<floors;f++){
+  const yy=1.8+f*2.75;
+  for(let zz=-d/2+1.5;zz<d/2-.5;zz+=2.7){
+   const roll=vr();
+   if(f===0&&Math.abs(zz)<1.55)continue;
+   const storefront=shop&&f===0;
+   const ww=storefront?2.12:1.65,wh=storefront?1.86:1.5,wy=storefront?1.53:yy;
+   const pane=roll<.17?darkWindow:roll<.29?plywood:roll<.40?damagedGlass:glass;
+   box(.10,wh,ww,black,wall+face*.025,wy,zz,g,false);
+   box(.12,wh-.24,ww-.23,pane,wall+face*.09,wy,zz,g,false);
+   for(const side of [-1,1]){
+    box(.145,.065,ww,facadeFrame,wall+face*.15,wy+side*(wh/2-.035),zz,g,false);
+    box(.145,wh-.08,.065,facadeFrame,wall+face*.15,wy,zz+side*(ww/2-.04),g,false)
+   }
+   if(pane===plywood&&!archLow){
+    for(const dy of [-.25,.25])box(.065,.14,ww-.12,facadeWood,wall+face*.175,wy+dy,zz,g,false);
+   }else if(pane!==darkWindow){
+    box(.145,wh-.12,.06,facadeFrame,wall+face*.15,wy,zz,g,false);
+    if(!archLow&&!storefront)box(.145,.06,ww-.12,facadeFrame,wall+face*.15,wy+.18,zz,g,false)
+   }
+   if(!archLow)box(.24,.09,ww+.12,sillMat,wall+face*.18,wy-wh/2-.015,zz,g,false);
+   // Shallow balcony slabs and railings: above head height, never on a walkable surface.
+   if(!archLow&&f>0&&[0,6,7].includes(cfg.chapter)&&roll>.77){
+    box(.68,.13,ww+.26,sillMat,wall+face*.36,wy-wh/2-.08,zz,g,false);
+    const railX=wall+face*.67;
+    box(.055,.055,ww+.18,facadeMetal,railX,wy-wh/2+.72,zz,g,false);
+    box(.055,.055,ww+.18,facadeMetal,railX,wy-wh/2+.14,zz,g,false);
+    for(const off of [-.65,0,.65])box(.055,.68,.055,facadeMetal,railX,wy-wh/2+.4,zz+off,g,false);
+   }
+  }
+ }
+ if(!archLow){
+  for(let floor=1;floor<floors;floor++)box(.10,.10,d,trim,wall+face*.065,floor*2.75,0,g,false);
+  box(.10,.32,d,concrete,wall+face*.09,.38,0,g,false);
+  for(const edge of [-1,1]){
+   box(.12,h,.16,trim,wall+face*.08,h/2,edge*(d/2-.16),g,false);
+   box(.10,h-.4,.10,facadeMetal,wall+face*.17,h/2,edge*(d/2-.42),g,false)
+  }
+  if(h>6){
+   box(w*.32,.48,d*.20,concrete,w*.19,h+.24,-d*.20,g,false);
+   box(w*.15,.74,d*.13,trim,-w*.22,h+.37,d*.23,g,false);
+   if(archHigh)for(const dz of [-.3,.3])box(w*.12,.16,.12,roofEdge,-w*.22,h+.80,d*.23+dz,g,false)
+  }
+  if(cottage){
+   const rise=.95;
+   for(const side of [-1,1]){
+    const roof=box(Math.hypot(w/2,rise)+.24,.13,d+.42,roofSurface,side*w/4,h+.20+rise/2,0,g,false);
+    roof.rotation.z=-side*Math.atan2(rise,w/2)
+   }
+   box(.14,.14,d+.44,roofEdge,0,h+rise+.24,0,g,false)
+  }else if(shop){
+   box(.22,.27,Math.min(5,d*.6),roofEdge,wall+face*.13,2.95,0,g,false);
+  }
+ }
+ box(w+.1,.18,d+.1,concrete,0,.2,0,g);
+ // Center entrance aligned with the unchanged activation zone.
+ box(.14,2.22,1.30,black,wall+face*.12,1.11,0,g,false);
+ box(.15,2.02,1.08,entranceDoor,wall+face*.19,1.02,0,g,false);
+ box(.04,.66,.80,entranceGlass,wall+face*.28,1.54,0,g,false);
+ for(const side of [-1,1])box(.18,2.16,.075,facadeFrame,wall+face*.22,1.08,side*.57,g,false);
+ box(.18,.075,1.22,facadeFrame,wall+face*.22,2.16,0,g,false);
+ box(.055,.055,.15,facadeMetal,wall+face*.30,1.04,.39,g,false);
+ if(!archLow){
+  box(.92,.10,1.82,roofEdge,wall+face*.44,2.43,0,g,false);
+  box(.38,.09,1.47,concrete,wall+face*.23,.045,0,g,false);
+  box(.14,.22,.20,facadeMetal,wall+face*.13,2.24,.89,g,false);
+ }
+ obstacles.push({x,z,w:w/2+.4,d:d/2+.4});
+ const side=x<0?-1:1,doorZ=z;
+ roomDoors.push({id:roomDoors.length,x:side*9,z:doorZ,looted:false})
+}
 const patterns=[[10,11,10],[6,7,3.7],[13,17,8],[9,22,5],[15,21,7],[12,19,5],[12,12,17],[8,9,6],[10,16,4],[14,18,8]];
 const [bw,bd,bh]=patterns[cfg.chapter];for(let side of [-1,1])for(let i=0;i<6;i++){const z=-45+i*18+(rand()-.5)*2;building(side*(12+bw/2),z,bw+rand(),Math.min(16,bd+rand()),bh+rand()*bh*.3)}
 if([1,7].includes(cfg.chapter)){const bark=mat(0x4e4438),leaves=mat(cfg.chapter===7?0x9daaa4:0x465d3d);for(let side of [-1,1])for(let z=-48;z<52;z+=8){let g=new T.Group();g.position.set(side*11,0,z);scene.add(g);cyl(.1,.18,3,bark,0,1.5,0,g);cyl(0,1.25,3.6,leaves,0,3.7,0,g)}}
