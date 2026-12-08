@@ -22,9 +22,10 @@ window.__runCampaignTest=()=>{
       const doors=roomDoors.filter(d=>!d.looted&&!blocked(d.x,d.z));
       check(doors.length>0,'no reachable building');
       clearPoint(new T.Vector3(doors[0].x,0,doors[0].z));
-      roomCooldown=0;enterBuilding(doors[0]);check(room,'building did not open');
+      roomCooldown=0;advance();check(room,'automatic building entry failed');
       killAll();clearPoint(room.cache.position);check(room.door.looted,'cache not acquired');
-      player.root.position.set(80,0,4.6);roomCooldown=0;leaveBuilding();check(!room,'building did not close');
+      player.root.position.set(80,0,4.6);roomCooldown=0;advance();check(!room,'automatic building exit failed');
+      for(let j=0;j<20;j++)advance();check(!room,'building re-entered without leaving doorway');
     }else if(objectives.length){
       for(const g of [...objectives])if(objectives.includes(g))clearPoint(g.position);
     }
