@@ -21,7 +21,7 @@ jobs:
           ref: main
       - uses: actions/checkout@v4
         with:
-          ref: bef0b5597f12ab43bea3f7e1108dc7f3dd9703a6
+          ref: 959c9d5dd38fb2f49f57cbcf7b8aea3fb7c8e3f5
           path: reborn-source
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -70,35 +70,41 @@ jobs:
                 page.on('pageerror',e=>errors.push(e.message));
                 await page.route('**/*',r=>{if(!r.request().url().startsWith('http://127.0.0.1:8765/')&&!r.request().url().startsWith('blob:http://127.0.0.1:8765/')&&!r.request().url().startsWith('data:')){external.push(r.request().url());return r.abort()}return r.continue()});
                 await page.goto(url,{waitUntil:'domcontentloaded'});
-                await page.getByRole('button',{name:'Начать операцию',exact:true}).waitFor({timeout:90000});
+                await page.waitForFunction(()=>!document.querySelector('#mapButton').disabled,{},{timeout:90000});
                 assert.equal(await page.locator('#error').textContent(),'');
                 const layout=await page.evaluate(()=>({w:document.getElementById('gameRoot').clientWidth,h:document.getElementById('gameRoot').clientHeight,rotated:document.getElementById('gameRoot').classList.contains('rotated')}));
                 assert(layout.w>layout.h,JSON.stringify(layout));
                 assert.equal(layout.rotated,height>width);
                 const start=page.locator('#start');
                 async function visibleStart(){const r=await start.boundingBox();assert(r&&r.x>=-1&&r.y>=-1&&r.x+r.width<=width+1&&r.y+r.height<=height+1,JSON.stringify(r))}
-                await visibleStart();
-                assert.equal(await page.locator('#menuActions button').count(),4);
+                assert(await start.isHidden());
+                assert.equal(await page.locator('#menuActions button:visible').count(),4);
                 for(const [id,expected] of [['mapButton','Кампания'],['armoryButton','Монеты'],['skillsButton','Уровень'],['settingsButton','Настройка управления']]){
                   await page.locator('#'+id).tap();
                   await page.locator('#extraPanel').waitFor({state:'visible'});
                   assert((await page.locator('#extraPanel').textContent()).includes(expected),id);
-                  await visibleStart();
+                  assert(await page.locator('#menuActions').isHidden());
+                  if(id==='mapButton')await visibleStart();else assert(await start.isHidden());
                   if(id==='armoryButton'){
                     for(const [label,body] of [['База','Уровень'],['Контракты','Контракты'],['События','События'],['Экипировка','Экипировка'],['Сундуки','Сундуки'],['Питомцы','Питомцы'],['Скины','Разведчик']]){
+                      await page.locator('#panelBack').tap();
                       await page.locator('#armoryButton').tap();
                       await page.locator('#extraPanel').getByRole('button',{name:label,exact:true}).tap();
                       assert((await page.locator('#extraPanel').textContent()).includes(body),label);
-                      await visibleStart();
+                      assert(await start.isHidden());
                     }
                   }
                   await page.locator('#panelBack').tap();
                   assert(await page.locator('#extraPanel').isHidden());
+                  assert(await start.isHidden());
+                  assert.equal(await page.locator('#menuActions button:visible').count(),4);
                 }
                 await page.locator('#settingsButton').tap();
                 await page.locator('#extraPanel').getByRole('button',{name:'Настройка управления',exact:true}).tap();
                 assert((await page.locator('#extraPanel input[type=range]').count())>=12);
                 await page.locator('#panelBack').tap();
+                await page.locator('#mapButton').tap();
+                await visibleStart();
                 await page.locator('#start').tap();
                 await page.getByRole('button',{name:'Пропустить',exact:true}).tap();
                 await page.waitForFunction(()=>document.querySelector('#overlay').hidden,{},{timeout:20000});
@@ -130,7 +136,7 @@ jobs:
                 assert.deepEqual(external,[]);
                 await page.screenshot({path:name+'-'+width+'x'+height+'.png',timeout:45000});
                 await page.close();
-                console.log(name,width,height,'PASS: local assets, four main sections, seven armory submenus and back navigation, visible start, landscape stage, intro');
+                console.log(name,width,height,'PASS: local assets, four main sections, seven armory submenus and back navigation, single Play, campaign-only start, landscape stage, intro');
               }
             } finally {await browser.close()}
           }
