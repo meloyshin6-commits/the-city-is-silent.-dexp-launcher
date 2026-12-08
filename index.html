@@ -37,7 +37,7 @@
     <img class="gm-cover" src="./assets/loading-street.webp" alt="" fetchpriority="high" decoding="async">
     <div class="gm-shade"></div>
     <div class="gm-intro" hidden><video playsinline muted autoplay preload="auto"></video><button type="button">Пропустить</button></div>
-    <div class="gm-loading" hidden role="status">Загрузка миссии…</div>
+    <div class="gm-cinematic" hidden><canvas class="gm-story-canvas" aria-label="Сюжетная сцена"></canvas><div class="gm-cine-heading"><small data-cine-chapter></small><strong data-cine-title></strong></div><div class="gm-cine-caption"><span data-cine-speaker></span><p data-cine-line></p></div><div class="gm-cine-controls"><button type="button" data-cine-sound>Звук</button><button type="button" data-cine-skip>Пропустить</button></div><div class="gm-cine-progress"><i></i></div></div><div class="gm-loading" hidden role="status">Загрузка миссии…</div>
     <div class="gm-hud" hidden><div class="gm-hud-top">
       <div class="gm-stats"><div><small>ЗДОРОВЬЕ</small><b data-hp>100</b></div><div><small><span class="gm-weapon-art" data-weapon-icon></span><span data-weapon-name>ПИСТОЛЕТ</span></small><b data-ammo>8 / 24</b></div><div><small>ДЕНЬГИ</small><b class="gm-wallet">0</b></div><div><small>КРИСТАЛЛЫ</small><b data-gems>0</b></div><div><small>ОПЫТ</small><b data-xp>0</b></div></div>
       <button type="button" class="gm-close cursor-interaction" aria-label="Выйти в меню">×</button><div class="gm-mission"><small>ЗАДАНИЕ</small><strong data-objective aria-live="polite"></strong></div><div class="gm-navigation"><div class="gm-route-progress"><i></i><i></i><i></i><i></i><span data-route-label></span></div><div class="gm-target-direction" hidden data-target-direction></div></div><button type="button" class="gm-interact" hidden>Войти</button></div>
@@ -238,6 +238,19 @@
 #gorod-molchit .gm-map-node.next-mission{border-color:#f0cc85;box-shadow:0 0 0 5px #d5bd71;animation:gm-next-pulse 2s ease-in-out infinite}
 @keyframes gm-next-pulse{50%{box-shadow:0 0 0 9px #d5bd7140}}
 @media(prefers-reduced-motion:reduce){#gorod-molchit .gm-map-node.next-mission{animation:none}}
+
+#gorod-molchit .gm-cinematic{position:absolute;inset:0;z-index:30;background:#080d11;overflow:hidden}
+#gorod-molchit .gm-story-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#gorod-molchit .gm-cine-heading{position:absolute;top:calc(var(--safe-t) + 4px);left:calc(var(--safe-l) + 10px);right:calc(var(--safe-r) + 10px);display:flex;flex-direction:column;gap:4px;text-shadow:0 2px 6px #000;pointer-events:none}
+#gorod-molchit .gm-cine-heading small{font-size:10px;letter-spacing:.08em;color:#d4be96}
+#gorod-molchit .gm-cine-heading strong{font-size:16px;letter-spacing:.04em}
+#gorod-molchit .gm-cine-caption{position:absolute;left:50%;bottom:calc(var(--safe-b) + 20px);transform:translateX(-50%);width:min(65%,500px);text-align:center;background:#080d13b8;padding:6px 12px;border-radius:4px;pointer-events:none}
+#gorod-molchit .gm-cine-caption span{color:#d8b981;font-weight:700;font-size:10px}
+#gorod-molchit .gm-cine-caption p{font-size:13px;margin:3px 0;max-width:none;line-height:1.35;color:#f0eee6}
+#gorod-molchit .gm-cine-controls{position:absolute;right:var(--safe-r);bottom:var(--safe-b);display:flex;flex-direction:column;gap:4px}
+#gorod-molchit .gm-cine-controls button{font-size:10px;padding:7px 10px;min-height:28px;background:#1a262ce8;border:1px solid #596969;border-radius:4px}
+#gorod-molchit .gm-cine-progress{position:absolute;bottom:0;left:0;right:0;height:3px;background:#252e33}
+#gorod-molchit .gm-cine-progress i{height:100%;display:block;background:#d9b786}
 </style>
 <script>
 (() => {
@@ -282,7 +295,7 @@
   function roadside(st,x,y,margin=8){const b=streetBounds(st,x);return (y<b.top-margin||y>b.bottom+margin)&&!st.lanes.some(l=>Math.abs(y-l.y)<l.width/2+margin+10)&&!st.connectors.some(c=>Math.abs(x-c.x)<c.width/2+margin+10&&y>c.from-margin&&y<c.to+margin);}
   // Ten district plans. Every traversable corridor and obstacle shares the same world coordinates.
   const SECTORS=[
-    {name:'Жилой район',place:'Кварталы и дворы',goal:'Спасти напарника и выяснить, куда эвакуировали учёных.',end:'Медик подтвердил заражение напарника. В пригороде остались журналы эвакуации.',ground:'#4d5650',road:'#424b50',lanes:[148,420],width:76,mode:'blocks'},
+    {name:'Жилой район',place:'Кварталы и дворы',goal:'Спасти гражданских и найти сведения о возможном лекарстве для напарника.',end:'Медик подтвердил заражение напарника. В пригороде остались журналы эвакуации.',ground:'#4d5650',road:'#424b50',lanes:[148,420],width:76,mode:'blocks'},
     {name:'Пригород',place:'Посёлки и лесные просеки',goal:'Найти врача и журнал эвакуации исследовательской группы.',end:'Врач оставил координаты больницы. Там изучали первые случаи заражения.',ground:'#53634b',road:'#77715a',lanes:[132,435],width:64,mode:'cottages'},
     {name:'Больница',place:'Корпуса и служебные дворы',goal:'Забрать анализы крови и историю экспериментального препарата.',end:'Архив указывает на подземный узел связи. Нужен доступ к закрытой сети.',ground:'#646e6a',road:'#686f6e',lanes:[138,432],width:80,mode:'hospital'},
     {name:'Метро',place:'Депо и наземные подходы к тоннелям',goal:'Восстановить связь и получить координаты центра исследований.',end:'Радиосеть заработала. Лаборатория обесточена; нужен промышленный генератор.',ground:'#41474c',road:'#555b60',lanes:[150,420],width:66,mode:'rail'},
@@ -291,10 +304,10 @@
     {name:'Центр города',place:'Проспекты и перекрёстки',goal:'Найти архив проекта и маршрут через разрушенный город.',end:'Ключ найден. Северный район скрывает последний рабочий ретранслятор.',ground:'#5e5b55',road:'#4b5256',lanes:[136,434],width:94,mode:'avenues'},
     {name:'Северный район',place:'Заснеженные улицы и дворы',goal:'Запустить ретранслятор и установить связь с лабораторией.',end:'Получен ответ: образец сыворотки сохранился. Вход перекрыт военными.',ground:'#969f9e',road:'#6d7c83',lanes:[142,428],width:72,mode:'snow'},
     {name:'Военная база',place:'Казармы, ангары и КПП',goal:'Получить пропуск и открыть путь в исследовательский комплекс.',end:'Периметр открыт. Остаётся добыть экспериментальную сыворотку.',ground:'#626655',road:'#65695d',lanes:[140,430],width:82,mode:'base'},
-    {name:'Лаборатория',place:'Корпуса комплекса и технические проходы',goal:'Найти экспериментальную сыворотку и вернуть её напарнику.',end:'Сыворотка доставлена. Напарник получил инъекцию. Его состояние стабилизируется.',ground:'#718181',road:'#596c70',lanes:[142,428],width:78,mode:'lab'}
+    {name:'Лаборатория',place:'Корпуса комплекса и технические проходы',goal:'Найти экспериментальную сыворотку и вернуть её напарнику.',end:'Герой добыл сыворотку, но опоздал. Напарник уже превратился. Город снова замолчал.',ground:'#718181',road:'#596c70',lanes:[142,428],width:78,mode:'lab'}
   ];
   const STORY_BEATS=[
-    ['Найти напарника','Запас медикаментов','Радиосвязь с медиками','Аптечный склад','Зачистка двора','Образцы заражённых','Эвакуационный груз','Спасти медика','Журнал карантина','Прорыв блокады'],
+    ['Спасти выжившего','Запас медикаментов','Радиосвязь с медиками','Аптечный склад','Зачистка двора','Образцы заражённых','Эвакуационный груз','Спасти медика','Журнал карантина','Прорыв блокады'],
     ['Поиск врача','Журнал эвакуации','Сигнал из посёлка','Медпункт','Зачистка просеки','Следы инфекции','Оборудование врача','Спасти проводника','Координаты больницы','Выход из посёлка'],
     ['Поиск лаборанта','История болезни','Связь с архивом','Медицинский запас','Зачистка корпуса','Образцы для анализа','Холодильный контейнер','Эвакуация врача','Архив препарата','Прорыв карантина'],
     ['Спасти связиста','Схема сети','Радиоузлы','Служебные запасы','Зачистка депо','Образцы из тоннеля','Коммутационный блок','Спасти техника','Координаты комплекса','Последний ретранслятор'],
@@ -461,7 +474,7 @@
     const previous=document.createElement('button'),next=document.createElement('button'),sector=document.createElement('strong'),home=document.createElement('button');
     previous.textContent='‹';next.textContent='›';home.textContent='К текущей миссии';bar.append(previous,sector,next,home);
     function draw(){const w=map.clientWidth||680,h=map.clientHeight||200;fit=Math.min(w/W,h/H);const z=fit*zoom,ww=W*z,hh=H*z;offset.x=ww>w?clamp(offset.x,w-ww,0):(w-ww)/2;offset.y=hh>h?clamp(offset.y,h-hh,0):(h-hh)/2;world.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+z+')';}
-    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Найди напарника. Последний сигнал пришёл из жилого квартала.':c.description)+' '+SECTORS[c.chapter].goal+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
+    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Спаси человека по радиосигналу. Напарник остаётся под наблюдением на базе.':c.description)+' '+SECTORS[c.chapter].goal+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
     function sectorMap(ch,n){
       chapter=clamp(ch,0,9);sector.textContent=String(chapter+1).padStart(2,'0')+' · '+SECTORS[chapter].name;previous.disabled=chapter===0;next.disabled=chapter===9;zoom=1;offset={x:0,y:0};
       pts=Array.from({length:10},(_,i)=>({x:88+(i%5)*185,y:i<5?105+Math.sin(i*2.2+chapter)*25:285+Math.cos(i*1.9+chapter)*23}));for(let i=5;i<10;i++)pts[i].x=828-(i-5)*185;
@@ -606,7 +619,7 @@
     const extras={'Разведчик':'<path d="M24 24L19 25L16 36L24 37M52 25L57 25L62 36L55 38" fill="#8ca99a"/><rect x="34" y="30" width="12" height="8" rx="2" fill="#233b3a"/><path d="M47 25V17" stroke="#9cae98" stroke-width="2"/>','Спецназ':'<path d="M25 25L15 27L15 34L27 36M55 25L65 27V34L53 36" fill="#363e49" stroke="#a0a9ac"/><path d="M30 21L50 21L47 28H33Z" fill="#172429"/><rect x="34" y="13" width="12" height="4" rx="2" fill="#586c72"/><path d="M28 34H52M32 29V38M48 29V38" stroke="#859095" stroke-width="2"/>','Пустыня':'<path d="M28 18Q25 4 40 4Q54 4 52 20L47 29L32 29Z" fill="#bfa577"/><path d="M30 20L50 20L47 26L34 26Z" fill="#775d3c"/><path d="M26 26L54 39L50 44L25 31Z" fill="#d5b986"/><path d="M32 13H48" stroke="#344b4d" stroke-width="4"/>','Обычный':'<path d="M27 29L35 33L31 38M49 24L45 31L53 34" stroke="#b2be81" fill="none"/>','Мутант':'<path d="M26 22L17 24L12 36L25 40L30 31M54 22L63 24L68 36L55 40L50 31" fill="#718d3e" stroke="#354926"/><path d="M32 10L29 3L39 8L47 2L50 12" fill="#a4bc55"/><path d="M30 27L36 33L40 26L45 34L51 26" stroke="#a8d05a" stroke-width="3"/>','Ледяной':'<path d="M24 26L14 17L18 37L27 38M54 26L66 17L62 39L52 38" fill="#a0d4de" stroke="#557b95"/><path d="M29 12L33 2L41 8L48 1L52 13" fill="#a6dfea"/><path d="M30 30L41 40L51 29M40 26V43" stroke="#b2e8e7" stroke-width="2" fill="none"/>'};body+=extras[name]||'';body+='<path d="M31 29L34 29M44 29L47 29M31 49H37M44 49H50" stroke="#e1e2ca" stroke-opacity=".35" stroke-width="1.2"/>';if(!portrait)body='<g class="gm-skin-motion">'+body+'</g>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(portrait?'14 2 52 41':'0 0 80 64')+'" aria-hidden="true">'+(!portrait?'<ellipse cx="40" cy="58" rx="24" ry="3" fill="#101819"/><ellipse cx="40" cy="58" rx="22" ry="2" fill="none" stroke="#6c9181" opacity=".65"/>':'')+body+'</svg>';
   }
-  function settings(){openPanel('НАСТРОЙКИ');btn('Настроить управление',controlEditor);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровой прогресс и настройки сохраняются локально на устройстве. Игра не требует регистрации, не содержит встроенной аналитики или реальных платежей. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('Удалить локальный прогресс можно через очистку данных сайта или приложения. Политика относится к текущей тестовой версии.');btn('Назад к настройкам',settings);};panel.append(legal);}
+  function settings(){openPanel('НАСТРОЙКИ');btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровой прогресс и настройки сохраняются локально на устройстве. Игра не требует регистрации, не содержит встроенной аналитики или реальных платежей. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('Удалить локальный прогресс можно через очистку данных сайта или приложения. Политика относится к текущей тестовой версии.');btn('Назад к настройкам',settings);};panel.append(legal);}
   function controlEditor(){
     openPanel('НАСТРОЙКА УПРАВЛЕНИЯ');panel.classList.add('gm-control-editor');
     const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
@@ -769,7 +782,7 @@
     playing=true;
     menu.hidden=true; hud.hidden=false;
     get('[data-weapon-icon]').innerHTML=art(profile.gun);get('[data-weapon-name]').textContent=profile.gun.toUpperCase();hp.textContent=String(game.maxHp);ammo.textContent=game.clip+' / '+game.reserve;refreshWallet();panel.hidden=true;interact.hidden=true;
-    for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;updateMissionUI(0);if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else{setMission('Высадка',game.missionLevel===1?'Борт 07: Напарник пропал. Последний сигнал — из жилого квартала. Найди его.':SECTORS[cfg().chapter].goal);chapterCard('ОПЕРАЦИЯ '+String(game.missionLevel).padStart(3,'0'),game.missionLevel===1?'СИГНАЛ':cfg().task.title.toUpperCase(),game.missionLevel===1?'Жилой квартал · 06:42 · Карантинная зона':SECTORS[cfg().chapter].goal,3.8);}
+    for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;updateMissionUI(0);if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else{setMission('Высадка',game.missionLevel===1?'Борт 07: Напарник на базе. Спаси выжившего в жилом квартале.':SECTORS[cfg().chapter].goal);chapterCard('ОПЕРАЦИЯ '+String(game.missionLevel).padStart(3,'0'),game.missionLevel===1?'СИГНАЛ':cfg().task.title.toUpperCase(),game.missionLevel===1?'Жилой квартал · 06:42 · Карантинная зона':SECTORS[cfg().chapter].goal,3.8);}
   }
   function loadingArt(c){
     const pal=[['#25353a','#637b78','#b9ac85'],['#332c29','#82694e','#c5a27c'],['#23352d','#637e50','#b2b894'],['#242e40','#62778b','#afbbcb'],['#3c3526','#89784c','#c7aa70'],['#243a42','#5f7c82','#9aafac'],['#342b29','#92634d','#d5a064'],['#263744','#8b9daa','#e0e0d1'],['#333632','#818778','#c0bba0'],['#342a2b','#87595b','#d0aa86']][c.district];
@@ -788,7 +801,8 @@
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(a);
   }
   function start(){
-    if(screen.dataset.scene==='loading'||playing) return;
+    if(screen.dataset.scene==='loading'||playing||cinematic) return;
+    if(selectedLevel===1&&!eventMode&&!storySeen(0)){playCinematic(0,start);return;}
     try{
       const Audio=window.AudioContext||window.webkitAudioContext;
       if(Audio && !sound)sound=new Audio();
@@ -801,6 +815,57 @@
     const bar=loading.querySelector('i');bar.style.width='15%';
     requestAnimationFrame(()=>{if(id!==loadJob)return;reset();bar.style.width='80%';requestAnimationFrame(()=>{if(id!==loadJob)return;bar.style.width='100%';requestAnimationFrame(()=>{if(id===loadJob)finishStart(true);});});});
   }
+  const FILMS=[["До того, как город замолчал",0,[[4,"street","Напарник","Слышишь? За дверью кто-то есть."],[3.4,"attack","Напарник","А-а! Убери его!"],[4,"wound","Герой","Держись. Я вытащу тебя отсюда."],[5,"base","Медик","Укус заражён. В закрытой лаборатории испытывали сыворотку."],[4,"departure","Герой","Я найду лекарство. Обещаю."]]],["След в пригород",1,[[4,"base","Медик","Состояние пока стабильное. Нашли журнал эвакуации учёных."],[4.5,"map","Борт 07","Ищи врача в пригороде. Он знает, куда увезли исследования."],[4,"departure","Герой","Держись, дружище. Я вылетаю."]]],["История болезни",2,[[4.5,"arrival","Герой","Врач оставил адрес больницы. Там всё началось."],[4.5,"base","Медик","У него поднимается температура. Нам нужны данные о препарате."],[4,"map","Борт 07","Следующая точка — больничный комплекс."]]],["Эфир",3,[[4.5,"documents","Герой","В архиве есть упоминание экспериментальной сыворотки."],[4.5,"map","Борт 07","Координаты скрыты в подземной сети. Депо — наш единственный шанс."],[4,"arrival","Герой","Сначала восстановлю связь."]]],["Потерянное питание",4,[[4.2,"documents","Борт 07","Связь восстановлена. Лаборатория обесточена."],[4.5,"base","Напарник","Не слышу тебя… Ты ещё там?"],[4.5,"arrival","Герой","Я здесь. Найду генератор и доберусь до них."]]],["Груз",5,[[4.5,"departure","Борт 07","Энергоблок на борту. Реагенты поступали через морской порт."],[4.5,"base","Медик","Он перестал узнавать людей. Я держу его в изоляторе."],[4,"arrival","Герой","Ещё немного."]]],["Ключ",6,[[4.5,"documents","Герой","Реагенты у нас. Осталось найти ключ проекта."],[4.5,"map","Борт 07","Архив в центре города. Проходы завалены."],[4,"arrival","Герой","Проберусь через кварталы."]]],["Север",7,[[4,"departure","Герой","Ключ найден."],[4.5,"base","Медик","Слышишь меня? Он больше не отвечает."],[4.5,"arrival","Борт 07","Северный ретранслятор. Только там можно связаться с лабораторией."]]],["Последний шанс",8,[[4.5,"documents","Учёный по радио","Образец сыворотки существует. Но военные закрыли периметр."],[4.5,"base","Медик","Я не могу гарантировать, что он останется человеком."],[4,"arrival","Герой","Дайте мне ещё немного времени."]]],["За периметром",9,[[4.5,"map","Борт 07","Пропуск принят. Вход в исследовательский комплекс открыт."],[4,"departure","Герой","Это последний вылет."],[4,"arrival","Герой","Я иду за тобой. Не сдавайся."]]],["Слишком поздно",9,[[4,"serum","Герой","Сыворотка… Наконец-то."],[4,"departure","Герой","Летим на базу. Немедленно."],[4,"emptybase","Герой","Где все? Почему дверь открыта?"],[4.5,"turned","Герой","Друг… Нет. Это я. Ты меня слышишь?"],[4.5,"approach","Герой","Прости. Я обещал, что не дам тебе превратиться."],[2.7,"lastshot","",""],[5,"grief","Герой","Я так и не успел."],[4,"credits","","THE CITY IS SILENT · VΛRS STUDIO"]]]];
+  let cinematic=null;
+  const cine=get('.gm-cinematic'),cineCanvas=get('.gm-story-canvas');
+  function storySeen(n){return Array.isArray(profile.storyFilms)&&profile.storyFilms.includes(n);}
+  function playCinematic(n,done=()=>{},replay=false){
+    if(cinematic||!FILMS[n])return;unlockAudio();release();
+    cinematic={n,film:FILMS[n],shot:0,time:0,elapsed:0,done,replay,lastDraw:-1,playedSound:false,previous:screen.dataset.scene};
+    menu.hidden=true;hud.hidden=true;loading.hidden=true;intro.hidden=true;panel.hidden=true;cine.hidden=false;screen.dataset.scene='cinematic';
+    get('[data-cine-chapter]').textContent=n===0?'ДЕНЬ 0 · ДО ПЕРВОЙ ОПЕРАЦИИ':'ДЕНЬ '+n+' · ПОСЛЕ ОПЕРАЦИИ '+n*10;
+    get('[data-cine-title]').textContent=FILMS[n][0].toUpperCase();showCineShot();
+  }
+  function showCineShot(){const c=cinematic,shot=c.film[2][c.shot];get('[data-cine-speaker]').textContent=shot[2];get('[data-cine-line]').textContent=shot[3];c.playedSound=false;}
+  function endCinematic(){const c=cinematic;if(!c)return;cinematic=null;cine.hidden=true;screen.dataset.scene=c.previous;menu.hidden=false;
+    if(!c.replay){if(!Array.isArray(profile.storyFilms))profile.storyFilms=[];if(!profile.storyFilms.includes(c.n))profile.storyFilms.push(c.n);save();}c.done();}
+  get('[data-cine-skip]').addEventListener('click',endCinematic);
+  get('[data-cine-sound]').addEventListener('click',unlockAudio);
+  function storyArchive(){openPanel('СЮЖЕТНЫЕ СЦЕНЫ');for(const [i,f] of FILMS.entries())if(i===0||profile.cleared.includes(i*10)||storySeen(i))btn(String(i).padStart(2,'0')+' · '+f[0],()=>playCinematic(i,storyArchive,true));}
+  function tickCinematic(dt){const c=cinematic;if(!c)return;c.time+=dt;c.elapsed+=dt;const duration=c.film[2][c.shot][0];if(c.time>=duration){c.time-=duration;c.shot++;if(c.shot>=c.film[2].length){endCinematic();return;}showCineShot();}
+    const total=c.film[2].reduce((a,b)=>a+b[0],0);get('.gm-cine-progress i').style.width=Math.min(100,c.elapsed/total*100)+'%';
+    if(c.elapsed-c.lastDraw>=.027){c.lastDraw=c.elapsed;drawCinematic(c);}}
+  function drawCinematic(c){
+    const target=cineCanvas.getContext('2d');if(!target)return;const old=ctx;ctx=target;
+    try{const W=960,H=420;if(cineCanvas.width!==W)cineCanvas.width=W;if(cineCanvas.height!==H)cineCanvas.height=H;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);
+      const [duration,kind]=c.film[2][c.shot],u=Math.min(1,c.time/duration),t=c.elapsed,zone=SECTORS[c.film[1]];
+      const indoor=['base','wound','emptybase','turned','approach','lastshot','grief','serum','documents'].includes(kind);
+      const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,indoor?'#142127':'#52636b');sky.addColorStop(.55,indoor?'#41494a':zone.ground);sky.addColorStop(1,'#11191e');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+      if(indoor){ctx.fillStyle='#283638';ctx.fillRect(0,55,W,205);ctx.fillStyle='#3c4848';ctx.fillRect(0,260,W,160);
+        for(let x=0;x<960;x+=160){ctx.strokeStyle='#151f24';ctx.lineWidth=3;ctx.strokeRect(x,57,160,202);}
+        for(let x=-600;x<1500;x+=140){ctx.strokeStyle='#73808035';ctx.beginPath();ctx.moveTo(480+(x-480)*.35,260);ctx.lineTo(x,420);ctx.stroke();}for(let y=270;y<420;y+=28){ctx.strokeStyle='#72808036';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(960,y);ctx.stroke();}
+        ctx.fillStyle='#121b21';ctx.fillRect(675,75,150,185);ctx.strokeStyle='#6b8486';ctx.lineWidth=5;ctx.strokeRect(675,75,150,185);ctx.fillStyle='#d5d9bb';ctx.fillRect(370,50,220,4);
+        const lamp=ctx.createRadialGradient(480,110,12,480,180,360);lamp.addColorStop(0,'#e1e9c92e');lamp.addColorStop(1,'#ffffff00');ctx.fillStyle=lamp;ctx.fillRect(0,0,W,H);
+        if(['base','wound','emptybase','grief','turned','approach','lastshot'].includes(kind)){ctx.fillStyle='#566a66';ctx.fillRect(530,245,190,40);ctx.fillStyle='#b1b8a6';ctx.fillRect(542,231,165,27);ctx.fillStyle='#657c77';ctx.fillRect(575,228,122,25);ctx.fillStyle='#9fb4a6';ctx.fillRect(533,233,35,22);ctx.fillStyle='#263337';ctx.fillRect(538,285,8,35);ctx.fillRect(703,285,8,35);}
+      }else{for(let j=0;j<14;j++){const h=hash(c.film[1]*971+j*337),x=j*76-35,y=115-h%65,w=45+h%50;ctx.fillStyle=j%2?'#303b42':'#3e4b50';ctx.fillRect(x,y,w,175-y);for(let a=7;a<w-8;a+=14)for(let b=y+12;b<166;b+=20){ctx.fillStyle=(j+a+b)%7===0?'#b9b08c':'#19282f';ctx.fillRect(x+a,b,7,9);}}
+        polygon([[0,240],[310,175],[660,175],[960,240],[960,420],[0,420]],zone.road);polygon([[0,240],[310,175],[330,175],[180,420],[0,420]],'#343e3b');polygon([[960,240],[660,175],[640,175],[780,420],[960,420]],'#343e3b');ctx.strokeStyle='#c2b79a88';ctx.lineWidth=3;ctx.setLineDash([14,18]);ctx.beginPath();ctx.moveTo(480,190);ctx.lineTo(480,420);ctx.stroke();ctx.setLineDash([]);
+        if(c.film[1]===7)for(let j=0;j<45;j++){const h=hash(j*992);oval((h%960+t*13)%960,(h>>>12)%420,1.3,1.3,'#d7e4e6a0');}}
+      const person=(x,y,a,size,skin='Разведчик',walk=0,motion=0,recoil=0)=>{ctx.save();ctx.translate(x,y);ctx.scale(size,size);drawPlayer(0,0,a,walk,motion,recoil,{skin,preview:true});ctx.restore();};
+      const infected=(x,y,a,size,attack=0,fall=0)=>{ctx.save();ctx.translate(x,y);ctx.scale(size,size);drawInfected({x:0,y:0,angle:a,visualSeed:4,life:1,maxLife:1,walk:t*4,motion:fall?0:.65,attack,fall,enemySkin:'Обычный'},fall>0);ctx.restore();};
+      if(kind==='street'){person(325+u*28,327,0,5,'Разведчик',t*5,.7);person(550+u*18,325,0,5,'Спецназ',t*5,.65);infected(790-u*55,320,Math.PI,4.7);}
+      else if(kind==='attack'){person(220+u*65,330,0,5.6,'Разведчик',t*6,.9);person(540,330,Math.PI,5.7,'Спецназ');infected(705-u*125,330,Math.PI,5.7,u>.52?.19:0);}
+      else if(kind==='wound'||kind==='base'){person(315,330,0,5.4);ctx.save();ctx.translate(610,250);ctx.rotate(-1.45);ctx.scale(3.7,3.7);drawPlayer(0,0,0,0,0,0,{skin:'Спецназ',preview:true});ctx.restore();oval(597,242,7,4,'#963d3a');if(kind==='base'){ctx.fillStyle='#a5c4ba';ctx.fillRect(755,164,50,33);ctx.strokeStyle='#54796a';ctx.beginPath();for(let j=0;j<10;j++){const x=760+j*4,y=182+(j%4===2?-10:j%4===3?5:0);if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();}}
+      else if(kind==='departure'){ctx.save();ctx.translate(480+u*220,285-u*110);ctx.scale(4-u*.9,4-u*.9);drawHelicopter(0,0,u*.5);ctx.restore();}
+      else if(kind==='arrival'){person(300+u*140,332,0,5,'Разведчик',t*5,.8);ctx.save();ctx.translate(150-u*70,240-u*70);ctx.scale(2.4,2.4);drawHelicopter(0,0,u*.6);ctx.restore();}
+      else if(kind==='map'){const x=190,y=102;ctx.fillStyle='#19282ce6';ctx.fillRect(x,y,580,230);ctx.strokeStyle='#b8c2ae';ctx.strokeRect(x,y,580,230);const pts=Array.from({length:10},(_,i)=>[x+55+(i%5)*117,y+(i<5?55:175)]);for(let j=5;j<10;j++)pts[j][0]=x+55+(9-j)*117;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.strokeStyle='#768b80';ctx.lineWidth=3;ctx.stroke();pts.forEach(([a,b],i)=>{oval(a,b,13,13,i<=c.film[1]?'#e1ba80':'#61716a');});ctx.fillStyle='#d6dcd0';ctx.font='600 17px system-ui';ctx.textAlign='center';ctx.fillText(zone.name.toUpperCase(),480,215);}
+      else if(kind==='documents'||kind==='serum'){person(280+u*38,333,0,5);ctx.fillStyle='#53605d';ctx.fillRect(500,180,250,95);ctx.fillStyle='#899c94';ctx.fillRect(510,170,230,18);if(kind==='serum'){const g=ctx.createRadialGradient(620,172,3,620,172,75);g.addColorStop(0,'#a5e5c95a');g.addColorStop(1,'#a5e5c900');ctx.fillStyle=g;ctx.fillRect(540,92,160,160);ctx.fillStyle='#bfc9bf';ctx.fillRect(580,163,72,12);ctx.fillStyle='#81c8a9';ctx.fillRect(590,165,38,8);ctx.fillStyle='#859d99';ctx.fillRect(652,167,20,3);}else{ctx.fillStyle='#d8d0b4';ctx.fillRect(555,151,95,34);ctx.strokeStyle='#687d78';for(let j=0;j<5;j++){ctx.beginPath();ctx.moveTo(563,156+j*5);ctx.lineTo(630,156+j*5);ctx.stroke();}}}
+      else if(kind==='emptybase')person(270+u*95,332,0,5.5,'Разведчик',t*4,.7);
+      else if(['turned','approach','lastshot','grief'].includes(kind)){const shot=kind==='lastshot'&&u>.43,grief=kind==='grief',fallen=grief?1:shot?Math.min(1,(u-.43)*3):0;person(310+(grief?60:0),330,0,5.5,'Разведчик',0,0,shot&&u<.55?1:0);infected(680-(kind==='approach'?u*125:kind==='turned'?u*55:125),330,Math.PI,5.5,kind==='approach'?.1:0,fallen);if(shot&&u<.52){ctx.fillStyle='#f1d4a875';ctx.fillRect(0,0,W,H);}if(grief){ctx.fillStyle='#96c0af';ctx.fillRect(490,320,33,5);ctx.fillStyle='#c4cec5';ctx.fillRect(522,321,7,2);}}
+      else if(kind==='credits'){ctx.fillStyle='#080d11';ctx.fillRect(0,0,W,H);ctx.fillStyle='#dadbd0';ctx.textAlign='center';ctx.font='800 44px system-ui';ctx.fillText('THE CITY IS SILENT',480,202);ctx.font='500 16px system-ui';ctx.fillText('VΛRS STUDIO',480,240);}
+      if(!c.playedSound&&c.time>(kind==='lastshot'?duration*.43:.12)){c.playedSound=true;if(kind==='lastshot')foley('pistol',.5);else if(kind==='departure'||kind==='arrival')foley('rotor',.22);else if(kind==='attack'||kind==='turned')foley('growl',.28);else if(profile.music&&sound?.state==='running')tone(65,49,1.2,.045,'triangle');}
+      const vignette=ctx.createRadialGradient(480,215,100,480,215,540);vignette.addColorStop(0,'#050a1000');vignette.addColorStop(1,'#050a10b0');ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);const fade=Math.max(0,1-c.time/.25,1-(duration-c.time)/.25);if(fade>0){ctx.fillStyle='rgba(0,0,0,'+fade+')';ctx.fillRect(0,0,W,H);}
+    }finally{ctx=old;}
+  }
   function showIntro(){
     if(introSeen||playing){screen.dataset.scene='title';menu.hidden=false;return;}
     screen.dataset.scene='loading';menu.hidden=true;intro.hidden=false;video.muted=true;
@@ -809,6 +874,7 @@
     try{const playback=video.play();if(playback&&typeof playback.catch==='function')playback.catch(beginMission);}catch{beginMission();}
   }
   function showMenu(won){
+    const storyChapter=won===true&&!eventMode&&game.missionLevel%10===0?game.missionLevel/10:null;
     screen.dataset.scene=won===null?'title':'result';
     playing=false; hud.hidden=true; menu.hidden=false;panel.hidden=true;interact.hidden=true; release();if(eventMode){profile.best=Math.max(profile.best,game.kills);save();}else if(won===true){addXP(10+game.missionLevel*3);if(!profile.cleared.includes(game.missionLevel))profile.cleared.push(game.missionLevel);profile.unlocked=Math.min(100,Math.max(profile.unlocked,game.missionLevel+1));selectedLevel=Math.min(100,game.missionLevel+1);save();}eventMode=false;
     const title=get('[data-title]');
@@ -820,9 +886,10 @@
       subtitle.textContent='В эфире тишина. Но кто-то ещё зовёт на помощь.';
     }else{
       title.lang='ru';
-      title.innerHTML=won?(game.missionLevel===100?'СИГНАЛ<br>ВОССТАНОВЛЕН':game.missionLevel%10===0?'СЕКТОР<br>ПРОЙДЕН':'МИССИЯ<br>ВЫПОЛНЕНА'):'СВЯЗЬ<br>ПОТЕРЯНА';
-      subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых: '+game.kills+(won&&game.missionLevel===100?' · Кампания завершена!':'.');if(won&&game.missionLevel===1)subtitle.textContent='Напарник укушен. Медик ждёт на базе. В лаборатории может быть лекарство.';else if(won&&game.missionLevel%10===0)subtitle.textContent=SECTORS[cfg().chapter].end;get('[data-menu-status]').textContent='Получено: '+(profile.coins-game.startMoney)+' денег · '+(profile.crystals-game.startGems)+' кристаллов · '+(profile.xp-game.startXP)+' XP'+(won&&game.missionLevel<100?' · Следующая операция открыта':'');
+      title.innerHTML=won?(game.missionLevel===100?'ГОРОД<br>МОЛЧИТ':game.missionLevel%10===0?'СЕКТОР<br>ПРОЙДЕН':'МИССИЯ<br>ВЫПОЛНЕНА'):'СВЯЗЬ<br>ПОТЕРЯНА';
+      subtitle.textContent='Уровень '+game.missionLevel+' · '+Math.floor(game.time/60)+' мин '+Math.floor(game.time%60)+' с · Заражённых: '+game.kills+(won&&game.missionLevel===100?' · Кампания завершена!':'.');if(won&&game.missionLevel===1)subtitle.textContent='Выживший эвакуирован. Поиски лекарства для напарника продолжаются.';else if(won&&game.missionLevel%10===0)subtitle.textContent=SECTORS[cfg().chapter].end;get('[data-menu-status]').textContent='Получено: '+(profile.coins-game.startMoney)+' денег · '+(profile.crystals-game.startGems)+' кристаллов · '+(profile.xp-game.startXP)+' XP'+(won&&game.missionLevel<100?' · Следующая операция открыта':'');
     }
+    if(storyChapter!==null&&!storySeen(storyChapter))playCinematic(storyChapter,()=>{});
   }
   function nearGeometry(x,tiles){const i=Math.floor(x/1100);return [...(tiles[i]||[]),...(x%1100<48?tiles[i-1]||[]:[]),...(x%1100>1052?tiles[i+1]||[]:[])];}
   function openAt(x,y,r){
@@ -929,12 +996,12 @@
     const c=cfg();game.stage=1;game.taskBase=game.kills;game.taskCount=game.task==='loot'?game.looted.size:0;
     if(['relay','cargo'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x),safeTaskPoint(Math.min(exit.x-500,survivor.x+560))];
     else if(['intel','clear','samples'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x)];
-    setMission(c.task.title,game.missionLevel===1?'Борт 07: Припасы найдены. Найди напарника.':c.task.title+'. '+SECTORS[c.chapter].goal);tutorial('fire','ОГОНЬ','Удерживай кнопку огня. Оружие само наводится на ближайшего видимого заражённого.');if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
+    setMission(c.task.title,game.missionLevel===1?'Борт 07: Припасы найдены. Проверь сигнал выжившего.':c.task.title+'. '+SECTORS[c.chapter].goal);tutorial('fire','ОГОНЬ','Удерживай кнопку огня. Оружие само наводится на ближайшего видимого заражённого.');if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
   }
   function advanceObjective(){
     const p=game.player,c=cfg();if(game.stage!==1)return;
     if(game.task==='rescue'&&distance(p,survivor)<24){
-      game.ally={...survivor,walk:0,angle:0,infected:game.missionLevel===1};game.trail=[{x:p.x,y:p.y}];completeObjective();if(game.missionLevel===1){chapterCard('НАПАРНИК · СВЯЗЬ ВОССТАНОВЛЕНА','ОН УКУШЕН','Напарник: «Меня задело… Не дай мне превратиться». Нужно найти лекарство.',4);transmit('Борт 07: Доставь его к медику. Слышал, в лаборатории испытывали сыворотку.');}else transmit('Выживший со мной. К площадке!');
+      game.ally={...survivor,walk:0,angle:0};game.trail=[{x:p.x,y:p.y}];completeObjective();transmit('Выживший со мной. К площадке!');
     }else if(['intel','relay','cargo'].includes(game.task)){
       const a=game.taskPoints[0];if(a&&distance(p,a)<28){game.taskPoints.shift();game.taskCount++;if(!game.taskPoints.length)completeObjective();else transmit('Объект получен. Следующая точка.');}
     }else if(game.task==='clear'||game.task==='samples'){
@@ -1450,6 +1517,7 @@
   function frame(now){
     const dt=Math.min(.04,(now-(lastTime||now))/1000);
     lastTime=now;lookTime+=dt;
+    if(cinematic){tickCinematic(dt);requestAnimationFrame(frame);return;}
     if(playing)update(dt);
     if(screen.dataset.scene!=='title'||!menu.hidden)render();if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     requestAnimationFrame(frame);
