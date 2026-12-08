@@ -196,6 +196,31 @@
 #gorod-molchit .gm-menu-text .gm-panel h2{font-size:clamp(14px,2.4vw,25px);line-height:1.15}
 #gorod-molchit .gm-menu-status{margin:5px 0 9px}
 @media (orientation:portrait) and (pointer:coarse){#gorod-molchit .gm-menu-text h2{font-size:clamp(30px,7vh,65px)}#gorod-molchit .gm-menu-text .gm-panel h2{font-size:clamp(14px,2.4vh,24px)}}
+
+/* Compact in-game HUD; saved touch-control positions and sizes are independent. */
+#gorod-molchit .gm-hud-top{grid-template-columns:minmax(0,1fr) minmax(94px,auto) 68px;grid-template-rows:36px auto;gap:4px}
+#gorod-molchit .gm-hud-top .gm-stats{width:min(100%,550px);height:36px;min-height:36px;padding:2px 4px;gap:2px;justify-self:start}
+#gorod-molchit .gm-hud-top .gm-stats>div{padding:0 2px}
+#gorod-molchit .gm-hud-top .gm-stats small{font-size:8px;height:11px;gap:2px}
+#gorod-molchit .gm-hud-top .gm-stats b{font-size:11px;line-height:1.15}
+#gorod-molchit .gm-hud-top .gm-weapon-art{width:16px;height:10px}
+#gorod-molchit .gm-hud-top .gm-close{width:36px;height:36px;font-size:21px}
+#gorod-molchit .gm-hud-top .gm-mission{width:fit-content;max-width:min(100%,340px);min-height:28px;padding:3px 6px}
+#gorod-molchit .gm-hud-top .gm-mission small{font-size:8px;margin-bottom:1px}
+#gorod-molchit .gm-hud-top .gm-mission strong{font-size:11px;line-height:1.2}
+#gorod-molchit .gm-hud-top .gm-navigation{gap:2px}
+#gorod-molchit .gm-hud-top .gm-route-progress,#gorod-molchit .gm-hud-top .gm-target-direction{font-size:9px;min-height:16px;padding:2px 4px;gap:2px}
+#gorod-molchit .gm-hud-top .gm-route-progress i{width:9px;height:2px}
+#gorod-molchit .gm-hud-top .gm-interact{width:68px;min-height:30px;font-size:11px;padding:4px}
+#gorod-molchit .gm-radio{max-width:min(35%,280px);max-height:62px;padding:4px 6px;text-align:left}
+#gorod-molchit .gm-radio small{font-size:8px;margin-bottom:1px}
+#gorod-molchit .gm-radio span{font-size:10px;line-height:1.25}
+#gorod-molchit .gm-tutorial{top:calc(var(--safe-t) + 88px);max-width:45%;width:270px;padding:5px 8px}
+#gorod-molchit .gm-tutorial strong,#gorod-molchit .gm-tutorial span{font-size:10px}
+#gorod-molchit .gm-feedback{font-size:9px;padding:5px 8px;bottom:calc(var(--safe-b) + 64px)}
+#gorod-molchit .gm-chapter-card{width:min(70%,340px);padding:10px 6px}
+#gorod-molchit .gm-chapter-card strong{font-size:24px}
+#gorod-molchit .gm-chapter-card span{font-size:11px}
 </style>
 <script>
 (() => {
