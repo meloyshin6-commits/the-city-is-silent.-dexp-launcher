@@ -1007,7 +1007,7 @@
   const gun=()=>{const w=weapons[profile.guns.includes(profile.gun)?profile.gun:'Пистолет']||weapons['Пистолет'];return [Math.round(w[0]*(1+.12*modLevel('mag'))),w[1]/(1+.05*modLevel('grip')),w[2]*(1+.06*modLevel('barrel'))*(1+.03*skillRank('damage')),w[3]*(1+.05*modLevel('stock'))];};
   function resourceAdd(k,n){profile.resources[k]=(profile.resources[k]||0)+n;}
   function repeatRewardFactor(){return game?.repeatRun?[.35,.45,.55,.65][game.difficulty||0]:1;}
-  function fieldResource(k,n){if(playing){const factor=repeatRewardFactor();n=game.repeatRun?Math.floor(n*factor+(Math.random()<.25?.5:0)):n;if(n>0)game.fieldResources[k]=(game.fieldResources[k]||0)+n;return n;}resourceAdd(k,n);save();return n;}
+  function fieldResource(k,n){if(playing){const factor=repeatRewardFactor();if(game.repeatRun){const scaled=n*factor,whole=Math.floor(scaled);n=whole+(Math.random()<scaled-whole?1:0);}if(n>0)game.fieldResources[k]=(game.fieldResources[k]||0)+n;return n;}resourceAdd(k,n);save();return n;}
   function grantCrate(k,n=1){profile.crates[k]=(profile.crates[k]||0)+n;}
   function fieldCrate(k){if(playing){if(!game.repeatRun||Math.random()<repeatRewardFactor()*.5)game.fieldCrates[k]=(game.fieldCrates[k]||0)+1;}else grantCrate(k);}
   function gearName(slot,t){return gearSlots[slot][0]+' · '+rarityNames[t-1];}
