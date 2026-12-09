@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/0.4.0']
     paths:
       - 'index.html'
       - 'assets/**'
@@ -31,6 +31,15 @@ jobs:
           if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -1)"; fi
           test -x "$SDKMANAGER"
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Check inline game scripts and release invariants
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const s = fs.readFileSync('index.html','utf8');
+          for (const m of s.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) new Function(m[1]);
+          for (const v of ["const saveKey='vars-city-v2'",'const eventSchedule=null','function enhancedVisuals()','function labSurvivor','function labPaintRoom','ostMusicWanted']) if (!s.includes(v)) throw Error('Missing '+v);
+          if (s.includes('vars-city-visual-lab-v1') || s.includes('const labBar=')) throw Error('Lab-only state leaked');
+          NODE
       - name: Build test APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
