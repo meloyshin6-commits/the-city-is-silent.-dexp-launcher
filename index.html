@@ -573,6 +573,16 @@
 #gorod-molchit .gm-menu .gm-skills-panel .gm-ui-skill-layout{grid-template-columns:1fr}
 #gorod-molchit .gm-menu .gm-ui-skill-details{position:static}
 }
+
+/* Event entry, separate from campaign. Preview is opt-in. */
+#gorod-molchit .gm-event-entry{width:100%;margin-top:3px;display:grid;gap:3px}
+#gorod-molchit .gm-menu .gm-menu-text .gm-actions .gm-event-entry [data-events]{display:flex;align-items:center;gap:7px;min-height:36px;padding:6px 9px;border:1px solid #aa936b;border-left:3px solid #d3ad79;background:linear-gradient(110deg,#3b4532,#222d26);color:#e8dfc7;font-weight:850;font-size:12px}
+#gorod-molchit .gm-event-entry [data-events] span{min-width:0;flex:1}
+#gorod-molchit .gm-event-entry [data-events] .gm-event-symbol{flex:0 0 auto;color:#d3ad79;font-size:15px}
+#gorod-molchit .gm-event-entry [data-events] small{font-size:9px;color:#dac394;font-weight:600;white-space:nowrap}
+#gorod-molchit .gm-event-entry .gm-event-clock{font-size:10px;line-height:1.2;color:#d9c4a4;padding:0 2px;font-variant-numeric:tabular-nums}
+#gorod-molchit .gm-event-entry[data-state="active"] [data-events]{background:linear-gradient(110deg,#4d5637,#27382d);border-color:#b8a577;color:#fff4d8}
+#gorod-molchit .gm-screen:not([data-scene="title"]) .gm-event-entry{display:none!important}
 </style>
 <style id="vars-armory-fit-v1">
 /* Full-width weapon selection strip. No gameplay or economy changes. */
@@ -1365,7 +1375,21 @@
   function refreshUiHead(){get('[data-ui-coins]').textContent=String(profile.coins);get('[data-ui-gems]').textContent=String(profile.crystals);get('[data-ui-rank]').textContent=String(rankInfo().level);}
   function loadoutPanel(){openPanel('ПОДГОТОВКА К ВЫЛЕТУ · '+selectedLevel);msg(LEVELS[selectedLevel-1].task.title);const primary=document.createElement('select'),second=document.createElement('select'),difficulty=document.createElement('select');function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}for(const n of profile.guns){opt(primary,n,n);opt(second,n,n);}opt(second,'','Без запасного оружия');primary.value=profile.gun;second.value=profile.secondary||'';difficulties.forEach(([n,f,r],i)=>{const o=document.createElement('option');o.value=i;o.textContent=n+' · награды ×'+r;o.disabled=i>0&&!profile.cleared.includes(selectedLevel);difficulty.append(o);});difficulty.value=String(profile.cleared.includes(selectedLevel)?chosenDifficulty:0);for(const [n,el] of [['Основное оружие',primary],['Запасное оружие',second],['Сложность',difficulty]]){const row=document.createElement('label');row.className='gm-loadout-row';row.textContent=n;row.append(el);panel.append(row);}msg('Аптечки: '+profile.consumables.medkit+' · Гранаты: '+profile.consumables.grenade+' · Стимуляторы: '+profile.consumables.stim);btn('Вылететь',()=>{profile.gun=primary.value;profile.secondary=second.value===primary.value?'':second.value;chosenDifficulty=Number(difficulty.value)||0;save();panel.hidden=true;start();});}
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');msg('Выживи и уничтожь 30 заражённых. Прогресс кампании не меняется.');btn('Начать выживание',()=>{selectedLevel=Math.min(100,Math.max(3,profile.unlocked));chosenDifficulty=0;panel.hidden=true;eventMode=true;start();});}
-  get('[data-armory]').onclick=()=>{activeTab='Оружие';armory();uiSelectNav('armory');};const eventButton=get('[data-events]');eventButton.hidden=true;eventButton.disabled=true;eventButton.onclick=events;
+  get('[data-armory]').onclick=()=>{activeTab='Оружие';armory();uiSelectNav('armory');};const eventButton=get('[data-events]');
+  const eventEntry=document.createElement('div');eventEntry.className='gm-event-entry';eventEntry.hidden=true;
+  const eventClock=document.createElement('div');eventClock.className='gm-event-clock';eventClock.setAttribute('data-no-translate','');
+  eventButton.hidden=false;eventButton.disabled=false;eventButton.innerHTML='<span class="gm-event-symbol" aria-hidden="true">◇</span><span>Последний рубеж</span><small data-event-badge>СОБЫТИЕ</small>';eventEntry.append(eventButton,eventClock);uiActions.append(eventEntry);
+  // No real event is scheduled until its server-side gameplay and leaderboard exist.
+  const eventSchedule=null;
+  const eventPreview=new URLSearchParams(location.search).get('eventPreview');
+  const eventPreviewNow=Date.now();
+  const eventPreviewStart=eventPreview==='active'?eventPreviewNow-7*3600000:eventPreviewNow+6*3600000;
+  const eventWindow=eventPreview==='active'||eventPreview==='upcoming'?{start:eventPreviewStart,end:eventPreviewStart+48*3600000,preview:true}:eventSchedule;
+  function eventEntryState(now){if(!eventWindow||now<eventWindow.start-24*3600000||now>=eventWindow.end)return null;return now<eventWindow.start?'upcoming':'active';}
+  function eventTimeLeft(ms){const secs=Math.max(0,Math.ceil(ms/1000)),days=Math.floor(secs/86400),hours=Math.floor(secs/3600)%24,mins=Math.floor(secs/60)%60,rest=secs%60;return (days?days+'д ':'')+String(hours).padStart(2,'0')+':'+String(mins).padStart(2,'0')+':'+String(rest).padStart(2,'0');}
+  function refreshEventEntry(){const now=Date.now(),state=eventEntryState(now);eventEntry.hidden=!state;if(!state)return;eventEntry.dataset.state=state;const badge=eventButton.querySelector('[data-event-badge]');badge.textContent=state==='active'?'ИДЁТ':'СКОРО';eventClock.textContent=(state==='active'?'До конца: ':'До начала: ')+eventTimeLeft((state==='active'?eventWindow.end:eventWindow.start)-now)+(eventWindow.preview?' · Демо':'');}
+  eventButton.onclick=()=>{const state=eventEntryState(Date.now());if(!state)return;openPanel('ПОСЛЕДНИЙ РУБЕЖ');msg('Демонстрация входа в событие. Турнир ещё не запущен.');msg('35 миссий · 48 часов · отдельная прокачка за жетоны.');msg(state==='upcoming'?'Событие скоро начнётся.':'Событие активно (демо).');msg('Выбор миссий, рейтинг и покупки пока не подключены.');};
+  refreshEventEntry();if(eventWindow)setInterval(refreshEventEntry,1000);
   function lootContents(id){
     const c=cfg(),index=[...game.lootIds].indexOf(id),type=Math.max(0,index)%4,roll=hash(id+game.missionLevel*137+game.lootSeed)%100;
     const loot=[{name:'Ящик боеприпасов',cash:c.cash,bullets:12+Math.floor(game.missionLevel*.5),gems:0,heal:0},{name:'Тайник разведки',cash:c.cash+4,bullets:8+Math.floor(game.missionLevel*.4),gems:c.gems,heal:0},{name:'Медицинский склад',cash:Math.max(1,c.cash-2),bullets:6+Math.floor(game.missionLevel*.3),gems:0,heal:28},{name:'Склад снабжения',cash:c.cash+8,bullets:12+Math.floor(game.missionLevel*.4),gems:0,heal:15}][type];if(roll<12&&!profile.cleared.includes(game.missionLevel)){loot.name='Редкий тайник';loot.cash+=c.cash;loot.gems+=2;loot.heal+=10;}if(profile.cleared.includes(game.missionLevel)){loot.cash=Math.max(1,Math.floor(loot.cash*.6));loot.gems=0;}return loot;
