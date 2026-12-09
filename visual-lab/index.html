@@ -1359,7 +1359,7 @@
     const extras={'Разведчик':'<path d="M24 24L19 25L16 36L24 37M52 25L57 25L62 36L55 38" fill="#8ca99a"/><rect x="34" y="30" width="12" height="8" rx="2" fill="#233b3a"/><path d="M47 25V17" stroke="#9cae98" stroke-width="2"/>','Спецназ':'<path d="M25 25L15 27L15 34L27 36M55 25L65 27V34L53 36" fill="#363e49" stroke="#a0a9ac"/><path d="M30 21L50 21L47 28H33Z" fill="#172429"/><rect x="34" y="13" width="12" height="4" rx="2" fill="#586c72"/><path d="M28 34H52M32 29V38M48 29V38" stroke="#859095" stroke-width="2"/>','Пустыня':'<path d="M28 18Q25 4 40 4Q54 4 52 20L47 29L32 29Z" fill="#bfa577"/><path d="M30 20L50 20L47 26L34 26Z" fill="#775d3c"/><path d="M26 26L54 39L50 44L25 31Z" fill="#d5b986"/><path d="M32 13H48" stroke="#344b4d" stroke-width="4"/>','Обычный':'<path d="M27 29L35 33L31 38M49 24L45 31L53 34" stroke="#b2be81" fill="none"/>','Мутант':'<path d="M26 22L17 24L12 36L25 40L30 31M54 22L63 24L68 36L55 40L50 31" fill="#718d3e" stroke="#354926"/><path d="M32 10L29 3L39 8L47 2L50 12" fill="#a4bc55"/><path d="M30 27L36 33L40 26L45 34L51 26" stroke="#a8d05a" stroke-width="3"/>','Ледяной':'<path d="M24 26L14 17L18 37L27 38M54 26L66 17L62 39L52 38" fill="#a0d4de" stroke="#557b95"/><path d="M29 12L33 2L41 8L48 1L52 13" fill="#a6dfea"/><path d="M30 30L41 40L51 29M40 26V43" stroke="#b2e8e7" stroke-width="2" fill="none"/>'};body+=extras[name]||'';body+='<path d="M31 29L34 29M44 29L47 29M31 49H37M44 49H50" stroke="#e1e2ca" stroke-opacity=".35" stroke-width="1.2"/>';if(!portrait)body='<g class="gm-skin-motion">'+body+'</g>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(portrait?'14 2 52 41':'0 0 80 64')+'" aria-hidden="true">'+(!portrait?'<ellipse cx="40" cy="58" rx="24" ry="3" fill="#101819"/><ellipse cx="40" cy="58" rx="22" ry="2" fill="none" stroke="#6c9181" opacity=".65"/>':'')+body+'</svg>';
   }
-  function settings(){openPanel('НАСТРОЙКИ');panel.classList.add('gm-settings-panel');armoryItems=null;item('Язык','Язык интерфейса',localeNames[profile.language],languagePanel);item('Графика','Экономия ресурсов / баланс / качество',({low:'Низкая',normal:'Средняя',high:'Высокая'})[profile.graphics||'normal'],()=>{profile.graphics=({low:'normal',normal:'high',high:'low'})[profile.graphics||'normal'];save();layout();settings();});if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация не требуется. Магазин кристаллов отображает цены, но приём платежей ещё не подключён. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');legalLink('Полная политика конфиденциальности','privacy.html',panel);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',panel);legalLink('Реквизиты продавца и контакты','seller.html',panel);btn('Назад к настройкам',settings);};panel.append(legal);}
+  function settings(){openPanel('НАСТРОЙКИ');panel.classList.add('gm-settings-panel');armoryItems=null;item('Язык','Язык интерфейса',localeNames[profile.language],languagePanel);item('Графика','Экономия ресурсов / баланс / качество',({low:'Низкая',normal:'Средняя',high:'Высокая'})[profile.graphics||'normal'],()=>{profile.graphics=({low:'normal',normal:'high',high:'low'})[profile.graphics||'normal'];save();layout();settings();});if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});item('Стиль музыки','Динамический саундтрек / оригинальный 8-бит',profile.musicStyle==='retro'?'Ретро':'Динамический',()=>{unlockAudio();profile.musicStyle=profile.musicStyle==='retro'?'dynamic':'retro';save();settings();});btn('Загрузить оригинальный OST (ZIP)',labImportArchive);for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · VΛRS Studio · © 2026. Все права защищены.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация не требуется. Магазин кристаллов отображает цены, но приём платежей ещё не подключён. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');legalLink('Полная политика конфиденциальности','privacy.html',panel);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',panel);legalLink('Реквизиты продавца и контакты','seller.html',panel);btn('Назад к настройкам',settings);};panel.append(legal);}
   function controlEditor(){
     openPanel('НАСТРОЙКА УПРАВЛЕНИЯ');panel.classList.add('gm-control-editor');
     const area=document.createElement('div');area.className='gm-control-area';panel.append(area);
@@ -1420,7 +1420,73 @@
   function unlockAudio(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio&&!sound)sound=new Audio();if(sound&&sound.state!=='running')sound.resume().catch(()=>{});}catch{}}
   root.addEventListener('pointerdown',unlockAudio,{passive:true});root.addEventListener('touchend',unlockAudio,{passive:true});root.addEventListener('click',unlockAudio);
   function musicVoice(freq,duration,vol,type='triangle',end=freq){const t=sound.currentTime,o=sound.createOscillator(),g=sound.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(sound.destination);o.start(t);o.stop(t+duration);o.onended=()=>{o.disconnect();g.disconnect();};}
-  function musicTick(){if(!profile.music||!sound||sound.state!=='running'||screen.dataset.scene==='loading'||cinematic)return;const scene=playing?'game':'menu';if(musicScene!==scene){musicScene=scene;musicStep=0;musicNext=0;}const now=sound.currentTime;if(now<musicNext)return;const step=musicStep++,menu=scene==='menu';musicNext=now+(menu?.245:.56);
+  const labTracks={
+    retro:{file:'VARS_01_original_8bit_menu.mp3',volume:.29},
+    menu:{file:'VARS_02_dark_menu_remaster.mp3',volume:.18},
+    ambient:{file:'VARS_03_silent_streets_ambient.mp3',volume:.13},
+    combat:{file:'VARS_04_infected_pursuit_combat.mp3',volume:.20}
+  };
+  const labOST={archive:null,archiveStatus:'idle',tracks:new Map(),pending:new Set(),failed:new Set(),active:null,threatUntil:0,version:0};
+  const labArchiveName='VARS_Soundtrack_Originals.zip';
+  function labReadZip(bytes){
+    // Original archive is ZIP_STORED. Preserve the exact MP3 bytes, no recompression.
+    const view=new DataView(bytes),result=new Map(),names=new Set(Object.values(labTracks).map(t=>t.file));
+    let offset=0;
+    while(offset+30<=view.byteLength&&view.getUint32(offset,true)===0x04034b50){
+      const flags=view.getUint16(offset+6,true),method=view.getUint16(offset+8,true),length=view.getUint32(offset+18,true),nameLength=view.getUint16(offset+26,true),extra=view.getUint16(offset+28,true),begin=offset+30+nameLength+extra,end=begin+length;
+      if((flags&9)||method!==0||begin>view.byteLength||end>view.byteLength)throw Error('Unsupported or damaged soundtrack ZIP');
+      const name=new TextDecoder().decode(new Uint8Array(bytes,offset+30,nameLength)).split('/').pop();
+      if(names.has(name))result.set(name,bytes.slice(begin,end));
+      offset=end;
+    }
+    if(result.size!==4)throw Error('All four original tracks are required');
+    return result;
+  }
+  function labAcceptArchive(bytes){
+    const files=labReadZip(bytes);labOST.version++;labOST.archive=files;labOST.archiveStatus='ready';labOST.tracks.clear();labOST.pending.clear();labOST.failed.clear();labStopMusic(.18);
+  }
+  function labLoadArchive(){
+    if(labOST.archiveStatus!=='idle')return;
+    labOST.archiveStatus='loading';const version=labOST.version;
+    fetch(new URL('audio/'+labArchiveName,location.href),{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Soundtrack not published');return r.arrayBuffer();}).then(bytes=>{if(labOST.version===version)labAcceptArchive(bytes);}).catch(()=>{if(labOST.version===version)labOST.archiveStatus='missing';});
+  }
+  function labImportArchive(){
+    unlockAudio();const input=document.createElement('input');input.type='file';input.accept='.zip,application/zip';input.style.display='none';document.body.append(input);
+    input.addEventListener('change',async()=>{const f=input.files?.[0];input.remove();if(!f)return;try{labAcceptArchive(await f.arrayBuffer());alert('Четыре оригинальных трека загружены для текущего сеанса.');}catch{alert('Выбери исходный архив VARS_Soundtrack_Originals.zip без распаковки.');}},{once:true});input.addEventListener('cancel',()=>input.remove(),{once:true});input.click();
+  }
+  function labStopMusic(seconds=.18){
+    const a=labOST.active;labOST.active=null;if(!a||!sound)return;
+    const now=sound.currentTime;try{a.gain.gain.cancelScheduledValues(now);a.gain.gain.setTargetAtTime(0,now,Math.max(.015,seconds/4));a.source.stop(now+seconds+.03);}catch{}
+  }
+  function labMusicWanted(){
+    if(profile.musicStyle==='retro')return 'retro';
+    if(!playing){labOST.threatUntil=0;return 'menu';}
+    const p=game.room?{x:game.rx,y:game.ry}:game.player,foes=game.room?(game.roomEnemies.get(game.room.id)||[]):game.people;
+    const threat=foes.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<(game.room?95:170))||game.gate.active&&!game.gate.open||game.player.recoil>.25||game.hit>.15;
+    if(threat)labOST.threatUntil=sound.currentTime+5;
+    return sound.currentTime<labOST.threatUntil?'combat':'ambient';
+  }
+  function labMusicTick(){
+    if(!profile.music||!sound||sound.state!=='running'||document.hidden||adPaused||screen.dataset.scene==='loading'||cinematic){labStopMusic();return true;}
+    labLoadArchive();
+    if(labOST.archiveStatus!=='ready')return false;
+    const key=labMusicWanted();
+    if(labOST.active?.key===key)return true;
+    const track=labTracks[key],buffer=labOST.tracks.get(key);
+    if(!buffer){
+      if(!labOST.pending.has(key)&&!labOST.failed.has(key)){
+        labOST.pending.add(key);const version=labOST.version;
+        sound.decodeAudioData(labOST.archive.get(track.file).slice(0)).then(b=>{if(labOST.version===version){labOST.tracks.set(key,b);labOST.pending.delete(key);}}).catch(()=>{if(labOST.version===version){labOST.pending.delete(key);labOST.failed.add(key);}});
+      }
+      return !!labOST.active;
+    }
+    const now=sound.currentTime,source=sound.createBufferSource(),gain=sound.createGain();
+    source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(sound.destination);
+    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(track.volume,now+1.15);
+    source.onended=()=>{try{source.disconnect();gain.disconnect();}catch{}};
+    try{source.start(now);labStopMusic(1.15);labOST.active={key,source,gain};return true;}catch{try{source.disconnect();gain.disconnect();}catch{}return !!labOST.active;}
+  }
+  function musicTick(){if(labMusicTick())return;if(!profile.music||!sound||sound.state!=='running'||screen.dataset.scene==='loading'||cinematic)return;const scene=playing?'game':'menu';if(musicScene!==scene){musicScene=scene;musicStep=0;musicNext=0;}const now=sound.currentTime;if(now<musicNext)return;const step=musicStep++,menu=scene==='menu';musicNext=now+(menu?.245:.56);
     const notes=menu?[110,110,164.81,110,130.81,130.81,196,130.81,98,98,146.83,98,123.47,123.47,164.81,123.47]:[82.41,82.41,123.47,92.5,82.41,110,73.42,92.5];const f=notes[step%notes.length];
     musicVoice(f,menu?.22:.50,menu?.035:.028,'triangle');if(menu){if(step%4===0)musicVoice(125,.16,.052,'sine',39);if(step%4===2)musicVoice(190,.08,.019,'triangle',72);if(step%2===1)musicVoice(950,.035,.009,'square',420);if(step%8===0)musicVoice(f*2,.68,.018,'triangle');}else if(step%2===0)musicVoice(f*2,.4,.012,'triangle');
   }
@@ -2671,7 +2737,7 @@
   window.addEventListener('touchend',e=>{if(!e.touches.length)release();},{capture:true,passive:true});
   window.addEventListener('touchcancel',release,{capture:true,passive:true});
   window.addEventListener('pagehide',release);window.addEventListener('orientationchange',release);
-  document.addEventListener?.('visibilitychange',()=>{if(document.hidden){release();stopFrameLoop();}else if(!adPaused){lastTime=0;lastRender=0;startFrameLoop();}});
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden){release();labStopMusic(.05);stopFrameLoop();}else if(!adPaused){lastTime=0;lastRender=0;startFrameLoop();}});
   for(const el of [stick,fire]){el.addEventListener('contextmenu',e=>{e.preventDefault();release();});el.addEventListener('dragstart',e=>e.preventDefault());}
   const reloadButton=get('.gm-reload');
   reloadButton.addEventListener('pointerdown',e=>{
@@ -2697,15 +2763,15 @@
     frameRequest=null;if(document.hidden||adPaused){lastTime=0;return;}
     const dt=Math.max(0,Math.min(.12,(now-(lastTime||now))/1000));
     lastTime=now;lookTime+=dt;tickTagline(dt);
-    if(cinematic){tickCinematic(dt);startFrameLoop();return;}
+    if(cinematic){labStopMusic();tickCinematic(dt);startFrameLoop();return;}
     if(adPaused)return;
     if(playing){let remaining=dt;while(remaining>0.000001&&playing&&!adPaused&&!cinematic){const step=Math.min(remaining,1/30);update(step);remaining-=step;}}
     const interval=profile.graphics==='low'?1000/30:1000/60;if(playing&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     startFrameLoop();
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();
-  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB · 1.6</span><button type="button">Новый визуал</button><button type="button">Ночь</button>';
-  const [labToggle,labTime]=labBar.querySelectorAll('button');labToggle.onclick=()=>{labEnhanced=!labEnhanced;labToggle.textContent=labEnhanced?'Новый визуал':'Оригинал';tileCache.clear();carArtCache.clear();roomArtCache.clear();layout();render();};labTime.onclick=()=>{labNight=!labNight;labTime.textContent=labNight?'Ночь':'День';render();};screen.append(labBar);
+  const labBar=document.createElement('div');labBar.className='gm-lab-tools';labBar.innerHTML='<span>VISUAL LAB · 1.7</span><button type="button">Новый визуал</button><button type="button">Ночь</button><button type="button">OST</button>';
+  const [labToggle,labTime,labOSTButton]=labBar.querySelectorAll('button');labOSTButton.onclick=()=>{if(labOST.archiveStatus==='ready'){unlockAudio();profile.musicStyle=profile.musicStyle==='retro'?'dynamic':'retro';save();labOSTButton.textContent=profile.musicStyle==='retro'?'8-bit':'OST';}else labImportArchive();};labToggle.onclick=()=>{labEnhanced=!labEnhanced;labToggle.textContent=labEnhanced?'Новый визуал':'Оригинал';tileCache.clear();carArtCache.clear();roomArtCache.clear();layout();render();};labTime.onclick=()=>{labNight=!labNight;labTime.textContent=labNight?'Ночь':'День';render();};screen.append(labBar);
   // Start the real first mission immediately; only demo progress is stored.
   profile.graphics='normal';profile.storyFilms=[0];introSeen=true;finishStart(true);game.flight=0;game.firstRun=false;game.spawn=.7;setMission('Визуальный тест','Исследуй улицу. Сравни оригинал и новый визуал.');
 })();
