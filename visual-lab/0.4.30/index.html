@@ -1618,7 +1618,20 @@
       const price=document.createElement('button');price.type='button';price.disabled=true;price.textContent='Купить · '+pack.price.toLocaleString('ru-RU')+' ₽';price.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей. Оплата пока недоступна');
       card.append(art,amount,price);grid.append(card)
     }
-    body.append(grid);const note=document.createElement('p');note.textContent='Только для использования в игре. Обмен на реальные деньги не предусмотрен.';body.append(note);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',body);legalLink('Реквизиты продавца и контакты','seller.html',body);legalLink('Политика конфиденциальности','privacy.html',body);panel.append(body);
+    body.append(grid);
+    const paid=document.createElement('p');paid.setAttribute('aria-live','polite');paid.style.cssText='font-size:12px;flex-shrink:0;';paid.textContent='Купленные кристаллы: войди в аккаунт для проверки';body.append(paid);
+    const paidCheck=document.createElement('button');paidCheck.type='button';paidCheck.textContent=cloud.session?'Обновить покупки':'Войти в аккаунт';body.append(paidCheck);
+    async function checkPaidBalance(){
+      if(!cloud.session){cloudPanel();return;}
+      if(cloud.busy){paid.textContent='Купленные кристаллы: дождись синхронизации аккаунта';return;}
+      const user=cloud.session.id;paidCheck.disabled=true;paid.textContent='Проверяем покупки…';
+      try{const token=await cloudToken();const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);if(!paid.isConnected||cloud.session?.id!==user)return;if(!Number.isSafeInteger(n)||n<0)throw Error('Некорректный баланс');paid.textContent='Купленные кристаллы (сервер): '+n+' · Расходование пока недоступно';}
+      catch{if(paid.isConnected)paid.textContent='Купленные кристаллы: не удалось проверить. Локальный прогресс не изменён.';}
+      finally{if(paidCheck.isConnected)paidCheck.disabled=false;}
+    }
+    paidCheck.onclick=checkPaidBalance;
+    if(cloud.session)queueMicrotask(checkPaidBalance);
+    const note=document.createElement('p');note.textContent='Только для использования в игре. Обмен на реальные деньги не предусмотрен.';body.append(note);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',body);legalLink('Реквизиты продавца и контакты','seller.html',body);legalLink('Политика конфиденциальности','privacy.html',body);panel.append(body);
   }
   function armory(){
     const section=uiSectionForTab(activeTab);
