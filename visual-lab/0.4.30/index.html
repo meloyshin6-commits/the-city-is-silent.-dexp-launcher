@@ -1620,14 +1620,39 @@
     }
     body.append(grid);
     const paid=document.createElement('p');paid.setAttribute('aria-live','polite');paid.style.cssText='font-size:12px;flex-shrink:0;';paid.textContent='Купленные кристаллы: войди в аккаунт для проверки';body.append(paid);
+    const paidOptions=document.createElement('div');paidOptions.style.cssText='display:grid;gap:6px;';body.append(paidOptions);
     const paidCheck=document.createElement('button');paidCheck.type='button';paidCheck.textContent=cloud.session?'Обновить покупки':'Войти в аккаунт';body.append(paidCheck);
     async function checkPaidBalance(){
       if(!cloud.session){cloudPanel();return;}
       if(cloud.busy){paid.textContent='Купленные кристаллы: дождись синхронизации аккаунта';return;}
       const user=cloud.session.id;paidCheck.disabled=true;paid.textContent='Проверяем покупки…';
-      try{const token=await cloudToken();const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);if(!paid.isConnected||cloud.session?.id!==user)return;if(!Number.isSafeInteger(n)||n<0)throw Error('Некорректный баланс');paid.textContent='Купленные кристаллы (сервер): '+n+' · Расходование пока недоступно';}
+      try{const token=await cloudToken();const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);if(!paid.isConnected||cloud.session?.id!==user)return;if(!Number.isSafeInteger(n)||n<0)throw Error('Некорректный баланс');paid.textContent='Купленные кристаллы (сервер): '+n;paidOptions.replaceChildren();for(const [key,label,cost] of [['tactical','Тактический сундук',8],['weapon','Оружейный сундук',10],['pets','Сундук питомцев',12]]){const b=document.createElement('button');b.type='button';b.textContent=label+' · '+cost+' купл. крист.';b.disabled=n<cost;b.onclick=()=>redeemPaidCrate(key,label,cost);paidOptions.append(b);}}
       catch{if(paid.isConnected)paid.textContent='Купленные кристаллы: не удалось проверить. Локальный прогресс не изменён.';}
       finally{if(paidCheck.isConnected)paidCheck.disabled=false;}
+    }
+    async function redeemPaidCrate(key,label,cost){
+      if(!cloud.session||playing||cloud.busy)return;
+      if(!cloud.ready||cloud.conflict||cloud.revision===null||cloudCanonical(cloudSnapshot())!==cloud.baseline){alert('Сначала синхронизируй текущий прогресс в облаке. Купленные кристаллы не списаны.');cloudPanel();return;}
+      if(!confirm('Получить '+label+' за '+cost+' купленных кристаллов? Сундук будет добавлен в облачное сохранение.'))return;
+      const uid=cloud.session.id,rev=cloud.revision,localBefore=cloudCanonical(cloudSnapshot()),pendingKey='vars-paid-crate-pending:'+uid;
+      let req=null;try{req=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch{}
+      if(req&&req.crate!==key){alert('Есть незавершённая покупка сундука. Повтори её или сначала проверь облачное сохранение.');return;}
+      if(!req){req={id:crypto.randomUUID(),crate:key};try{localStorage.setItem(pendingKey,JSON.stringify(req));}catch{alert('Не удалось сохранить идентификатор операции. Списание не начато.');return;}}
+      cloud.busy=true;clearTimeout(cloud.timer);paidCheck.disabled=true;paidOptions.querySelectorAll('button').forEach(b=>b.disabled=true);
+      let settled=false;
+      try{
+        const token=await cloudToken();
+        const result=await cloudRequest('/functions/v1/vars-paid-crate','POST',{id:req.id,crate:key,revision:rev},token);
+        if(!result?.ok){localStorage.removeItem(pendingKey);throw Error(({save_conflict:'Облачная копия изменилась. Синхронизируй её.',insufficient_balance:'Недостаточно купленных кристаллов.'})[result?.error]||'Сервер отклонил операцию.');}
+        settled=true;localStorage.removeItem(pendingKey);
+        const remote=await cloudRead();
+        if(!cloudValid(remote?.snapshot)||remote.revision<result.revision)throw Error('Сундук записан, но копия пока не загружена.');
+        if(cloud.session?.id!==uid||playing||cloudCanonical(cloudSnapshot())!==localBefore||remote.revision!==result.revision){throw Error('Сундук записан в облаке. Сверь сохранения вручную.');}
+        const next={...remote.snapshot.progress};for(const k of cloudDeviceFields)next[k]=profile[k];
+        localStorage.setItem(saveKey+'-before-paid-crate',JSON.stringify(profile));localStorage.setItem(saveKey,JSON.stringify(next));
+        cloud.remote=remote;cloud.revision=remote.revision;cloud.baseline=cloudCanonical(remote.snapshot);cloud.conflict=false;cloudPersist();location.reload();
+      }catch(e){cloud.auto=false;cloud.conflict=true;cloud.ready=false;cloudPersist();alert((settled?'Списание подтверждено. ':'Операцию необходимо проверить. ')+String(e.message||'Ошибка')+' Локальная копия не изменена.');}
+      finally{cloud.busy=false;if(paidCheck.isConnected){paidCheck.disabled=false;paidOptions.replaceChildren();paid.textContent='Проверь облачное сохранение перед следующей покупкой.';}}
     }
     paidCheck.onclick=checkPaidBalance;
     if(cloud.session)queueMicrotask(checkPaidBalance);
