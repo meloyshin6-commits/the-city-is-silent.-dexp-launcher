@@ -1198,11 +1198,11 @@
               if(chapter===0&&variant===3)kind='garage';
               if(chapter===1&&band===0&&q%4===0)kind='garage';
               if(chapter===2&&stage===6&&band===1)kind='ambulanceBay';
-              if(chapter===4&&stage===5)kind='tank';
+              if(chapter===4&&stage===5)kind=(j+side+band+a)%3===0?'factory':'tank';
               if(chapter===5&&band===0&&((j+side+stage)%3===0))kind='water';
               if(chapter===5&&stage===7)kind='warehouse';
               if(chapter===8&&stage===4)kind='hangar';
-              if(inside){kind=chapter===3?(stage===4||stage===5?'train':q%3===0?'metroService':'metroWall'):(stage===6||stage===9?'cryo':q%3===0?'labBench':'labWall');}
+              if(inside){kind=chapter===3?(stage===4||stage===5?((j+side+band+a)%3===0?'metroService':'train'):q%3===0?'metroService':'metroWall'):(stage===6||stage===9?'cryo':q%3===0?'labBench':'labWall');}
               let z=inside?0:chapter===1?10:chapter===6?30:chapter===5?7:chapter===7?25:chapter===0?18:15;
               if(kind==='water')z=0;
               if(kind==='tank')h=Math.min(h,w*.72);
