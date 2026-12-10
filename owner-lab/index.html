@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://xvbwidnnbwvngvnzxbko.supabase.co; frame-src 'self' about:; form-action 'none'; base-uri 'none'; object-src 'none'"><title>VΛRDEN · Owner Lab</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0d1013;color:#f4f4f4;font-family:system-ui,sans-serif}body{display:grid;place-items:center;min-height:100dvh}#login{width:min(400px,92vw);padding:26px;border:1px solid #4e3338;border-radius:16px;background:#171b20}h1{font-size:25px;margin:0 0 8px}p{color:#abb3bd;font-size:14px;line-height:1.5}label{display:block;font-size:13px;margin-top:14px}input,button{font:inherit}input[type=email],input[type=password]{width:100%;padding:12px;border-radius:9px;background:#0d1013;color:white;border:1px solid #59606a;margin-top:5px}button{border:1px solid #a94a52;color:white;background:#741f29;border-radius:8px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}#enter{margin-top:18px;width:100%}#notice{min-height:1.5em;color:#eab7b7}#lab{position:fixed;inset:0;background:#101215}#lab[hidden],#login[hidden]{display:none}iframe{width:100%;height:100%;border:0;background:#101215}#controls{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;display:flex;gap:5px;align-items:center;background:#161b20ec;border:1px solid #a85b60;border-radius:9px;padding:5px 8px;color:white;box-shadow:0 4px 16px #0009}#controls label{margin:0;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;white-space:nowrap}#controls input{accent-color:#b23845;width:18px;height:18px}#controls button{padding:5px 7px;font-size:10px}#loadNotice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px;border-radius:8px;background:#171b20;color:white;text-align:center;font-size:13px;pointer-events:none}#loadNotice[hidden]{display:none}a{color:#ddc2c5;font-size:13px} 
+</style></head>
+<body><section id="login"><p>VΛRDEN STUDIO / PRIVATE</p><h1>Режим разработчика</h1><p>Вход через существующий игровой аккаунт владельца. Тестовая среда без настоящих покупок и облачных сохранений.</p><form id="auth"><label>Почта<input id="email" type="email" autocomplete="username" required></label><label>Пароль игры<input id="password" type="password" autocomplete="current-password" required></label><button id="enter">Войти</button></form><p id="notice" role="status"></p><a href="../visual-lab/0.4.30/">Открыть обычную публичную игру</a></section>
+<main id="lab" hidden><iframe id="game" title="The City Is Silent — Owner Lab" sandbox="allow-scripts allow-modals" allow="autoplay" referrerpolicy="no-referrer"></iframe><div id="loadNotice" hidden role="status"></div><div id="controls"><label><input type="checkbox" id="developer">Режим разработчика</label><button id="logout" type="button">Выйти</button></div></main>
+<script>
+'use strict';
+const API='https://xvbwidnnbwvngvnzxbko.supabase.co',KEY='sb_publishable_FZ9DImwUg7r8fZE1Zp7kzg_qZkQiu70';
+const q=id=>document.getElementById(id);
+let token='',busy=false,activeMode='normal',generation=0;
+const show=(msg)=>{q('loadNotice').textContent=msg;q('loadNotice').hidden=!msg;};
+async function load(mode){
+  const id=++generation;busy=true;q('developer').disabled=true;show('Загрузка изолированной копии…');
+  try{
+    const r=await fetch(API+'/functions/v1/vars-owner-lab',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({mode}),cache:'no-store'});
+    if(r.status===401||r.status===403)throw new Error('Доступ не подтверждён. Войди заново под аккаунтом владельца.');
+    if(!r.ok)throw new Error('Сервер тестовой среды недоступен ('+r.status+').');
+    const data=await r.json();
+    if(!data.ok||data.mode!==mode||typeof data.html!=='string')throw new Error('Некорректный ответ сервера.');
+    if(id!==generation)return false;
+    q('game').srcdoc=data.html;activeMode=mode;q('developer').checked=mode==='developer';show('');return true;
+  }catch(e){if(id===generation){q('developer').checked=activeMode==='developer';show(e.message);q('notice').textContent=e.message;}return false;}
+  finally{if(id===generation){busy=false;q('developer').disabled=false;}}
+}
+q('auth').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;busy=true;q('enter').disabled=true;q('notice').textContent='Проверяю аккаунт…';
+ try{
+  const email=q('email').value.trim(),password=q('password').value;q('password').value='';
+  const r=await fetch(API+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password}),cache:'no-store'});
+  if(!r.ok)throw new Error('Не удалось войти. Проверь почту и пароль игры.');
+  const d=await r.json();if(!d.access_token)throw new Error('Не получен токен входа.');
+  token=d.access_token;
+  const ok=await load('normal');
+  if(!ok){token='';return;}
+  q('login').hidden=true;q('lab').hidden=false;q('notice').textContent='';
+ }catch(e){token='';q('notice').textContent=e.message;}
+ finally{busy=false;q('enter').disabled=false;}
+});
+q('developer').addEventListener('change',async()=>{if(busy)return;await load(q('developer').checked?'developer':'normal');});
+q('logout').addEventListener('click',()=>{++generation;token='';busy=false;q('developer').checked=false;q('developer').disabled=false;activeMode='normal';q('game').srcdoc='';q('lab').hidden=true;q('login').hidden=false;q('notice').textContent='';show('');});
+</script></body></html>
