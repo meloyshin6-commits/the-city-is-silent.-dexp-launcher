@@ -6,7 +6,8 @@ const headers={"Content-Type":"application/json","Access-Control-Allow-Origin":o
 const respond=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const env=(k:string)=>Deno.env.get(k)||"";
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-const safeOrder=(r:any)=>({id:r.id,pack:r.pack,price:r.price,status:r.status,confirmation_url:r.status==="pending"?r.confirmation_url:null,credited_at:r.credited_at});
+const netPack=(r:any)=>r.status==="succeeded"?Math.floor(r.pack*(r.price*100-Number(r.refunded_kopecks||0))/(r.price*100)):0;
+const safeOrder=(r:any)=>({id:r.id,pack:r.pack,price:r.price,status:r.status,confirmation_url:r.status==="pending"?r.confirmation_url:null,credited_at:r.credited_at,refunded_kopecks:Number(r.refunded_kopecks||0),net_pack:netPack(r)});
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return respond({error:"method"},405);
@@ -25,12 +26,28 @@ Deno.serve(async(req)=>{
   const r=await fetch("https://api.yookassa.ru/v3/"+path,{method,headers:h,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw Error("provider_"+r.status);return await r.json();
  };
+ const reconcileRefund=async(p:any,row:any)=>{
+  if(p.status!=="succeeded"||p.paid!==true||p.test!==true||p.id!==row.provider_id||String(p.recipient?.account_id)!==shop||p.amount?.value!==Number(row.price).toFixed(2)||p.amount?.currency!=="RUB"||p.metadata?.order_id!==row.id)throw Error("test_payment_mismatch");
+  const a=p.refunded_amount;if(!a)return;
+  if(a.currency!=="RUB"||typeof a.value!=="string"||!/^\d+\.\d{2}$/.test(a.value))throw Error("refund_amount");
+  const [rub,kop]=a.value.split(".").map(Number);const k=rub*100+kop;
+  if(!Number.isSafeInteger(k)||k<0||k>row.price*100)throw Error("refund_amount");
+  if(k>0&&!(await db("rpc/vars_test_record_refund","POST",{p_provider:row.provider_id,p_kopecks:k})))throw Error("refund_record");
+ };
  try{
   if(webhook){
    if(Number(req.headers.get("content-length")||0)>16384)return respond({error:"body"},413);
    const raw=await req.text();if(raw.length>16384)return respond({error:"body"},413);
    let n:any;try{n=JSON.parse(raw)}catch{return respond({error:"body"},400)}
-   if(n?.type!=="notification"||!["payment.succeeded","payment.canceled"].includes(n.event)||!uuid(n.object?.id))return respond({ok:true});
+   if(n?.type!=="notification"||!["payment.succeeded","payment.canceled","refund.succeeded"].includes(n.event)||!uuid(n.object?.id))return respond({ok:true});
+   if(n.event==="refund.succeeded"){
+    if(!uuid(n.object?.payment_id))return respond({error:"payment_id"},400);
+    const row=(await db("vars_test_orders?provider_id=eq."+n.object.payment_id))[0];if(!row||row.status!=="succeeded")return respond({error:"unknown_order"},503);
+    const refund=await provider("refunds/"+n.object.id);
+    if(refund.status!=="succeeded"||refund.id!==n.object.id||refund.payment_id!==row.provider_id)throw Error("refund_mismatch");
+    await reconcileRefund(await provider("payments/"+row.provider_id),row);
+    return respond({ok:true});
+   }
    const pid=n.object.id;
    const filter="vars_test_orders?provider_id=eq."+pid;
    const row=(await db(filter))[0];
@@ -52,8 +69,8 @@ Deno.serve(async(req)=>{
   const raw=await req.text();if(raw.length>2048)return respond({error:"body"},413);const b=JSON.parse(raw);
   const query="vars_test_orders?user_id=eq."+user.id;
   if(b.action==="list"){
-   const rows=await db(query+"&select=id,pack,price,status,confirmation_url,credited_at&order=created_at.desc&limit=100");
-   return respond({test:true,orders:rows.map(safeOrder),balance:rows.reduce((a:number,r:any)=>a+(r.status==="succeeded"?r.pack:0),0)});
+   const rows=await db(query+"&select=id,pack,price,status,confirmation_url,credited_at,refunded_kopecks&order=created_at.desc&limit=100");
+   return respond({test:true,orders:rows.map(safeOrder),balance:rows.reduce((a:number,r:any)=>a+netPack(r),0)});
   }
   if(!uuid(b.id))return respond({error:"order_id"},400);
   const filter=query+"&id=eq."+b.id;
@@ -75,7 +92,9 @@ Deno.serve(async(req)=>{
    }
   }else if(b.action==="status"){
    row=(await db(filter))[0];if(!row)return respond({error:"not_found"},404);
-   if(row.status==="pending"&&row.provider_id){
+   if(row.status==="succeeded"&&row.provider_id){
+    await reconcileRefund(await provider("payments/"+row.provider_id),row);row=(await db(filter))[0];
+   }else if(row.status==="pending"&&row.provider_id){
     const p=await provider("payments/"+row.provider_id);
     if(p.test!==true||p.id!==row.provider_id||String(p.recipient?.account_id)!==shop||p.amount?.value!==Number(row.price).toFixed(2)||p.amount?.currency!=="RUB"||p.metadata?.order_id!==row.id)throw Error("test_payment_mismatch");
     if((p.status==="succeeded"&&p.paid===true)||p.status==="canceled"){
