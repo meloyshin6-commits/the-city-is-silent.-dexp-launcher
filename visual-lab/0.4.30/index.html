@@ -1328,7 +1328,7 @@
 
   const EVENTS_ENABLED=false;
   let eventMode=false,chosenDifficulty=0;const difficulties=[['Обычная',1,1],['Ветеран',1.25,1.5],['Кошмар',1.55,2],['Ад',1.9,3]];
-  function refreshWallet(){hudText(wallet,profile.coins);hudText(gemHud,profile.crystals);refreshPlayerProfile();if(!playing&&get('[data-ui-coins]'))refreshUiHead();}
+  function refreshWallet(){hudText(wallet,profile.coins);hudText(gemHud,totalCrystals());refreshPlayerProfile();if(!playing&&get('[data-ui-coins]'))refreshUiHead();}
   const adBanner=document.createElement('button');
   adBanner.className='gm-ad-demo-banner';adBanner.type='button';adBanner.hidden=true;
   get('.gm-hud-top').append(adBanner);
@@ -1626,7 +1626,7 @@
       if(!cloud.session){cloudPanel();return;}
       if(cloud.busy){paid.textContent='Купленные кристаллы: дождись синхронизации аккаунта';return;}
       const user=cloud.session.id;paidCheck.disabled=true;paid.textContent='Проверяем покупки…';
-      try{const token=await cloudToken();const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);if(!paid.isConnected||cloud.session?.id!==user)return;if(!Number.isSafeInteger(n)||n<0)throw Error('Некорректный баланс');paid.textContent='Купленные кристаллы (сервер): '+n;paidOptions.replaceChildren();for(const [key,label,cost] of [['tactical','Тактический сундук',8],['weapon','Оружейный сундук',10],['pets','Сундук питомцев',12]]){const b=document.createElement('button');b.type='button';b.textContent=label+' · '+cost+' купл. крист.';b.disabled=n<cost;b.onclick=()=>redeemPaidCrate(key,label,cost);paidOptions.append(b);}}
+      try{const token=await cloudToken();const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);if(!paid.isConnected||cloud.session?.id!==user)return;if(!Number.isSafeInteger(n)||n<0)throw Error('Некорректный баланс');setPaidWallet(user,n);paid.textContent='Купленные кристаллы (сервер): '+n;paidOptions.replaceChildren();for(const [key,label,cost] of [['tactical','Тактический сундук',8],['weapon','Оружейный сундук',10],['pets','Сундук питомцев',12]]){const b=document.createElement('button');b.type='button';b.textContent=label+' · '+cost+' купл. крист.';b.disabled=n<cost;b.onclick=()=>redeemPaidCrate(key,label,cost);paidOptions.append(b);}}
       catch{if(paid.isConnected)paid.textContent='Купленные кристаллы: не удалось проверить. Локальный прогресс не изменён.';}
       finally{if(paidCheck.isConnected)paidCheck.disabled=false;}
     }
@@ -1690,9 +1690,9 @@
         }
       }catch{if(liveOrders.isConnected)liveStatus.textContent='История покупок временно недоступна.';}
     }
-    paidCheck.onclick=async()=>{await checkPaidBalance();await refreshLiveOrders();};
+    paidCheck.onclick=async()=>{await syncPaidWallet(true);await checkPaidBalance();await refreshLiveOrders();};
     queueMicrotask(checkCheckoutAvailable);
-    if(cloud.session)queueMicrotask(async()=>{const id=new URLSearchParams(location.search).get('purchase');if(id&&/^[0-9a-f-]{36}$/i.test(id)){try{await checkout({action:'status',id});const u=new URL(location.href);u.searchParams.delete('purchase');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch{liveStatus.textContent='Платёж пока проверяется. Открой историю покупок.';}}await checkPaidBalance();await refreshLiveOrders();});
+    if(cloud.session)queueMicrotask(async()=>{await syncPaidWallet(true);const id=new URLSearchParams(location.search).get('purchase');if(id&&/^[0-9a-f-]{36}$/i.test(id)){try{await checkout({action:'status',id});const u=new URL(location.href);u.searchParams.delete('purchase');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch{liveStatus.textContent='Платёж пока проверяется. Открой историю покупок.';}}await checkPaidBalance();await refreshLiveOrders();});
     const note=document.createElement('p');note.textContent='Только для использования в игре. Обмен на реальные деньги не предусмотрен.';body.append(note);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',body);legalLink('Реквизиты продавца и контакты','seller.html',body);legalLink('Политика конфиденциальности','privacy.html',body);panel.append(body);
   }
   function armory(){
@@ -1782,8 +1782,33 @@
   const CLOUD_CONFIG={url:'https://xvbwidnnbwvngvnzxbko.supabase.co',publishableKey:'sb_publishable_FZ9DImwUg7r8fZE1Zp7kzg_qZkQiu70'};
   const cloud={session:null,revision:null,remote:null,baseline:null,busy:false,auto:false,timer:0,note:'',conflict:false,ready:false};
   const cloudSessionKey='vars-cloud-session-v1:'+CLOUD_CONFIG.url;
+  let paidWallet={uid:null,amount:0},paidWalletFlight=null,paidWalletLast=0;
+  function totalCrystals(){return profile.crystals+(cloud.session&&paidWallet.uid===cloud.session.id?paidWallet.amount:0);}
+  function setPaidWallet(uid,amount){if(cloud.session?.id!==uid||!Number.isSafeInteger(amount)||amount<0)return;paidWallet={uid,amount};refreshWallet();}
+  async function syncPaidWallet(force=false){
+    if(!cloud.session||playing||cloud.busy||document.hidden||navigator.onLine===false)return;
+    const uid=cloud.session.id;if(paidWalletFlight?.uid===uid)return paidWalletFlight.promise;
+    if(!force&&Date.now()-paidWalletLast<15000)return;
+    paidWalletLast=Date.now();
+    const promise=(async()=>{
+      try{
+        const token=await cloudToken();
+        const rows=await cloudRequest('/functions/v1/vars-payment-live','POST',{action:'list'},token);
+        if(cloud.session?.id!==uid)return;
+        const pending=(Array.isArray(rows?.orders)?rows.orders:[]).filter(o=>o.status==='pending').slice(0,5);
+        for(const o of pending){try{await cloudRequest('/functions/v1/vars-payment-live','POST',{action:'status',id:o.id},token);}catch{}}
+        if(cloud.session?.id!==uid)return;
+        const n=await cloudRequest('/rest/v1/rpc/vars_paid_crystal_balance','POST',{},token);setPaidWallet(uid,n);
+      }catch{}
+    })();
+    paidWalletFlight={uid,promise};try{await promise;}finally{if(paidWalletFlight?.promise===promise)paidWalletFlight=null;}
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncPaidWallet(true);});
+  window.addEventListener('pageshow',()=>void syncPaidWallet(true));
+  window.addEventListener('online',()=>void syncPaidWallet(true));
+  setInterval(()=>{if(!playing&&!document.hidden)void syncPaidWallet();},20000);
   function cloudPersist(){try{if(!cloud.session){localStorage.removeItem(cloudSessionKey);return;}localStorage.setItem(cloudSessionKey,JSON.stringify({session:cloud.session,revision:cloud.revision,baseline:cloud.baseline,auto:cloud.auto}));}catch{}}
-  function cloudForget(){clearTimeout(cloud.timer);Object.assign(cloud,{session:null,revision:null,remote:null,baseline:null,auto:false,conflict:false,ready:false});cloudPersist();}
+  function cloudForget(){clearTimeout(cloud.timer);Object.assign(cloud,{session:null,revision:null,remote:null,baseline:null,auto:false,conflict:false,ready:false});paidWallet={uid:null,amount:0};paidWalletLast=0;cloudPersist();refreshWallet();}
   function cloudLoadSession(){try{const v=JSON.parse(localStorage.getItem(cloudSessionKey)||'null'),u=v?.session;if(!u||typeof u.id!=='string'||typeof u.access!=='string'||typeof u.refresh!=='string'||!Number.isFinite(u.expires))return false;cloud.session=u;cloud.revision=Number.isSafeInteger(v.revision)&&v.revision>0?v.revision:null;cloud.baseline=typeof v.baseline==='string'?v.baseline:null;cloud.auto=v.auto===true&&cloud.revision!==null&&cloud.baseline!==null;cloud.ready=false;return true;}catch{return false;}}
   async function cloudResume(){
     if(!cloud.session||cloud.ready||cloud.busy||playing||navigator.onLine===false)return;
@@ -1795,6 +1820,7 @@
       else{cloud.revision=null;cloud.baseline=null;cloud.auto=false;cloud.conflict=!!remote;}
       cloud.note=cloud.conflict?'Облако отличается. Выбери сохранение.':remote?'Вход восстановлен.':'В облаке пока нет сохранения.';cloudPersist();
     });
+    void syncPaidWallet(true);
   }
   if(/(?:^#|&)access_token=/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search);}catch{}}
   const cloudDeviceFields=new Set(['controls','language','graphics','music','musicStyle','sfx','vibration','adsAllowed']);
@@ -1815,12 +1841,13 @@
   async function cloudToken(){if(!cloud.session)throw Error('Сначала войди в аккаунт');if(Date.now()+60000>=cloud.session.expires){let data;try{data=await cloudRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:cloud.session.refresh});}catch(e){if(e.status===400||e.status===401||e.status===403){const previous=cloud.session.refresh;let other=null;try{other=JSON.parse(localStorage.getItem(cloudSessionKey)||'null')?.session;}catch{}if(other?.id===cloud.session.id&&other.refresh&&other.refresh!==previous){cloud.session=other;data=await cloudRequest('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:other.refresh});}else{e.status=401;throw e;}}else throw e;}if(!cloudSession(data)){const err=Error('Войди снова');err.status=401;throw err;}}return cloud.session.access;}
   async function cloudRead(){const t=await cloudToken();const rows=await cloudRequest('/rest/v1/vars_campaign_saves?select=snapshot,revision,updated_at&user_id=eq.'+encodeURIComponent(cloud.session.id),'GET',undefined,t);return rows?.[0]||null;}
   function cloudRedraw(){if(panel.hidden||playing)return;if(panel.classList.contains('gm-cloud-panel'))cloudPanel();else if(panel.classList.contains('gm-player-profile-panel'))mountCloudProfile();}
-  async function cloudRun(fn){if(cloud.busy||playing)return;cloud.busy=true;cloud.note='Соединение…';cloudRedraw();try{await fn();}catch(e){cloud.note=e?.name==='AbortError'||e instanceof TypeError?'Нет связи с сервером. Локальный прогресс сохранён.':String(e.message||'Ошибка синхронизации');if(e.status===401){cloudForget();}}finally{cloud.busy=false;cloudRedraw();if(cloud.ready)cloudSchedule();}}
+  async function cloudRun(fn){if(cloud.busy||playing)return;cloud.busy=true;cloud.note='Соединение…';cloudRedraw();try{await fn();}catch(e){cloud.note=e?.name==='AbortError'||e instanceof TypeError?'Нет связи с сервером. Локальный прогресс сохранён.':String(e.message||'Ошибка синхронизации');if(e.status===401){cloudForget();}}finally{cloud.busy=false;cloudRedraw();if(cloud.ready){cloudSchedule();void syncPaidWallet();}}}
   async function cloudLogin(email,password,signup){
     const data=await cloudRequest(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password','POST',{email,password});
     if(!data?.access_token||!data?.user?.id){cloud.note='Подтверди адрес почты и затем войди.';return;}
     cloud.auto=false;cloud.baseline=null;cloud.revision=null;cloud.remote=null;cloud.conflict=false;cloud.ready=false;
     if(!cloudSession(data))return;
+    paidWallet={uid:null,amount:0};paidWalletLast=0;refreshWallet();
     cloud.remote=await cloudRead();cloud.conflict=!!cloud.remote;cloud.ready=true;
     if(cloud.remote&&cloudCanonical(cloud.remote.snapshot)===cloudCanonical(cloudSnapshot())){cloud.baseline=cloudCanonical(cloudSnapshot());cloud.revision=cloud.remote.revision;cloud.conflict=false;cloud.note='Сохранения совпадают.';}
     else cloud.note=cloud.remote?'Выбери сохранение. Автоматическая перезапись отключена.':'В облаке пока нет сохранения.';cloudPersist();
@@ -1938,7 +1965,7 @@
   }
   function refreshMenuNotices(){const state=menuNoticeState();for(const b of root.querySelectorAll('[data-ui-page],[data-notice-tab]')){const d=b.querySelector('.gm-skill-notice');if(!d)continue;const active=b.dataset.noticeTab?state.tabs[b.dataset.noticeTab]:state.nav[b.dataset.uiPage];d.hidden=!active;}}
   function refreshSkillBadge(){refreshMenuNotices();}
-  function refreshUiHead(){refreshSkillBadge();const avatar=get('[data-ui-avatar]');if(!avatar)return;const rank=rankInfo(),xp=xpDisplay(rank),bar=get('.gm-menu-xpbar');if(avatar.dataset.avatar!==profile.avatar){avatar.innerHTML=avatarArt(profile.avatar);avatar.dataset.avatar=profile.avatar;}hudText(get('[data-ui-nick]'),profile.nickname);hudText(get('[data-ui-coins]'),profile.coins);hudText(get('[data-ui-gems]'),profile.crystals);hudText(get('[data-ui-rank]'),rank.level);hudText(get('[data-ui-xp]'),xp.label);get('[data-ui-xp-fill]').style.width=xp.percent+'%';bar.setAttribute('aria-valuenow',String(xp.current));bar.setAttribute('aria-valuemax',String(xp.need));bar.setAttribute('aria-valuetext',xp.label);}
+  function refreshUiHead(){refreshSkillBadge();const avatar=get('[data-ui-avatar]');if(!avatar)return;const rank=rankInfo(),xp=xpDisplay(rank),bar=get('.gm-menu-xpbar');if(avatar.dataset.avatar!==profile.avatar){avatar.innerHTML=avatarArt(profile.avatar);avatar.dataset.avatar=profile.avatar;}hudText(get('[data-ui-nick]'),profile.nickname);hudText(get('[data-ui-coins]'),profile.coins);hudText(get('[data-ui-gems]'),totalCrystals());hudText(get('[data-ui-rank]'),rank.level);hudText(get('[data-ui-xp]'),xp.label);get('[data-ui-xp-fill]').style.width=xp.percent+'%';bar.setAttribute('aria-valuenow',String(xp.current));bar.setAttribute('aria-valuemax',String(xp.need));bar.setAttribute('aria-valuetext',xp.label);}
   function loadoutPanel(){openPanel('ПОДГОТОВКА К ВЫЛЕТУ · '+selectedLevel);msg(LEVELS[selectedLevel-1].task.title);const primary=document.createElement('select'),second=document.createElement('select'),difficulty=document.createElement('select');function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}for(const n of profile.guns){opt(primary,n,n);opt(second,n,n);}opt(second,'','Без запасного оружия');primary.value=profile.gun;second.value=profile.secondary||'';difficulties.forEach(([n,f,r],i)=>{const o=document.createElement('option');o.value=i;o.textContent=n+' · награды ×'+r;o.disabled=i>0&&!profile.cleared.includes(selectedLevel);difficulty.append(o);});difficulty.value=String(profile.cleared.includes(selectedLevel)?chosenDifficulty:0);for(const [n,el] of [['Основное оружие',primary],['Запасное оружие',second],['Сложность',difficulty]]){const row=document.createElement('label');row.className='gm-loadout-row';row.textContent=n;row.append(el);panel.append(row);}msg('Аптечки: '+profile.consumables.medkit+' · Гранаты: '+profile.consumables.grenade+' · Стимуляторы: '+profile.consumables.stim);btn('Вылететь',()=>{profile.gun=primary.value;profile.secondary=second.value===primary.value?'':second.value;chosenDifficulty=Number(difficulty.value)||0;save();panel.hidden=true;start();});}
   function events(){if(!EVENTS_ENABLED)return;openPanel('События · Волны заражённых');msg('Каждые 5 побед — новый уровень. Личный рекорд: '+profile.best+' (локальный).');msg('Выживи и уничтожь 30 заражённых. Прогресс кампании не меняется.');btn('Начать выживание',()=>{selectedLevel=Math.min(100,Math.max(3,profile.unlocked));chosenDifficulty=0;panel.hidden=true;eventMode=true;start();});}
   get('[data-armory]').onclick=()=>{activeTab='Оружие';armory();uiSelectNav('armory');};const eventButton=get('[data-events]');
