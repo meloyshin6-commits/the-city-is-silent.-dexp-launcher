@@ -1,0 +1,43 @@
+name: Mail Apps Script API check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mail-script-check.yml'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read script metadata only
+        env:
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+          GAS_CLIENT_ID: ${{ secrets.GAS_CLIENT_ID }}
+          GAS_CLIENT_SECRET: ${{ secrets.GAS_CLIENT_SECRET }}
+          GAS_REFRESH_TOKEN: ${{ secrets.GAS_REFRESH_TOKEN }}
+        run: |
+          node <<'NODE'
+          async function main() {
+            const names=['GAS_SCRIPT_ID','GAS_CLIENT_ID','GAS_CLIENT_SECRET','GAS_REFRESH_TOKEN'];
+            const missing=names.filter(n=>!process.env[n]?.trim());
+            if(missing.length){console.log('Missing required secrets: '+missing.join(', '));process.exitCode=1;return;}
+            const auth=await fetch('https://oauth2.googleapis.com/token',{
+              method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+              body:new URLSearchParams({client_id:process.env.GAS_CLIENT_ID.trim(),client_secret:process.env.GAS_CLIENT_SECRET.trim(),refresh_token:process.env.GAS_REFRESH_TOKEN.trim(),grant_type:'refresh_token'}),
+              redirect:'error',signal:AbortSignal.timeout(20000)
+            });
+            if(!auth.ok){console.log('OAuth failed: HTTP '+auth.status);process.exitCode=1;return;}
+            const a=await auth.json();
+            if(typeof a.access_token!=='string')throw Error('Missing access token');
+            const r=await fetch('https://script.googleapis.com/v1/projects/'+encodeURIComponent(process.env.GAS_SCRIPT_ID.trim()),{
+              headers:{Authorization:'Bearer '+a.access_token},redirect:'error',signal:AbortSignal.timeout(20000)
+            });
+            if(!r.ok){console.log('Apps Script metadata request failed: HTTP '+r.status);process.exitCode=1;return;}
+            const project=await r.json();
+            if(project.scriptId!==process.env.GAS_SCRIPT_ID.trim())throw Error('Project mismatch');
+            console.log('Google OAuth and target Apps Script metadata access verified. No changes made.');
+          }
+          main().catch(()=>{console.error('Network or response validation failed.');process.exitCode=1;});
+          NODE
