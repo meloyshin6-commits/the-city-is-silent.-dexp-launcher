@@ -40,6 +40,14 @@ Deno.serve(async(req)=>{
    const raw=await req.text();if(raw.length>16384)return respond({error:"body"},413);
    let n:any;try{n=JSON.parse(raw)}catch{return respond({error:"body"},400)}
    if(n?.type!=="notification"||!["payment.succeeded","payment.canceled","refund.succeeded"].includes(n.event)||!uuid(n.object?.id))return respond({ok:true});
+   const lookupId=n.event==="refund.succeeded"?n.object.payment_id:n.object.id;
+   if(!uuid(lookupId))return respond({error:"payment_id"},400);
+   const live=(await db("vars_live_orders?provider_id=eq."+lookupId+"&select=id"))[0];
+   if(live){
+    const result=await fetch(url+"/functions/v1/vars-payment-live/webhook",{method:"POST",headers:{"Content-Type":"application/json"},body:raw,signal:AbortSignal.timeout(25000)});
+    console.info("legacy_webhook_forward",result.status);
+    return respond({ok:result.ok},result.ok?200:503);
+   }
    if(n.event==="refund.succeeded"){
     if(!uuid(n.object?.payment_id))return respond({error:"payment_id"},400);
     const row=(await db("vars_test_orders?provider_id=eq."+n.object.payment_id))[0];if(!row||row.status!=="succeeded")return respond({error:"unknown_order"},503);
