@@ -1671,7 +1671,7 @@
       finally{checkoutBusy=false;await checkCheckoutAvailable();}
     }
     async function checkCheckoutAvailable(){
-      try{const data=await checkout({action:'availability'},false);if(!body.isConnected)return;const enabled=data?.enabled===true;status.textContent=enabled?'Внутриигровая валюта · Оплата через ЮKassa':'Внутриигровая валюта · Оплата пока недоступна';for(const {button,pack} of buyButtons){button.disabled=!enabled||checkoutBusy;button.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей'+(enabled?'':'. Оплата пока недоступна'));}}
+      try{const data=await checkout({action:'availability'},!!cloud.session);if(!body.isConnected)return;const enabled=data?.enabled===true;status.textContent=enabled?'Внутриигровая валюта · Оплата через ЮKassa · Чек выдаёт продавец':'Внутриигровая валюта · '+(cloud.session?'Оплата пока недоступна':'Войди в аккаунт для проверки доступа к оплате');for(const {button,pack} of buyButtons){button.disabled=!enabled||checkoutBusy;button.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей'+(enabled?'':'. Оплата пока недоступна'));}}
       catch{buyButtons.forEach(x=>x.button.disabled=true);}
     }
     async function refreshLiveOrders(){
