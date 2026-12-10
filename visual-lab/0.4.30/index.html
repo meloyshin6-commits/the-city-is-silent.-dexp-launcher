@@ -1397,7 +1397,7 @@
  const n=i+1,d=i%10,chapter=Math.floor(i/10),b=BASE_LEVELS[d],baseTask=TASKS[d],t={...baseTask,title:STORY_BEATS[chapter][d],desc:baseTask.desc};if(n===100){t.kind='intel';t.desc='Забери экспериментальную сыворотку из хранилища. Уничтожь последнего босса и доставь препарат напарнику.';}
  const late=n>10,progress=Math.min(1,(n-1)/99);
  return {...b,n,chapter,district:chapter,task:t,
- end:Math.ceil(2300+Math.min(3600,i*24)+((i*37)%400)),
+ end:n===11?3050:n===12?3100:Math.ceil(2300+Math.min(3600,i*24)+((i*37)%400)),
  rescue:Math.round(Math.ceil(2300+Math.min(3600,i*24)+((i*37)%400))*(.32+((n*17)%10)*.012)),
  wave:Math.min(7,2+Math.floor(i/18)),cap:Math.min(19,4+Math.floor(i/6)),
  limit:Math.min(105,15+Math.floor(i*.9)),interval:Math.max(2.3,5.2-i*.029),
@@ -1410,8 +1410,8 @@
  let selectedLevel=1;
  const cfg=()=>{const c=LEVELS[(game?.missionLevel||selectedLevel)-1],d=game?.difficulty||0;if(!d)return c;const factor=difficulties[d][1];return {...c,hp:c.hp*factor,damage:Math.round(c.damage*factor),xp:Math.round(c.xp*difficulties[d][2]),cash:c.cash,interval:c.interval/factor};};
  function configureMap(level){
-   const c=LEVELS[level-1];exit.x=suburbPilot(level)?(level===11?3050:3100):c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
-   busX=Math.floor(c.end*.58/10)*10;bus[0]=suburbPilot(level)?-1000:busX;barrier[0]=suburbPilot(level)?-1000:busX+45;supply.x=busX+80;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);buildDistrict(level);
+   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
+   busX=Math.floor((suburbPilot(level)?Math.ceil(2300+Math.min(3600,(level-1)*24)+(((level-1)*37)%400)):c.end)*.58/10)*10;bus[0]=suburbPilot(level)?-1000:busX;barrier[0]=suburbPilot(level)?-1000:busX+45;supply.x=busX+80;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);buildDistrict(level);
    function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
