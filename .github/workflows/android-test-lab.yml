@@ -1,0 +1,66 @@
+name: VARDEN Android Test Lab
+on:
+  push:
+    branches: [android-test-lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-lab
+  cancel-in-progress: true
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - api: 30
+            profile: compact
+            size: 720x1600
+            density: 320
+          - api: 33
+            profile: standard
+            size: 1080x2400
+            density: 420
+          - api: 35
+            profile: ultra
+            size: 1440x3088
+            density: 560
+    env:
+      API: ${{ matrix.api }}
+      PROFILE: ${{ matrix.profile }}
+      SIZE: ${{ matrix.size }}
+      DENSITY: ${{ matrix.density }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          path: source
+          persist-credentials: false
+      - name: Prepare Android SDK and KVM
+        run: |
+          mkdir -p reports
+          git -C source rev-parse HEAD | tee reports/source-commit.txt
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sdkmanager "platform-tools" "emulator" "platforms;android-35" "build-tools;35.0.0" "system-images;android-$API;google_apis;x86_64"
+          echo no | avdmanager create avd --force --name vars_lab --package "system-images;android-$API;google_apis;x86_64"
+          python3 -m pip install --disable-pip-version-check websocket-client==1.8.0
+      - name: Build isolated test APK
+        run: bash lab/build.sh
+      - name: Start emulator and test game
+        run: bash lab/run.sh
+      - name: Upload diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vars-android-${{ matrix.api }}-${{ matrix.profile }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7

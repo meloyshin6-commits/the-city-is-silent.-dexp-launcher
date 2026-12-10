@@ -1,2 +1,0 @@
-# Surface photographs
-Poly Haven CC0 1.0 (https://polyhaven.com/license). brick_wall_001, asphalt_02, concrete_wall_008 and weathered_plank_siding. JPEG files sourced from https://github.com/roszhan2684/california-drive/tree/main/public/media/tex ; source license records: https://github.com/roszhan2684/california-drive/blob/main/ASSET_LICENSES.md . Diffuse and OpenGL normal maps; local texture scaling/tint applied in the game.
