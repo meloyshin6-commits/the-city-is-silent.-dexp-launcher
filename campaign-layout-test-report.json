@@ -1,1002 +1,1007 @@
-[
-  {
-    "level": 1,
-    "sector": 1,
-    "area": "Дворы старых пятиэтажек",
-    "buildings": 50,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 2,
-    "sector": 1,
-    "area": "Улица с магазинами",
-    "buildings": 48,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 3,
-    "sector": 1,
-    "area": "Сквер и жилые дома",
-    "buildings": 48,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 4,
-    "sector": 1,
-    "area": "Аптечный квартал",
-    "buildings": 47,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 5,
-    "sector": 1,
-    "area": "Площадка между домами",
-    "buildings": 24,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 6,
-    "sector": 1,
-    "area": "Переулки и гаражи",
-    "buildings": 73,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 7,
-    "sector": 1,
-    "area": "Разворотная площадь",
-    "buildings": 35,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 8,
-    "sector": 1,
-    "area": "Двор поликлиники",
-    "buildings": 41,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 9,
-    "sector": 1,
-    "area": "Школьный квартал",
-    "buildings": 61,
-    "loot": 3,
-    "expectedLoot": 3,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 10,
-    "sector": 1,
-    "area": "Районная баррикада",
-    "buildings": 42,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 11,
-    "sector": 2,
-    "area": "Дачный посёлок",
-    "buildings": 44,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 12,
-    "sector": 2,
-    "area": "Дорога через частный сектор",
-    "buildings": 46,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 13,
-    "sector": 2,
-    "area": "Лесная просека",
-    "buildings": 29,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 14,
-    "sector": 2,
-    "area": "Сельский медпункт",
-    "buildings": 39,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 15,
-    "sector": 2,
-    "area": "Поляна и гаражи",
-    "buildings": 33,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 16,
-    "sector": 2,
-    "area": "Окраина посёлка",
-    "buildings": 35,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 17,
-    "sector": 2,
-    "area": "Дворы с хозяйственными постройками",
-    "buildings": 35,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 18,
-    "sector": 2,
-    "area": "Посёлок у леса",
-    "buildings": 41,
-    "loot": 4,
-    "expectedLoot": 4,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 19,
-    "sector": 2,
-    "area": "Садовые участки",
-    "buildings": 26,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 20,
-    "sector": 2,
-    "area": "Выездная дорога",
-    "buildings": 47,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 21,
-    "sector": 3,
-    "area": "Приёмный покой",
-    "buildings": 20,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 22,
-    "sector": 3,
-    "area": "Архивный корпус",
-    "buildings": 53,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 23,
-    "sector": 3,
-    "area": "Служебная галерея",
-    "buildings": 21,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 24,
-    "sector": 3,
-    "area": "Аптечный склад",
-    "buildings": 19,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 25,
-    "sector": 3,
-    "area": "Лечебное крыло",
-    "buildings": 26,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 26,
-    "sector": 3,
-    "area": "Диагностический корпус",
-    "buildings": 29,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 27,
-    "sector": 3,
-    "area": "Зона скорой помощи",
-    "buildings": 23,
-    "loot": 5,
-    "expectedLoot": 5,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 28,
-    "sector": 3,
-    "area": "Палатный корпус",
-    "buildings": 22,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 29,
-    "sector": 3,
-    "area": "Исследовательский архив",
-    "buildings": 22,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 30,
-    "sector": 3,
-    "area": "Карантинный двор",
-    "buildings": 34,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 31,
-    "sector": 4,
-    "area": "Вестибюль",
-    "buildings": 92,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 32,
-    "sector": 4,
-    "area": "Турникеты и переход",
-    "buildings": 58,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 33,
-    "sector": 4,
-    "area": "Кабельная галерея",
-    "buildings": 35,
-    "loot": 5,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 34,
-    "sector": 4,
-    "area": "Служебные помещения",
-    "buildings": 48,
-    "loot": 6,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 35,
-    "sector": 4,
-    "area": "Станция и платформа",
-    "buildings": 59,
-    "loot": 0,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 36,
-    "sector": 4,
-    "area": "Перегон",
-    "buildings": 88,
-    "loot": 0,
-    "expectedLoot": 6,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 37,
-    "sector": 4,
-    "area": "Депо",
-    "buildings": 58,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 38,
-    "sector": 4,
-    "area": "Ремонтный тоннель",
-    "buildings": 68,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 39,
-    "sector": 4,
-    "area": "Релейный зал",
-    "buildings": 50,
-    "loot": 5,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 40,
-    "sector": 4,
-    "area": "Подземный узел",
-    "buildings": 62,
-    "loot": 5,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 41,
-    "sector": 5,
-    "area": "Проходная завода",
-    "buildings": 32,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 42,
-    "sector": 5,
-    "area": "Механический цех",
-    "buildings": 43,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 43,
-    "sector": 5,
-    "area": "Электроподстанция",
-    "buildings": 24,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 44,
-    "sector": 5,
-    "area": "Ремонтный склад",
-    "buildings": 38,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 45,
-    "sector": 5,
-    "area": "Сборочный ангар",
-    "buildings": 17,
-    "loot": 7,
-    "expectedLoot": 7,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 46,
-    "sector": 5,
-    "area": "Цистерны и трубы",
-    "buildings": 55,
-    "loot": 0,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 47,
-    "sector": 5,
-    "area": "Генераторный цех",
-    "buildings": 28,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 48,
-    "sector": 5,
-    "area": "Площадка техники",
-    "buildings": 24,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 49,
-    "sector": 5,
-    "area": "Грузовой двор",
-    "buildings": 21,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 50,
-    "sector": 5,
-    "area": "Заводской блокпост",
-    "buildings": 21,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 51,
-    "sector": 6,
-    "area": "Грузовой терминал",
-    "buildings": 82,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 52,
-    "sector": 6,
-    "area": "Контейнерный двор",
-    "buildings": 117,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 53,
-    "sector": 6,
-    "area": "Диспетчерская",
-    "buildings": 89,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 54,
-    "sector": 6,
-    "area": "Холодильные склады",
-    "buildings": 76,
-    "loot": 8,
-    "expectedLoot": 8,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 55,
-    "sector": 6,
-    "area": "Главный причал",
-    "buildings": 108,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 56,
-    "sector": 6,
-    "area": "Зона наливных грузов",
-    "buildings": 120,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 57,
-    "sector": 6,
-    "area": "Контейнерный лабиринт",
-    "buildings": 87,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 58,
-    "sector": 6,
-    "area": "Ремонтный док",
-    "buildings": 68,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 59,
-    "sector": 6,
-    "area": "Таможенный склад",
-    "buildings": 111,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 60,
-    "sector": 6,
-    "area": "Выход с терминала",
-    "buildings": 92,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 61,
-    "sector": 7,
-    "area": "Торговая улица",
-    "buildings": 17,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 62,
-    "sector": 7,
-    "area": "Деловой квартал",
-    "buildings": 44,
-    "loot": 9,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 63,
-    "sector": 7,
-    "area": "Транспортная развязка",
-    "buildings": 4,
-    "loot": 4,
-    "expectedLoot": 9,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 64,
-    "sector": 7,
-    "area": "Площадь убежища",
-    "buildings": 3,
-    "loot": 3,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 65,
-    "sector": 7,
-    "area": "Главный проспект",
-    "buildings": 18,
-    "loot": 10,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 66,
-    "sector": 7,
-    "area": "Офисный квартал",
-    "buildings": 28,
-    "loot": 10,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 67,
-    "sector": 7,
-    "area": "Городской архив",
-    "buildings": 30,
-    "loot": 5,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 68,
-    "sector": 7,
-    "area": "Автобусный терминал",
-    "buildings": 21,
-    "loot": 7,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 69,
-    "sector": 7,
-    "area": "Старый центр",
-    "buildings": 21,
-    "loot": 10,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 70,
-    "sector": 7,
-    "area": "Баррикада на проспекте",
-    "buildings": 24,
-    "loot": 5,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 71,
-    "sector": 8,
-    "area": "Северная окраина",
-    "buildings": 30,
-    "loot": 10,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 72,
-    "sector": 8,
-    "area": "Панельные дворы",
-    "buildings": 34,
-    "loot": 10,
-    "expectedLoot": 10,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 73,
-    "sector": 8,
-    "area": "Антенное поле",
-    "buildings": 28,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 74,
-    "sector": 8,
-    "area": "Зимний склад",
-    "buildings": 22,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 75,
-    "sector": 8,
-    "area": "Заснеженный сквер",
-    "buildings": 33,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 76,
-    "sector": 8,
-    "area": "Обледеневшая магистраль",
-    "buildings": 48,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 77,
-    "sector": 8,
-    "area": "Энергопункт",
-    "buildings": 38,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 78,
-    "sector": 8,
-    "area": "Двор ретранслятора",
-    "buildings": 26,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 79,
-    "sector": 8,
-    "area": "Вышка связи",
-    "buildings": 40,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 80,
-    "sector": 8,
-    "area": "Северный блокпост",
-    "buildings": 31,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 81,
-    "sector": 9,
-    "area": "КПП",
-    "buildings": 44,
-    "loot": 11,
-    "expectedLoot": 11,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 82,
-    "sector": 9,
-    "area": "Казарменный городок",
-    "buildings": 79,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 83,
-    "sector": 9,
-    "area": "Контрольный пост",
-    "buildings": 43,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 84,
-    "sector": 9,
-    "area": "Медпункт базы",
-    "buildings": 44,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 85,
-    "sector": 9,
-    "area": "Ремонтный ангар",
-    "buildings": 40,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 86,
-    "sector": 9,
-    "area": "Зона изоляции",
-    "buildings": 58,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 87,
-    "sector": 9,
-    "area": "Командный пункт",
-    "buildings": 51,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 88,
-    "sector": 9,
-    "area": "Мастерская техники",
-    "buildings": 51,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 89,
-    "sector": 9,
-    "area": "Внутренний периметр",
-    "buildings": 48,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 90,
-    "sector": 9,
-    "area": "Ворота комплекса",
-    "buildings": 44,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 91,
-    "sector": 10,
-    "area": "Входной шлюз",
-    "buildings": 92,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 92,
-    "sector": 10,
-    "area": "Архив протоколов",
-    "buildings": 95,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 93,
-    "sector": 10,
-    "area": "Энергетическое крыло",
-    "buildings": 81,
-    "loot": 11,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 94,
-    "sector": 10,
-    "area": "Хранилище реагентов",
-    "buildings": 105,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 95,
-    "sector": 10,
-    "area": "Исследовательский зал",
-    "buildings": 112,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 96,
-    "sector": 10,
-    "area": "Карантинный блок",
-    "buildings": 104,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 97,
-    "sector": 10,
-    "area": "Криогенное крыло",
-    "buildings": 61,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 98,
-    "sector": 10,
-    "area": "Научный корпус",
-    "buildings": 58,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 99,
-    "sector": 10,
-    "area": "Ключевое хранилище",
-    "buildings": 87,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  },
-  {
-    "level": 100,
-    "sector": 10,
-    "area": "Камера сыворотки",
-    "buildings": 80,
-    "loot": 12,
-    "expectedLoot": 12,
-    "reachable": true,
-    "badDoors": 0
-  }
-]
+{
+  "method": "10-unit grid flood fill, player collision radius 8, gate open; checks fixed points and selected loot doors, not full game playthrough",
+  "uniqueGeometries": 100,
+  "failures": 0,
+  "operations": [
+    {
+      "level": 1,
+      "sector": 1,
+      "area": "Дворы старых пятиэтажек",
+      "buildings": 50,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 2,
+      "sector": 1,
+      "area": "Улица с магазинами",
+      "buildings": 48,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 3,
+      "sector": 1,
+      "area": "Сквер и жилые дома",
+      "buildings": 48,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 4,
+      "sector": 1,
+      "area": "Аптечный квартал",
+      "buildings": 47,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 5,
+      "sector": 1,
+      "area": "Площадка между домами",
+      "buildings": 24,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 6,
+      "sector": 1,
+      "area": "Переулки и гаражи",
+      "buildings": 73,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 7,
+      "sector": 1,
+      "area": "Разворотная площадь",
+      "buildings": 35,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 8,
+      "sector": 1,
+      "area": "Двор поликлиники",
+      "buildings": 41,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 9,
+      "sector": 1,
+      "area": "Школьный квартал",
+      "buildings": 61,
+      "loot": 3,
+      "expectedLoot": 3,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 10,
+      "sector": 1,
+      "area": "Районная баррикада",
+      "buildings": 42,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 11,
+      "sector": 2,
+      "area": "Дачный посёлок",
+      "buildings": 44,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 12,
+      "sector": 2,
+      "area": "Дорога через частный сектор",
+      "buildings": 46,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 13,
+      "sector": 2,
+      "area": "Лесная просека",
+      "buildings": 29,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 14,
+      "sector": 2,
+      "area": "Сельский медпункт",
+      "buildings": 39,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 15,
+      "sector": 2,
+      "area": "Поляна и гаражи",
+      "buildings": 33,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 16,
+      "sector": 2,
+      "area": "Окраина посёлка",
+      "buildings": 35,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 17,
+      "sector": 2,
+      "area": "Дворы с хозяйственными постройками",
+      "buildings": 35,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 18,
+      "sector": 2,
+      "area": "Посёлок у леса",
+      "buildings": 41,
+      "loot": 4,
+      "expectedLoot": 4,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 19,
+      "sector": 2,
+      "area": "Садовые участки",
+      "buildings": 26,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 20,
+      "sector": 2,
+      "area": "Выездная дорога",
+      "buildings": 47,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 21,
+      "sector": 3,
+      "area": "Приёмный покой",
+      "buildings": 20,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 22,
+      "sector": 3,
+      "area": "Архивный корпус",
+      "buildings": 53,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 23,
+      "sector": 3,
+      "area": "Служебная галерея",
+      "buildings": 21,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 24,
+      "sector": 3,
+      "area": "Аптечный склад",
+      "buildings": 19,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 25,
+      "sector": 3,
+      "area": "Лечебное крыло",
+      "buildings": 26,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 26,
+      "sector": 3,
+      "area": "Диагностический корпус",
+      "buildings": 29,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 27,
+      "sector": 3,
+      "area": "Зона скорой помощи",
+      "buildings": 23,
+      "loot": 5,
+      "expectedLoot": 5,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 28,
+      "sector": 3,
+      "area": "Палатный корпус",
+      "buildings": 22,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 29,
+      "sector": 3,
+      "area": "Исследовательский архив",
+      "buildings": 22,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 30,
+      "sector": 3,
+      "area": "Карантинный двор",
+      "buildings": 34,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 31,
+      "sector": 4,
+      "area": "Вестибюль",
+      "buildings": 92,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 32,
+      "sector": 4,
+      "area": "Турникеты и переход",
+      "buildings": 58,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 33,
+      "sector": 4,
+      "area": "Кабельная галерея",
+      "buildings": 35,
+      "loot": 5,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 34,
+      "sector": 4,
+      "area": "Служебные помещения",
+      "buildings": 48,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 35,
+      "sector": 4,
+      "area": "Станция и платформа",
+      "buildings": 59,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 36,
+      "sector": 4,
+      "area": "Перегон",
+      "buildings": 88,
+      "loot": 6,
+      "expectedLoot": 6,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 37,
+      "sector": 4,
+      "area": "Депо",
+      "buildings": 58,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 38,
+      "sector": 4,
+      "area": "Ремонтный тоннель",
+      "buildings": 68,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 39,
+      "sector": 4,
+      "area": "Релейный зал",
+      "buildings": 50,
+      "loot": 5,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 40,
+      "sector": 4,
+      "area": "Подземный узел",
+      "buildings": 62,
+      "loot": 5,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 41,
+      "sector": 5,
+      "area": "Проходная завода",
+      "buildings": 32,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 42,
+      "sector": 5,
+      "area": "Механический цех",
+      "buildings": 43,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 43,
+      "sector": 5,
+      "area": "Электроподстанция",
+      "buildings": 24,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 44,
+      "sector": 5,
+      "area": "Ремонтный склад",
+      "buildings": 38,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 45,
+      "sector": 5,
+      "area": "Сборочный ангар",
+      "buildings": 17,
+      "loot": 7,
+      "expectedLoot": 7,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 46,
+      "sector": 5,
+      "area": "Цистерны и трубы",
+      "buildings": 55,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 47,
+      "sector": 5,
+      "area": "Генераторный цех",
+      "buildings": 28,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 48,
+      "sector": 5,
+      "area": "Площадка техники",
+      "buildings": 24,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 49,
+      "sector": 5,
+      "area": "Грузовой двор",
+      "buildings": 21,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 50,
+      "sector": 5,
+      "area": "Заводской блокпост",
+      "buildings": 21,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 51,
+      "sector": 6,
+      "area": "Грузовой терминал",
+      "buildings": 82,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 52,
+      "sector": 6,
+      "area": "Контейнерный двор",
+      "buildings": 117,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 53,
+      "sector": 6,
+      "area": "Диспетчерская",
+      "buildings": 89,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 54,
+      "sector": 6,
+      "area": "Холодильные склады",
+      "buildings": 76,
+      "loot": 8,
+      "expectedLoot": 8,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 55,
+      "sector": 6,
+      "area": "Главный причал",
+      "buildings": 108,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 56,
+      "sector": 6,
+      "area": "Зона наливных грузов",
+      "buildings": 120,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 57,
+      "sector": 6,
+      "area": "Контейнерный лабиринт",
+      "buildings": 87,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 58,
+      "sector": 6,
+      "area": "Ремонтный док",
+      "buildings": 68,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 59,
+      "sector": 6,
+      "area": "Таможенный склад",
+      "buildings": 111,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 60,
+      "sector": 6,
+      "area": "Выход с терминала",
+      "buildings": 92,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 61,
+      "sector": 7,
+      "area": "Торговая улица",
+      "buildings": 17,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 62,
+      "sector": 7,
+      "area": "Деловой квартал",
+      "buildings": 44,
+      "loot": 9,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 63,
+      "sector": 7,
+      "area": "Транспортная развязка",
+      "buildings": 4,
+      "loot": 4,
+      "expectedLoot": 9,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 64,
+      "sector": 7,
+      "area": "Площадь убежища",
+      "buildings": 3,
+      "loot": 3,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 65,
+      "sector": 7,
+      "area": "Главный проспект",
+      "buildings": 18,
+      "loot": 10,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 66,
+      "sector": 7,
+      "area": "Офисный квартал",
+      "buildings": 28,
+      "loot": 10,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 67,
+      "sector": 7,
+      "area": "Городской архив",
+      "buildings": 30,
+      "loot": 5,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 68,
+      "sector": 7,
+      "area": "Автобусный терминал",
+      "buildings": 21,
+      "loot": 7,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 69,
+      "sector": 7,
+      "area": "Старый центр",
+      "buildings": 21,
+      "loot": 10,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 70,
+      "sector": 7,
+      "area": "Баррикада на проспекте",
+      "buildings": 24,
+      "loot": 5,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 71,
+      "sector": 8,
+      "area": "Северная окраина",
+      "buildings": 30,
+      "loot": 10,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 72,
+      "sector": 8,
+      "area": "Панельные дворы",
+      "buildings": 34,
+      "loot": 10,
+      "expectedLoot": 10,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 73,
+      "sector": 8,
+      "area": "Антенное поле",
+      "buildings": 28,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 74,
+      "sector": 8,
+      "area": "Зимний склад",
+      "buildings": 22,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 75,
+      "sector": 8,
+      "area": "Заснеженный сквер",
+      "buildings": 33,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 76,
+      "sector": 8,
+      "area": "Обледеневшая магистраль",
+      "buildings": 48,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 77,
+      "sector": 8,
+      "area": "Энергопункт",
+      "buildings": 38,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 78,
+      "sector": 8,
+      "area": "Двор ретранслятора",
+      "buildings": 26,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 79,
+      "sector": 8,
+      "area": "Вышка связи",
+      "buildings": 40,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 80,
+      "sector": 8,
+      "area": "Северный блокпост",
+      "buildings": 31,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 81,
+      "sector": 9,
+      "area": "КПП",
+      "buildings": 44,
+      "loot": 11,
+      "expectedLoot": 11,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 82,
+      "sector": 9,
+      "area": "Казарменный городок",
+      "buildings": 79,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 83,
+      "sector": 9,
+      "area": "Контрольный пост",
+      "buildings": 43,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 84,
+      "sector": 9,
+      "area": "Медпункт базы",
+      "buildings": 44,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 85,
+      "sector": 9,
+      "area": "Ремонтный ангар",
+      "buildings": 40,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 86,
+      "sector": 9,
+      "area": "Зона изоляции",
+      "buildings": 58,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 87,
+      "sector": 9,
+      "area": "Командный пункт",
+      "buildings": 51,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 88,
+      "sector": 9,
+      "area": "Мастерская техники",
+      "buildings": 51,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 89,
+      "sector": 9,
+      "area": "Внутренний периметр",
+      "buildings": 48,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 90,
+      "sector": 9,
+      "area": "Ворота комплекса",
+      "buildings": 44,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 91,
+      "sector": 10,
+      "area": "Входной шлюз",
+      "buildings": 92,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 92,
+      "sector": 10,
+      "area": "Архив протоколов",
+      "buildings": 95,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 93,
+      "sector": 10,
+      "area": "Энергетическое крыло",
+      "buildings": 81,
+      "loot": 11,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 94,
+      "sector": 10,
+      "area": "Хранилище реагентов",
+      "buildings": 105,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 95,
+      "sector": 10,
+      "area": "Исследовательский зал",
+      "buildings": 112,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 96,
+      "sector": 10,
+      "area": "Карантинный блок",
+      "buildings": 104,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 97,
+      "sector": 10,
+      "area": "Криогенное крыло",
+      "buildings": 61,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 98,
+      "sector": 10,
+      "area": "Научный корпус",
+      "buildings": 58,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 99,
+      "sector": 10,
+      "area": "Ключевое хранилище",
+      "buildings": 87,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    },
+    {
+      "level": 100,
+      "sector": 10,
+      "area": "Камера сыворотки",
+      "buildings": 80,
+      "loot": 12,
+      "expectedLoot": 12,
+      "reachable": true,
+      "badDoors": 0
+    }
+  ]
+}
