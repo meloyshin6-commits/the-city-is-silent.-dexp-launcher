@@ -74,7 +74,15 @@ Deno.serve(async req=>{
    return out({enabled:ready,reason});
   }
   const query="vars_live_orders?user_id=eq."+u.id;
-  if(b.action==="list"){const rows=await db(query+"&order=created_at.desc&limit=100");return out({orders:rows.map(order)});}
+  if(b.action==="list"){
+   let rows=await db(query+"&order=created_at.desc&limit=100");
+   const pending=rows.filter((r:any)=>r.status==="pending"&&r.provider_id).slice(0,3);
+   if(pending.length){
+    await Promise.allSettled(pending.map(async(r:any)=>{const p=await provider("payments/"+r.provider_id);console.info("live_reconcile",p.status,p.paid===true);await reconcile(r,p);}));
+    rows=await db(query+"&order=created_at.desc&limit=100");
+   }
+   return out({orders:rows.map(order)});
+  }
   if(!uuid(b.id))return out({error:"order_id"},400);
   if(b.action==="create"){
    if(!await authorized())return out({error:"checkout_disabled"},503);
