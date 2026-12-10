@@ -90,6 +90,21 @@ Deno.serve(async(req)=>{
     const updated=await db(filter+"&status=eq.creating","PATCH",{provider_id:p.id,confirmation_url:c||null,status:done?"succeeded":p.status==="canceled"?"canceled":"pending",credited_at:done?new Date().toISOString():null});
     row=updated[0]||(await db(filter))[0];
    }
+  }else if(b.action==="refund_test"){
+   row=(await db(filter))[0];if(!row)return respond({error:"not_found"},404);
+   if(row.status!=="succeeded"||!row.provider_id)return respond({error:"not_paid"},409);
+   const payment=await provider("payments/"+row.provider_id);
+   await reconcileRefund(payment,row);
+   row=(await db(filter))[0];
+   if(row.refunded_kopecks===row.price*100)return respond({test:true,order:safeOrder(row),refund_status:"succeeded"});
+   if(row.refunded_kopecks!==0)return respond({error:"partial_refund_exists"},409);
+   const refund=await provider("refunds","POST",{payment_id:row.provider_id,amount:{value:Number(row.price).toFixed(2),currency:"RUB"}}, "test-refund-"+row.id);
+   if(!uuid(refund.id)||refund.payment_id!==row.provider_id||refund.amount?.currency!=="RUB"||refund.amount?.value!==Number(row.price).toFixed(2)||!["pending","succeeded","canceled"].includes(refund.status))throw Error("refund_mismatch");
+   if(refund.status==="succeeded"){
+    await reconcileRefund(await provider("payments/"+row.provider_id),row);
+    row=(await db(filter))[0];
+   }
+   return respond({test:true,order:safeOrder(row),refund_status:refund.status});
   }else if(b.action==="status"){
    row=(await db(filter))[0];if(!row)return respond({error:"not_found"},404);
    if(row.status==="succeeded"&&row.provider_id){
