@@ -3308,10 +3308,75 @@
     ctx.font='bold 14px system-ui';ctx.fillStyle=rail?'#c7bc8b':'#a6c1bc';ctx.textAlign='center';ctx.fillText(st.area.toUpperCase(),550,79);
     for(let x=70;x<1100;x+=180){const y=streetCenter(st,x);ctx.fillStyle=rail?'#bd965b':'#609a96';ctx.fillRect(x-10,y-st.width/2-8,20,3);}
   }
+  // Environmental wear belongs to the surfaces, not the collision geometry.
+  function suburbDoomPalette(dense){return dense?null:{ground:'#394238',lot:'#4c5440',edge:'#777965',curb:'#5c6254',asphalt:'#414541',wall:'#827e70',shade:'#20251f29'};}
+  function suburbWear(st){
+    const dense=st.dense,pal=suburbDoomPalette(dense);if(!pal)return;
+    const base=streetTiles.indexOf(st)*1100;
+    // Road wear is clipped to the actual asphalt, never a pale full-screen texture.
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    for(const r of st.roads){
+      for(let i=1;i<r.points.length;i++){
+        const a=r.points[i-1],b=r.points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(len<25)continue;
+        const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,px=-uy,py=ux;
+        ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(Math.atan2(uy,ux));ctx.beginPath();ctx.rect(7,-r.width/2+3,len-14,r.width-6);ctx.clip();
+        const seed=hash(st.seed+Math.round(a[0])*83+Math.round(a[1])*17);
+        for(let j=0;j<Math.floor(len/48);j++){
+          const k=hash(seed+j*391),x=12+j*48+(k%15),y=((k>>>8)%21-10)*r.width/30;
+          if(k%3===0){oval(x,y,5+k%10,2+(k>>>15)%4,'#292f2c82');ctx.strokeStyle='#8c8d6c2c';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x-4,y+2);ctx.lineTo(x+4,y+2);ctx.stroke();}
+          ctx.strokeStyle='#242a278e';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(x-4,y-4);ctx.lineTo(x+1,y);ctx.lineTo(x+8,y-2);ctx.moveTo(x+1,y);ctx.lineTo(x+3,y+6);ctx.stroke();
+          if(k%7===0){ctx.fillStyle='#777669';ctx.fillRect(x-3,y+3,3,2);ctx.fillStyle='#43473b';ctx.fillRect(x+1,y-5,4,2);}
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+    // Empty lots retain their geometry; fallen leaves, discarded papers, and evacuation traces.
+    for(const lot of st.plots){
+      const {x,y,w,h,k,house:b}=lot,front=b.y+b.h;
+      if(k%3===0){
+        const yy=y+h-7;ctx.fillStyle='#30362a';ctx.fillRect(x+6,yy-5,Math.min(15,w*.25),5);
+        for(let j=0;j<4;j++){const q=hash(k+j*137);oval(x+7+q%13,yy-3+q%4,2.2,1.1,'#66573a');}
+      }
+      if(k%4===0){const xx=b.x-base+b.w/2+9,yy=front+7;ctx.save();ctx.translate(xx,yy);ctx.rotate(.18);ctx.fillStyle='#202825';ctx.fillRect(-4,-2,9,5);ctx.strokeStyle='#837967';ctx.lineWidth=.8;ctx.strokeRect(-3,-2,7,4);ctx.restore();}
+      if(k%5===0){const xx=x+w-8,yy=y+h-7;ctx.fillStyle='#8c8775';ctx.fillRect(xx-4,yy-2,4,3);ctx.fillStyle='#696a5c';ctx.fillRect(xx,yy+1,3,2);}
+      if(k%8===0){const xx=b.x-base+b.w/2,yy=front+5;oval(xx,yy,5,2,'#583d35a0');oval(xx+3,yy+3,2,1,'#62413780');}
+    }
+  }
+  function suburbHouseDamage(b,x){
+    const dense=streetTiles[Math.floor(b.x/1100)]?.dense,pal=suburbDoomPalette(dense);if(!pal)return;
+    const {y,w,h,z}=b,k=hash(b.id*171+77),l=x+z*.2,t=y-z*.56;
+    ctx.save();
+    if(k%3===0){
+      // Missing roof tiles remain strictly inside the existing roof.
+      const xx=l+5+k%Math.max(1,Math.floor(w-17)),yy=t+5+(k>>>9)%Math.max(1,Math.floor(h-13));
+      polygon([[xx,yy],[xx+7,yy-1],[xx+10,yy+4],[xx+3,yy+6]],'#292d2a');
+      ctx.strokeStyle='#a08a6e65';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+7,yy-1);ctx.stroke();
+    }
+    if(k%4===0&&w>33){
+      const xx=x+7,yy=y+h-5;ctx.fillStyle='#252927';ctx.fillRect(xx,yy,8,4);
+      ctx.strokeStyle='#74674c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xx,yy+3);ctx.lineTo(xx+8,yy);ctx.stroke();
+    }
+    if(k%7===0){ctx.strokeStyle='#332c25a6';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(l+w-5,t+6);ctx.lineTo(l+w-11,t+13);ctx.lineTo(l+w-7,t+18);ctx.stroke();}
+    ctx.restore();
+  }
+  function suburbDoomAtmosphere(){
+    ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalCompositeOperation='source-over';
+    const dense=game.missionLevel===12,pal=suburbDoomPalette(dense);
+    if(!pal){ctx.fillStyle='#17252b25';ctx.fillRect(0,0,width,height);ctx.restore();return;}
+    // Dusk, readable player and HUD; no false street lamps, bloom or fire.
+    ctx.fillStyle=pal.shade;ctx.fillRect(0,0,width,height);
+    if(profile.graphics!=='low'){
+      const x=(game.player.x-camera)*scale,y=game.player.y*scale+cameraY,r=Math.max(1,Math.max(width,height)*.72);
+      const g=ctx.createRadialGradient(x,y,r*.14,x,y,r);g.addColorStop(0,'#0d151300');g.addColorStop(.55,'#111b1721');g.addColorStop(1,'#10171662');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
+    }
+    ctx.restore();
+  }
   function suburbRoof(b,x){
     const {y,w,h,z}=b,k=b.detail,lift=z*.56,off=z*.2,l=x+off,t=y-lift;
     const roofs=['#725247','#565b59','#716759','#655047','#4e5a5c'],walls=['#b1a18b','#938b7c','#857b6e','#a39b8b','#938c80'];
-    const roof=roofs[b.roofColor%5],wall=walls[(k+b.roofColor)%5];
+    const pal=suburbDoomPalette(streetTiles[Math.floor(b.x/1100)]?.dense),roof=roofs[b.roofColor%5],wall=pal?pal.wall:walls[(k+b.roofColor)%5];
     block(x,y,w,h,z,roof,wall,'#55514a');const ridge=t+h*.48-4;
     ctx.save();
     if(b.roofStyle===0){polygon([[l-1,t],[l+w+1,t],[l+w-5,ridge],[l+5,ridge]],roof);polygon([[l+5,ridge],[l+w-5,ridge],[l+w+1,t+h+1],[l-1,t+h+1]],'#3b3d39');}
@@ -3330,14 +3395,14 @@
   function paintSuburbTile(tile,p,cached){
     const st=streetTiles[tile],base=tile*1100,dense=st.dense;
     ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.lineJoin='round';ctx.lineCap='round';
-    ctx.fillStyle=dense?'#465245':'#45543d';ctx.fillRect(0,0,1100,570);
+    const pal=suburbDoomPalette(dense);ctx.fillStyle=pal?pal.ground:(dense?'#465245':'#45543d');ctx.fillRect(0,0,1100,570);
     if(profile.graphics!=='low')texture('lab-earth',0,0,1100,570,.43);
-    for(const [extra,color] of [[12,dense?'#777b71':'#747662'],[6,dense?'#666b65':'#666a5a'],[0,dense?'#41494b':'#484b44']]){
+    for(const [extra,color] of [[12,pal?pal.edge:(dense?'#777b71':'#747662')],[6,pal?pal.curb:(dense?'#666b65':'#666a5a')],[0,pal?pal.asphalt:(dense?'#41494b':'#484b44')]]){
       ctx.strokeStyle=color;for(const r of st.roads){ctx.lineWidth=r.width+extra;ctx.beginPath();r.points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}
     }
     for(const lot of st.plots){
       const {x,y,w,h,k,house:b}=lot,hx=b.x-base,front=b.y+b.h;
-      ctx.fillStyle=dense?'#626753':'#596347';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#a2a48a55';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+      ctx.fillStyle=pal?pal.lot:(dense?'#626753':'#596347');ctx.fillRect(x,y,w,h);ctx.strokeStyle='#a2a48a55';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
       if(profile.graphics!=='low')texture('lab-earth',x,y,w,h,.32);
       ctx.fillStyle='#827d6a';ctx.fillRect(hx+b.w/2-3,front,6,Math.max(0,y+h-front));
       if(k%3===0){const ww=Math.max(6,Math.min(12,w-b.w-11));ctx.fillStyle='#76786f';ctx.fillRect(x+w-ww-4,y+h*.52,ww,h*.44);}
@@ -3345,8 +3410,9 @@
       if(k%2===0)suburbTree(x+8,y+9,5+k%3,k);
       if(k%5===0)suburbTree(x+w-8,y+h-7,6,k+1);
     }
+    suburbWear(st);
     for(const t of st.trees)suburbTree(t.x,t.y,t.r,t.k);
-    for(const b of houseTiles[tile])suburbRoof(b,b.x-base);
+    for(const b of houseTiles[tile]){suburbRoof(b,b.x-base);suburbHouseDamage(b,b.x-base);}
     for(const f of st.fences){ctx.fillStyle='#192d205c';ctx.fillRect(f.x+2,f.y+2,f.w+1,f.h+1);ctx.fillStyle=dense?'#676a59':'#52604a';ctx.fillRect(f.x,f.y,f.w,f.h);ctx.fillStyle='#a2a18b';if(f.w>f.h){for(let j=0;j<f.w;j+=12)ctx.fillRect(f.x+j,f.y-1,2,f.h+2);}else{for(let j=0;j<f.h;j+=12)ctx.fillRect(f.x-1,f.y+j,f.w+2,2);}}
     for(let j=0;j<55;j++){const k=hash(st.seed+j*199),x=k%1100,y=(k>>>11)%570;ctx.fillStyle=j%3?'#101a1525':'#a39b791e';ctx.fillRect(x,y,2+k%5,1+k%2);}
     ctx.restore();
@@ -3647,7 +3713,7 @@
     ctx.strokeStyle=labNight?'#a6bbc72a':'#a6bbc719';ctx.lineWidth=.65;ctx.beginPath();for(let i=0;i<42;i++){const x=(i*173+lookTime*132)%width,y=(i*109+lookTime*260)%height;ctx.moveTo(x,y);ctx.lineTo(x-4,y+10);}ctx.stroke();
     ctx.restore();
   }
-  function drawAtmosphere(){if(!game.room&&suburbPilot(game.missionLevel)){ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalCompositeOperation='source-over';ctx.fillStyle=game.missionLevel===11?'#20281916':'#17252b25';ctx.fillRect(0,0,width,height);ctx.restore();return;}if(!game.room&&[3,9].includes(cfg().district)){
+  function drawAtmosphere(){if(!game.room&&suburbPilot(game.missionLevel)){suburbDoomAtmosphere();return;}if(!game.room&&[3,9].includes(cfg().district)){
     // Interior ambient lighting is independent of street lamps and weather.
     ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle=cfg().district===3?'#10192226':'#14272a19';ctx.fillRect(0,0,width,height);ctx.restore();return;
