@@ -4,27 +4,22 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0d1013;color:#f4f4f4;font-family:system-ui,sans-serif}body{display:grid;place-items:center;min-height:100dvh}#login{width:min(400px,92vw);padding:26px;border:1px solid #4e3338;border-radius:16px;background:#171b20}h1{font-size:25px;margin:0 0 8px}p{color:#abb3bd;font-size:14px;line-height:1.5}label{display:block;font-size:13px;margin-top:14px}input,button{font:inherit}input[type=email],input[type=password]{width:100%;padding:12px;border-radius:9px;background:#0d1013;color:white;border:1px solid #59606a;margin-top:5px}button{border:1px solid #a94a52;color:white;background:#741f29;border-radius:8px;padding:10px 14px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}#enter{margin-top:18px;width:100%}#notice{min-height:1.5em;color:#eab7b7}#lab{position:fixed;inset:0;background:#101215}#lab[hidden],#login[hidden]{display:none}iframe{width:100%;height:100%;border:0;background:#101215}#controls{display:none!important;position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;display:flex;gap:5px;align-items:center;background:#161b20ec;border:1px solid #a85b60;border-radius:9px;padding:5px 8px;color:white;box-shadow:0 4px 16px #0009}#controls label{margin:0;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;white-space:nowrap}#controls input{accent-color:#b23845;width:18px;height:18px}#controls button{padding:5px 7px;font-size:10px}#loadNotice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px;border-radius:8px;background:#171b20;color:white;text-align:center;font-size:13px;pointer-events:none}#loadNotice[hidden]{display:none}a{color:#ddc2c5;font-size:13px} 
 
-/* Owner login only. Keep the game viewport and game UI unchanged. */
-#login{width:min(340px,calc(100vw - 24px));padding:14px 16px;border-radius:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-#login>p{margin:5px 0;font-size:12px;line-height:1.3}
-#login>p:first-child{font-size:10px}
-#login h1{font-size:20px;line-height:1.15;margin:0 0 5px}
-#login label{font-size:11px;margin-top:7px;min-width:0}
-#login input{font-size:16px!important;line-height:1.2;padding:6px 8px;margin-top:3px;min-width:0;min-height:34px}
-#login #enter{margin-top:9px;padding:6px 12px;min-height:34px;font-size:14px}
-#login #notice{min-height:0;overflow-wrap:anywhere}
-#login #notice:empty{display:none}
-#login a{font-size:11px}
-@media (orientation:landscape) and (max-height:500px){
-  #login{width:min(440px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:8px 12px;margin:4px auto}
-  #login h1{font-size:17px;margin-bottom:3px}
-  #login>p{font-size:11px;margin:3px 0}
-  #login #auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
-  #login label{margin-top:3px}
-  #login #enter{width:auto;margin:0;padding:6px 11px;min-height:34px}
+/* Owner login compact v3: independent of game orientation. */
+#login{position:fixed;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width: min(290px, calc(100vw - 24px));max-height:calc(100dvh - 12px);overflow:auto;padding:9px 12px;border-radius:8px;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:contain}
+#login>p{display:none}
+#login h1{font-size:15px;line-height:18px;margin:0 0 5px}
+#login #auth{display:grid;gap:5px;margin:0}
+#login label{font-size:10px;line-height:12px;margin:0;min-width:0}
+#login input{display:block;width:100%;font-size:16px!important;line-height:19px;padding:4px 7px;margin:2px 0 0;min-width:0;height:30px;border-radius:5px}
+#login #enter{margin:2px 0 0;padding:5px 9px;min-height:30px;font-size:12px;border-radius:5px;line-height:18px}
+#login #notice:not(:empty){display:block;margin:4px 0 0;min-height:0;font-size:11px;line-height:13px;overflow-wrap:anywhere}
+#login a{display:inline-block;font-size:10px;line-height:13px;margin-top:4px}
+@media (orientation:landscape){
+ #login{width:min(360px,calc(100vw - 24px));padding:7px 10px;max-height:calc(100dvh - 12px)}
+ #login #auth{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end}
+ #login #enter{width:auto;margin:0;white-space:nowrap}
 }
-@media (orientation:landscape) and (max-height:240px){#login{align-self:start}}
-
+@media (orientation:landscape) and (max-height:180px){#login{top:6px;transform:translateX(-50%)}}
 </style></head>
 <body><section id="login"><p>VΛRDEN STUDIO / PRIVATE</p><h1>Режим разработчика</h1><p>Вход через существующий игровой аккаунт владельца. Тестовая среда без настоящих покупок и облачных сохранений.</p><form id="auth"><label>Почта<input id="email" type="email" autocomplete="username" required></label><label>Пароль игры<input id="password" type="password" autocomplete="current-password" required></label><button id="enter">Войти</button></form><p id="notice" role="status"></p><a href="../visual-lab/0.4.30/">Открыть обычную публичную игру</a></section>
 <main id="lab" hidden><iframe id="game" title="The City Is Silent — Owner Lab" sandbox="allow-scripts allow-modals" allow="autoplay" referrerpolicy="no-referrer"></iframe><div id="loadNotice" hidden role="status"></div><div id="controls"><label><input type="checkbox" id="developer">Режим разработчика</label><button id="logout" type="button">Выйти</button></div></main>
