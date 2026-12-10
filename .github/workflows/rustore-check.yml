@@ -13,6 +13,7 @@ jobs:
     steps:
       - name: Verify authorization and read version status
         env:
+          NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
         run: |
