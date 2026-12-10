@@ -60,12 +60,19 @@ Deno.serve(async req=>{
    if(r.status!=="succeeded"&&r.status!=="canceled")return out({error:"not_final"},503);
    return out({ok:true});
   }
-  if(b?.action==="availability"&&!token.startsWith("Bearer "))return out({enabled:false});
+  if(b?.action==="availability"&&!token.startsWith("Bearer "))return out({enabled:false,reason:"login_required"});
   if(!token.startsWith("Bearer "))return out({error:"auth"},401);
   const ar=await fetch(url+"/auth/v1/user",{headers:{apikey:service,Authorization:token},signal:AbortSignal.timeout(8000)});
   if(!ar.ok)return out({error:"auth"},401);const u=await ar.json();if(!uuid(u.id)||u.is_anonymous||!u.email_confirmed_at)return out({error:"auth"},403);
   const authorized=async()=>{const a=(await db("vars_manual_checkout_access?user_id=eq."+u.id+"&select=expires_at"))[0];return !!a&&Date.parse(a.expires_at)>Date.now()&&await enabled();};
-  if(b.action==="availability")return out({enabled:await authorized()});
+  if(b.action==="availability"){
+   const a=(await db("vars_manual_checkout_access?user_id=eq."+u.id+"&select=expires_at"))[0];
+   const allowed=!!a&&Date.parse(a.expires_at)>Date.now();
+   const ready=allowed&&await enabled();
+   const reason=ready?"ready":allowed?"merchant_configuration_or_sales_closed":"account_not_allowed";
+   console.info("checkout_availability",reason);
+   return out({enabled:ready,reason});
+  }
   const query="vars_live_orders?user_id=eq."+u.id;
   if(b.action==="list"){const rows=await db(query+"&order=created_at.desc&limit=100");return out({orders:rows.map(order)});}
   if(!uuid(b.id))return out({error:"order_id"},400);
