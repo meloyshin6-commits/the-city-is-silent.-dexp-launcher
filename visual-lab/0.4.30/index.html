@@ -1609,14 +1609,14 @@
     const body=document.createElement('div');body.className='gm-crystal-store';
     const title=document.createElement('h3');title.textContent='Кристаллы';body.append(title);
     const status=document.createElement('p');status.textContent='Внутриигровая валюта · Оплата пока недоступна';body.append(status);const spend=document.createElement('button');spend.type='button';spend.textContent='Потратить кристаллы · Сундуки';spend.onclick=()=>{activeTab='Сундуки';armory();};body.append(spend);
-    const grid=document.createElement('div');grid.className='gm-crystal-grid';
+    const grid=document.createElement('div');grid.className='gm-crystal-grid';const buyButtons=[];
     for(const [i,pack] of crystalPacks.entries()){
       const card=document.createElement('div');card.className='gm-crystal-card';
       const art=document.createElement('div');art.className='gm-crystal-art';art.setAttribute('aria-hidden','true');
       for(let j=0;j<=i;j++)art.insertAdjacentHTML('beforeend','<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M7 6H25L30 13 16 28 2 13Z M2 13H30 M7 6 11 13 16 28 21 13 25 6 M11 13 16 6 21 13" fill="#6ab7b722" stroke="#a8e3df" stroke-width="1.5" stroke-linejoin="round"/></svg>');
       const amount=document.createElement('strong');amount.textContent=String(pack.amount);
       const price=document.createElement('button');price.type='button';price.disabled=true;price.textContent='Купить · '+pack.price.toLocaleString('ru-RU')+' ₽';price.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей. Оплата пока недоступна');
-      card.append(art,amount,price);grid.append(card)
+      price.onclick=()=>beginLivePurchase(pack);buyButtons.push({button:price,pack});card.append(art,amount,price);grid.append(card)
     }
     body.append(grid);
     const paid=document.createElement('p');paid.setAttribute('aria-live','polite');paid.style.cssText='font-size:12px;flex-shrink:0;';paid.textContent='Купленные кристаллы: войди в аккаунт для проверки';body.append(paid);
@@ -1654,8 +1654,40 @@
       }catch(e){cloud.auto=false;cloud.conflict=true;cloud.ready=false;cloudPersist();alert((settled?'Списание подтверждено. ':'Операцию необходимо проверить. ')+String(e.message||'Ошибка')+' Локальная копия не изменена.');}
       finally{cloud.busy=false;if(paidCheck.isConnected){paidCheck.disabled=false;paidOptions.replaceChildren();paid.textContent='Проверь облачное сохранение перед следующей покупкой.';}}
     }
-    paidCheck.onclick=checkPaidBalance;
-    if(cloud.session)queueMicrotask(checkPaidBalance);
+    const liveStatus=document.createElement('p');liveStatus.setAttribute('aria-live','polite');body.append(liveStatus);
+    const liveOrders=document.createElement('div');liveOrders.style.cssText='display:grid;gap:6px;';body.append(liveOrders);
+    const checkout=async(data,auth=true)=>cloudRequest('/functions/v1/vars-payment-live','POST',data,auth?await cloudToken():'');
+    function checkoutRedirect(url){const u=new URL(url);if(u.protocol!=='https:'||!['yookassa.ru','yoomoney.ru'].some(x=>u.hostname===x||u.hostname.endsWith('.'+x)))throw Error('Неверный адрес оплаты');location.assign(u.href);}
+    let checkoutBusy=false;
+    async function beginLivePurchase(pack){
+      if(checkoutBusy||playing||cloud.busy)return;
+      if(!cloud.session){cloudPanel();return;}
+      if(!confirm('Купить '+pack.amount+' кристаллов за '+pack.price+' ₽? Продолжая, ты подтверждаешь ознакомление с условиями покупки и политикой конфиденциальности. Автосписаний нет.'))return;
+      const k='vars-live-pending:'+cloud.session.id+':'+pack.amount;let id;
+      try{id=localStorage.getItem(k)||crypto.randomUUID();localStorage.setItem(k,id);}catch{liveStatus.textContent='Невозможно безопасно сохранить заказ. Оплата не начата.';return;}
+      checkoutBusy=true;buyButtons.forEach(x=>x.button.disabled=true);liveStatus.textContent='Создаём заказ…';
+      try{const data=await checkout({action:'create',pack:pack.amount,id,terms:'2026-12-09'});const o=data?.order;if(!o)throw Error('Заказ не получен');if(o.confirmation_url){checkoutRedirect(o.confirmation_url);return;}if(o.status==='succeeded'||o.status==='canceled')localStorage.removeItem(k);await refreshLiveOrders();await checkPaidBalance();}
+      catch(e){liveStatus.textContent='Не удалось завершить запрос. Повтори этот же пакет: номер заказа сохранён.';}
+      finally{checkoutBusy=false;await checkCheckoutAvailable();}
+    }
+    async function checkCheckoutAvailable(){
+      try{const data=await checkout({action:'availability'},false);if(!body.isConnected)return;const enabled=data?.enabled===true;status.textContent=enabled?'Внутриигровая валюта · Оплата через ЮKassa':'Внутриигровая валюта · Оплата пока недоступна';for(const {button,pack} of buyButtons){button.disabled=!enabled||checkoutBusy;button.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей'+(enabled?'':'. Оплата пока недоступна'));}}
+      catch{buyButtons.forEach(x=>x.button.disabled=true);}
+    }
+    async function refreshLiveOrders(){
+      if(!cloud.session||checkoutBusy&&playing)return;
+      try{const data=await checkout({action:'list'});if(!liveOrders.isConnected)return;liveOrders.replaceChildren();const rows=Array.isArray(data?.orders)?data.orders:[];
+        if(!rows.length)return;
+        const h=document.createElement('strong');h.textContent='История покупок';liveOrders.append(h);
+        for(const o of rows){const line=document.createElement('p');line.textContent=o.pack+' крист. · '+o.price+' ₽ · '+({creating:'создание',pending:'ожидает оплаты',succeeded:'оплачен',canceled:'отменён'}[o.status]||o.status)+' · № '+o.id;line.style.overflowWrap='anywhere';liveOrders.append(line);const k='vars-live-pending:'+cloud.session.id+':'+o.pack;if(o.status==='succeeded'||o.status==='canceled'){try{if(localStorage.getItem(k)===o.id)localStorage.removeItem(k);}catch{}}
+          if(o.status==='pending'&&o.confirmation_url){const b=document.createElement('button');b.type='button';b.textContent='Продолжить оплату';b.onclick=()=>{try{checkoutRedirect(o.confirmation_url)}catch{liveStatus.textContent='Неверная ссылка оплаты'}};liveOrders.append(b);}
+          if(o.status==='pending'||o.status==='succeeded'){const b=document.createElement('button');b.type='button';b.textContent='Проверить заказ';b.onclick=async()=>{b.disabled=true;try{await checkout({action:'status',id:o.id});await refreshLiveOrders();await checkPaidBalance();}catch{liveStatus.textContent='Не удалось проверить заказ. Попробуй позже.';}finally{b.disabled=false;}};liveOrders.append(b);}
+        }
+      }catch{if(liveOrders.isConnected)liveStatus.textContent='История покупок временно недоступна.';}
+    }
+    paidCheck.onclick=async()=>{await checkPaidBalance();await refreshLiveOrders();};
+    queueMicrotask(checkCheckoutAvailable);
+    if(cloud.session)queueMicrotask(async()=>{const id=new URLSearchParams(location.search).get('purchase');if(id&&/^[0-9a-f-]{36}$/i.test(id)){try{await checkout({action:'status',id});const u=new URL(location.href);u.searchParams.delete('purchase');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch{liveStatus.textContent='Платёж пока проверяется. Открой историю покупок.';}}await checkPaidBalance();await refreshLiveOrders();});
     const note=document.createElement('p');note.textContent='Только для использования в игре. Обмен на реальные деньги не предусмотрен.';body.append(note);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',body);legalLink('Реквизиты продавца и контакты','seller.html',body);legalLink('Политика конфиденциальности','privacy.html',body);panel.append(body);
   }
   function armory(){
@@ -3502,7 +3534,7 @@
     const interval=profile.graphics==='low'?1000/30:1000/60;if(playing&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     startFrameLoop();
   }
-  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();showIntro();if(cloudConfigured()&&cloudLoadSession())cloudResume();
+  reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();showIntro();if(cloudConfigured()&&cloudLoadSession()){cloudResume();if(new URLSearchParams(location.search).has('purchase'))queueMicrotask(()=>{if(!playing)crystalStore();});}
 })();
 </script>
 </main>
