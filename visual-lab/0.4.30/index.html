@@ -1101,56 +1101,125 @@
     ['Найти офицера','Код доступа','Восстановить КПП','Медпункт базы','Зачистка ангара','Образцы из изолятора','Пропуск комплекса','Эвакуация инженера','Карта периметра','Открыть периметр'],
     ['Найти учёного','Протокол сыворотки','Восстановить питание','Реагенты','Зачистка корпуса','Контрольные образцы','Охлаждающий модуль','Спасти исследователя','Ключ хранилища','Сыворотка']
   ];
+  // Each operation has a distinct, authored district sub-area and a deterministic layout.
+  const OPERATION_AREAS=[
+    ['Дворы старых пятиэтажек','Улица с магазинами','Сквер и жилые дома','Аптечный квартал','Площадка между домами','Переулки и гаражи','Разворотная площадь','Двор поликлиники','Школьный квартал','Районная баррикада'],
+    ['Дачный посёлок','Дорога через частный сектор','Лесная просека','Сельский медпункт','Поляна и гаражи','Окраина посёлка','Дворы с хозяйственными постройками','Посёлок у леса','Садовые участки','Выездная дорога'],
+    ['Приёмный покой','Архивный корпус','Служебная галерея','Аптечный склад','Лечебное крыло','Диагностический корпус','Зона скорой помощи','Палатный корпус','Исследовательский архив','Карантинный двор'],
+    ['Вестибюль','Турникеты и переход','Кабельная галерея','Служебные помещения','Станция и платформа','Перегон','Депо','Ремонтный тоннель','Релейный зал','Подземный узел'],
+    ['Проходная завода','Механический цех','Электроподстанция','Ремонтный склад','Сборочный ангар','Цистерны и трубы','Генераторный цех','Площадка техники','Грузовой двор','Заводской блокпост'],
+    ['Грузовой терминал','Контейнерный двор','Диспетчерская','Холодильные склады','Главный причал','Зона наливных грузов','Контейнерный лабиринт','Ремонтный док','Таможенный склад','Выход с терминала'],
+    ['Торговая улица','Деловой квартал','Транспортная развязка','Площадь убежища','Главный проспект','Офисный квартал','Городской архив','Автобусный терминал','Старый центр','Баррикада на проспекте'],
+    ['Северная окраина','Панельные дворы','Антенное поле','Зимний склад','Заснеженный сквер','Обледеневшая магистраль','Энергопункт','Двор ретранслятора','Вышка связи','Северный блокпост'],
+    ['КПП','Казарменный городок','Контрольный пост','Медпункт базы','Ремонтный ангар','Зона изоляции','Командный пункт','Мастерская техники','Внутренний периметр','Ворота комплекса'],
+    ['Входной шлюз','Архив протоколов','Энергетическое крыло','Хранилище реагентов','Исследовательский зал','Карантинный блок','Криогенное крыло','Научный корпус','Ключевое хранилище','Камера сыворотки']
+  ];
+  // Layout options are intentionally different in footprint, density and routes.
+  const OPERATION_LAYOUTS=[
+    [0,2,4,1,5,3,6,2,7,8],[1,3,5,2,6,4,0,7,1,8],[2,4,1,3,6,5,0,7,4,8],
+    [3,0,5,2,1,6,4,7,2,8],[4,1,5,0,3,6,2,7,5,8],[5,2,0,4,1,6,3,7,2,8],
+    [6,0,3,5,2,4,1,7,6,8],[7,2,5,1,4,0,6,3,7,8],[8,1,4,2,5,3,6,0,7,8],
+    [0,3,6,1,4,7,2,5,3,8]
+  ];
   function buildDistrict(level){
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=0;
-    const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter];
+    const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter],variant=OPERATION_LAYOUTS[chapter][stage],inside=chapter===3||chapter===9;
+    const preset=[
+      {width:79,amp:72,lanes:[144,424],size:115,gap:20,rows:2,kind:'apartment'},
+      {width:55,amp:100,lanes:[110,463],size:65,gap:38,rows:2,kind:'cottage'},
+      {width:92,amp:25,lanes:[125,448],size:220,gap:37,rows:1,kind:'hospital'},
+      {width:74,amp:12,lanes:[135,430],size:190,gap:20,rows:1,kind:'metro'},
+      {width:102,amp:20,lanes:[117,448],size:245,gap:35,rows:1,kind:'factory'},
+      {width:85,amp:15,lanes:[142,420],size:108,gap:25,rows:2,kind:'container'},
+      {width:112,amp:42,lanes:[135,440],size:142,gap:18,rows:2,kind:'office'},
+      {width:72,amp:65,lanes:[119,455],size:153,gap:30,rows:2,kind:'snow'},
+      {width:94,amp:13,lanes:[120,445],size:184,gap:38,rows:1,kind:'barracks'},
+      {width:83,amp:14,lanes:[135,435],size:160,gap:22,rows:1,kind:'lab'}
+    ][chapter];
+    const lanesY=preset.lanes.map((y,i)=>y+((stage*13+variant*7+i*19)%29)-14);
+    const boundary=k=>k===0||k===tileCount?285:285+((hash(level*971+k*241)% (preset.amp+1))-preset.amp/2);
     for(let tile=0;tile<tileCount;tile++){
       const hh=[],cc=[];houseTiles.push(hh);carTiles.push(cc);
-      const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
-      const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
-      const bends=[285,285+(seed% (amp*2+1))-amp,285+((seed>>>9)%(amp*2+1))-amp,285];
-      const plans=[[190,550,910],[275,805],[160,425,675,940],[240,825],[155,390,690,935],[240,570,875],[140,380,710,960],[210,545,885],[175,455,725,965],[150,365,605,870]];
-      const cross=plans[chapter].map((x,i)=>x+((hash(seed+i*397)%45)-22)+(stage%3-1)*8);
-      const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
-      const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
-      // In each sector use the same lane height across tile boundaries; road strokes meet exactly.
-      const st={bends,alleys:[],lanes,connectors,kind:chapter,seed,width:zone.width,zone:chapter};streetTiles.push(st);
-      const overlaps=(x,y,w,h,r=10)=>hh.some(b=>x<b.x+b.w+r&&x+w>b.x-r&&y<b.y+b.h+r&&y+h>b.y-b.z*.56-r);
-      const add=(left,y,w,h,z,style,enterable,side)=>{
-        const x=base+left;if(w<38||h<28||left<12||left+w>1088||y<62||y+h>530||overlaps(x,y,w,h,7))return;
-        if(x<exit.x+140&&x+w>exit.x-220)return;
-        if(x<340&&x+w>60&&y<335&&y+h>265)return;
-        if(x<busX+100&&x+w>busX-30&&y<350&&y+h>225)return;
-        const id=tile*100+hh.length,door={x:x+w/2,y:side?y-20-z*.56:y+h+18};
-        const item={id,x,y,w,h,z,i:side?6+hh.length%5:hh.length%6,door,style,detail:hash(seed+id)%29,enterable};houses.push(item);hh.push(item);
-      };
-      // Buildings occupy the blocks BETWEEN roads, not the roads themselves.
+      const seed=hash(level*571+tile*971),base=tile*1100;
+      const width=Math.max(48,preset.width+(stage%5-2)*6);
+      const bends=[boundary(tile),285+(hash(seed+83)%(2*preset.amp+1))-preset.amp,285+(hash(seed+191)%(2*preset.amp+1))-preset.amp,boundary(tile+1)];
+      const patterns=[[240,660,940],[350,790],[140,480,820],[270,540,870],[190,385,720,970],[415,875],[150,590,960],[220,510,795],[160,440,710,935]];
+      const cross=patterns[(variant+tile*(1+stage%2))%9].map((x,i)=>x+(hash(seed+i*397)%25)-12);
+      const lanes=lanesY.map((y,i)=>({y,width:inside?50:chapter===1?42:chapter===6?64:52,from:0,to:1100,side:i}));
+      const connectors=cross.map(x=>({x,width:inside?52:chapter===6?86:chapter===1?48:65,from:lanes[0].y,to:lanes[1].y}));
+      const st={bends,alleys:[],lanes,connectors,kind:chapter,seed,width,zone:chapter,variant,inside,area:OPERATION_AREAS[chapter][stage]};streetTiles.push(st);
+      const overlap=(x,y,w,h,r=9)=>hh.some(b=>x<b.x+b.w+r&&x+w>b.x-r&&y<b.y+b.h+r&&y+h>b.y-b.z*.56-r);
+      function add(left,y,w,h,z,kind,enterable,side){
+        const x=base+left;
+        if(w<28||h<16||left<12||left+w>1088||y<66||y+h>524||overlap(x,y,w,h,7))return false;
+        if(x<exit.x+140&&x+w>exit.x-220)return false;
+        if(x<350&&x+w>35&&y<355&&y+h>245)return false;
+        if(x<busX+135&&x+w>busX-45&&y<390&&y+h>210)return false;
+        // Keep the main route and both cross-tile side routes clear. The actual collision
+        // footprint (including the projected upper edge) is tested, not just roof art.
+        const top=y-(side?z*.56:0),bottom=y+h;
+        for(let xx=left;xx<=left+w+1;xx+=Math.max(2,Math.min(12,w/4))){
+          const yy=streetCenter(st,Math.min(left+w,xx)),r=width/2+12;
+          if(top<yy+r&&bottom>yy-r)return false;
+        }
+        if(lanes.some(l=>top<l.y+l.width/2+10&&bottom>l.y-l.width/2-10))return false;
+        if(connectors.some(c=>left<c.x+c.width/2+10&&left+w>c.x-c.width/2-10&&top<c.to+10&&bottom>c.from-10))return false;
+        const id=tile*100+hh.length,door={x:x+w/2,y:side?top-18:bottom+18};
+        const style=kind==='container'||kind==='factory'?2:kind==='lab'||kind==='hospital'?3:hash(seed+id)%6;
+        const b={id,x,y,w,h,z,i:side?6+hh.length%5:hh.length%6,door,style,detail:hash(seed+id)%29,enterable,kind};
+        houses.push(b);hh.push(b);return true;
+      }
       const bounds=[0,...cross,1100];
       for(let j=0;j<bounds.length-1;j++){
-        const left=bounds[j]+(j?connectors[j-1].width/2+17:15),right=bounds[j+1]-(j<bounds.length-2?connectors[j].width/2+17:15),span=right-left;
-        if(span<48)continue;
+        const left=bounds[j]+(j?connectors[j-1].width/2+16:17),right=bounds[j+1]-(j<cross.length?connectors[j].width/2+16:17),span=right-left;
+        if(span<43)continue;
         for(let side=0;side<2;side++){
-          const lane=lanes[side],outerY=side?lane.y+lane.width/2+13:65,outerH=side?520-outerY:lane.y-lane.width/2-13-outerY;
-          if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'||mode==='blocks'?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
-          const centers=Array.from({length:9},(_,i)=>streetCenter(st,left+(right-left)*i/8));
-          const top=side?Math.max(...centers)+zone.width/2+15:lane.y+lane.width/2+14;
-          const bottom=side?lane.y-lane.width/2-14:Math.min(...centers)-zone.width/2-15;
-          const space=bottom-top;
-          if(space>39){const k=hash(seed+j*719+side*281),skip=(mode==='cottages'&&k%3===0)||(mode==='rail'&&j%2===0);
-            if(!skip){const z=mode==='avenues'?34:mode==='factory'||mode==='port'?16:mode==='lab'||mode==='hospital'?13:11;
-              add(left+6,top+(side?z*.56:0),span-12,space-8-(side?z*.56:0),z,mode==='lab'?3:mode==='port'||mode==='factory'?2:k%6,true,side);}}
+          const lane=lanes[side],k=hash(seed+j*719+side*281);
+          const centerValues=Array.from({length:25},(_,i)=>streetCenter(st,left+span*i/24));
+          const min=Math.min(...centerValues),max=Math.max(...centerValues);
+          const ranges=side?[[max+width/2+18,lane.y-lane.width/2-13],[lane.y+lane.width/2+14,522]]:[[70,lane.y-lane.width/2-13],[lane.y+lane.width/2+13,min-width/2-18]];
+          for(let band=0;band<2;band++){
+            const [lo,hi]=ranges[band],space=hi-lo;
+            if(space<29)continue;
+            // Broad courts, plazas, forest edges and vehicle aprons replace complete blocks.
+            const courtyard=(j+side*2+band+tile+stage)% (chapter===1?3:variant===4||variant===7?3:5)===0;
+            if(courtyard&&band===Number(stage%2===0))continue;
+            let cellSize=preset.size+(variant%3-1)*18+(stage%4-1)*11;
+            if(chapter===1)cellSize=65+(stage%3)*12;
+            if(chapter===5)cellSize=65+(stage%4)*21;
+            const count=Math.max(1,Math.min(5,Math.ceil(span/Math.max(45,cellSize))));
+            const cell=span/count;
+            for(let a=0;a<count;a++){
+              const q=hash(k+band*73+a*113),offset=3+(q%Math.min(12,Math.max(1,Math.floor(cell*.1))));
+              if((chapter===1||chapter===7||variant===5)&&q%5===0)continue;
+              let w=cell-Math.min(preset.gap,cell*.27)-offset,h=Math.min(space-4,inside?96:chapter===1?38+q%20:chapter===5?28+q%27:space-6);
+              if(variant===1||variant===6)h*=.72;
+              let kind=preset.kind;
+              if(chapter===0&&variant===3)kind='garage';
+              if(chapter===1&&band===0&&q%4===0)kind='garage';
+              if(chapter===2&&stage===6&&band===1)kind='ambulanceBay';
+              if(chapter===4&&stage===5)kind='tank';
+              if(chapter===5&&band===0&&((j+side+stage)%3===0))kind='water';
+              if(chapter===5&&stage===7)kind='warehouse';
+              if(chapter===8&&stage===4)kind='hangar';
+              if(inside){kind=chapter===3?(stage===4||stage===5?'train':q%3===0?'metroService':'metroWall'):(stage===6||stage===9?'cryo':q%3===0?'labBench':'labWall');}
+              let z=inside?0:chapter===1?10:chapter===6?30:chapter===5?7:chapter===7?25:chapter===0?18:15;
+              if(kind==='water')z=0;
+              if(kind==='tank')h=Math.min(h,w*.72);
+              const y=lo+Math.max(0,(space-h)/2)+(side?z*.56:0);
+              const innerBand=side?band===0:band===1;
+              const accessible=innerBand&&!['water','tank','train','metroWall','labWall'].includes(kind);
+              if(!add(left+a*cell+offset,y,w,h,z,kind,accessible,side)&&h>38)add(left+a*cell+offset,y,w,h*.65,z,kind,accessible,side);
+            }
+          }
         }
       }
-      // Alternating chokepoints require a detour via one of the side lanes. Keep the starting and extraction areas clear.
-      if(tile>0||stage>0){
-        const x=base+cross[Math.floor(cross.length/2)]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
-        if(x>420&&x<exit.x-430&&Math.abs(x-busX)>130&&!overlaps(x,y-h/2,w,h,4)){
-          const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
-        }
-      }
-      for(let j=0;j<(mode==='cottages'?2:4);j++){const k=hash(seed+j*881),wx=base+95+j*245+k%40,w=32+k%15,h=13+k%6,yy=streetCenter(st,wx-base)+(k%2?1:-1)*(zone.width/2-13)-h/2;
-        if(wx<350||wx>exit.x-430||Math.abs(wx-busX)<110||overlaps(wx,yy,w,h,12)||cc.some(c=>wx<c[0]+c[2]+10&&wx+w>c[0]-10&&yy<c[1]+c[3]+10&&yy+h>c[1]-10))continue;
-        const car=[wx,yy,w,h,cars[k%cars.length][4]];roadCars.push(car);cc.push(car);
+      // Purpose-built obstacle patterns differ per operation rather than copying one blockade.
+      const kinds=inside?(chapter===3?['metroService','train','metroService']:['labBench','cryo','labBench']):chapter===5?['container','container','container']:chapter===4?['tank','factory','container']:chapter===8?['barracks','container','hangar']:['vehicle','vehicle','vehicle'];
+      for(let j=0;j<2+(stage+variant)%3;j++){
+        const k=hash(seed+j*881),wx=base+110+j*235+k%60,w=32+k%18,h=16+k%12,yy=streetCenter(st,wx-base)+(k%2?1:-1)*(width/2-14)-h/2;
+        if(wx<380||wx>exit.x-420||Math.abs(wx-busX)<150||overlap(wx,yy,w,h,12)||cc.some(c=>wx<c[0]+c[2]+12&&wx+w>c[0]-12&&yy<c[1]+c[3]+12&&yy+h>c[1]-12))continue;
+        const kind=kinds[(j+stage)%kinds.length],car=[wx,yy,w,h,cars[k%cars.length][4],kind];roadCars.push(car);cc.push(car);
       }
     }
   }
@@ -2014,7 +2083,7 @@
   }
   const roomLayoutCache=new Map();
   function roomLayout(b){if(roomLayoutCache.has(b.id))return roomLayoutCache.get(b.id);
-    const type=Math.max(0,[...game.lootIds].indexOf(b.id))%4,mirror=hash(b.id+game.missionLevel*719)%2===0;
+    const district=Math.floor((game.missionLevel-1)/10),stage=(game.missionLevel-1)%10,slot=Math.max(0,[...game.lootIds].indexOf(b.id)),type=district===2?(slot+stage)%3===0?1:2:district===3||district===4||district===5||district===8?(slot+stage)%2===0?0:3:district===9?(slot+stage)%3===0?2:3:(slot+stage)%4,mirror=hash(b.id+game.missionLevel*719)%2===0;
     const plans=[
       [[-111,-59,37,48,'shelf'],[72,-59,38,48,'shelf'],[-108,19,32,28,'crate'],[76,20,29,25,'crate']],
       [[-112,-60,51,29,'desk'],[79,-60,29,49,'shelf'],[-111,22,33,38,'sofa'],[70,33,36,22,'table']],
@@ -2960,7 +3029,59 @@
       ctx.restore();
     }
   }
+  // Distinct architectural silhouettes and interior floor plans. The same rectangles
+  // are used for collision, never merely overlaid as visual wallpaper.
+  function campaignStructure(b,x,district){
+    const {y,w,h,kind}=b; if(!kind)return false;
+    if(kind==='water'){
+      ctx.fillStyle='#213e4b';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#9baba4';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);
+      ctx.strokeStyle='#64818a70';ctx.lineWidth=1;for(let j=5;j<h;j+=7){ctx.beginPath();ctx.moveTo(x+3,y+j);ctx.lineTo(x+w-3,y+j);ctx.stroke();}return true;
+    }
+    if(district===3||district===9){
+      const rail=district===3,wall=kind==='metroWall'||kind==='labWall',train=kind==='train',cryo=kind==='cryo';
+      ctx.fillStyle='#101719';ctx.fillRect(x+3,y+4,w,h);
+      ctx.fillStyle=wall?(rail?'#45474a':'#a3b1ad'):train?'#525e65':cryo?'#365b63':rail?'#53514a':'#728a89';ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=rail?'#838985':'#d0d8ce';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
+      if(wall){ctx.fillStyle=rail?'#232b30':'#455e62';for(let j=7;j<w-5;j+=26)ctx.fillRect(x+j,y+4,Math.min(18,w-j-4),Math.max(4,h-8));}
+      else if(train){ctx.fillStyle='#202d35';ctx.fillRect(x+4,y+4,w-8,h-8);for(let j=9;j<w-10;j+=24){ctx.fillStyle='#76919c';ctx.fillRect(x+j,y+5,12,Math.min(10,h-8));ctx.fillStyle='#83857a';ctx.fillRect(x+j,y+h-8,12,4);}}
+      else if(cryo){for(let j=14;j<w-10;j+=26){ctx.fillStyle='#9bb8b6';ctx.fillRect(x+j-8,y+4,16,h-8);ctx.fillStyle='#2f696e';ctx.fillRect(x+j-5,y+8,10,Math.max(6,h-16));ctx.strokeStyle='#7cc4b9';ctx.strokeRect(x+j-5,y+8,10,Math.max(6,h-16));}}
+      else {for(let j=8;j<w-8;j+=20){ctx.fillStyle=rail?'#77776a':'#c8d1c6';ctx.fillRect(x+j,y+5,12,Math.min(12,h-8));ctx.fillStyle=rail?'#262d30':'#36676e';ctx.fillRect(x+j+2,y+7,8,5);}}
+      return true;
+    }
+    if(['container','garage','tank','warehouse','hangar','ambulanceBay'].includes(kind)){
+      const colors=kind==='container'?['#865248','#416974','#77795d','#826b47']:kind==='garage'?['#666b58','#665d50']:['#737c75','#59666a'];
+      const col=colors[b.detail%colors.length];block(x,y,w,h,kind==='tank'?14:kind==='container'?8:16,col,'#333c3b','#252c2d');
+      if(kind==='tank'){oval(x+w/2,y+h/2,w*.46,h*.43,'#9a9b87');oval(x+w/2,y+h*.45,w*.39,h*.33,'#676e67');ctx.strokeStyle='#3f4c4b';ctx.strokeRect(x+w*.46,y+3,w*.08,h-6);}
+      else{ctx.strokeStyle='#a7aaa177';ctx.lineWidth=1;for(let j=7;j<w-4;j+=kind==='container'?7:15){ctx.beginPath();ctx.moveTo(x+j,y-4);ctx.lineTo(x+j,y+h-6);ctx.stroke();}if(kind==='ambulanceBay'){ctx.fillStyle='#b2b5a8';ctx.fillRect(x+w*.25,y+h*.2,w*.5,h*.6);ctx.fillStyle='#985b54';ctx.fillRect(x+w*.48,y+h*.25,w*.07,h*.5);ctx.fillRect(x+w*.36,y+h*.42,w*.3,h*.13);}}
+      return true;
+    }
+    if(kind==='cottage'){
+      block(x,y,w,h,10,'#76644f','#524d42','#383c35');
+      polygon([[x+2,y-3],[x+w/2,y-11],[x+w-2,y-3],[x+w-2,y+h-5],[x+w/2,y+h-12],[x+2,y+h-5]],'#786653');
+      ctx.strokeStyle='#b2a18a';ctx.beginPath();ctx.moveTo(x+w/2,y-11);ctx.lineTo(x+w/2,y+h-12);ctx.stroke();return true;
+    }
+    return false;
+  }
+  function campaignIndoorTile(tile,district){
+    const st=streetTiles[tile],rail=district===3;
+    ctx.fillStyle=rail?'#22292d':'#84918d';ctx.fillRect(0,0,1100,570);
+    ctx.fillStyle=rail?'#353d40':'#c2cac2';ctx.fillRect(0,55,1100,480);
+    ctx.strokeStyle=rail?'#252f34':'#8a9b98';ctx.lineWidth=1;
+    for(let x=0;x<=1100;x+=26){ctx.beginPath();ctx.moveTo(x,55);ctx.lineTo(x,535);ctx.stroke();}
+    for(let y=55;y<=535;y+=26){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1100,y);ctx.stroke();}
+    // Continuous actual main corridor, plus distinct transverse hallways and service wings.
+    ctx.beginPath();for(let x=0;x<=1100;x+=10){const y=streetCenter(st,x);if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.strokeStyle=rail?'#485156':'#d8dfd4';ctx.lineWidth=st.width+16;ctx.stroke();
+    for(const l of st.lanes){ctx.fillStyle=rail?'#242c31':'#d8dfd4';ctx.fillRect(0,l.y-l.width/2,1100,l.width);}
+    for(const c of st.connectors){ctx.fillStyle=rail?'#485156':'#d8dfd4';ctx.fillRect(c.x-c.width/2,c.from,c.width,c.to-c.from);}
+    if(rail&&[4,5,6,7].includes((cfg().n-1)%10)){for(const l of st.lanes){for(const dy of [-12,12]){ctx.strokeStyle='#a5a69a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,l.y+dy);ctx.lineTo(1100,l.y+dy);ctx.stroke();}ctx.fillStyle='#615849';for(let x=4;x<1100;x+=24)ctx.fillRect(x,l.y-16,5,32);}}
+    ctx.fillStyle=rail?'#121a20':'#314c51';ctx.fillRect(0,40,1100,17);ctx.fillRect(0,535,1100,18);
+    for(const b of houseTiles[tile]||[])campaignStructure(b,b.x-tile*1100,district);
+    // Environmental signage is part of the world, not a new menu or HUD.
+    ctx.font='bold 14px system-ui';ctx.fillStyle=rail?'#c7bc8b':'#2c5155';ctx.textAlign='center';ctx.fillText(st.area.toUpperCase(),550,79);
+    for(let x=70;x<1100;x+=180){const y=streetCenter(st,x);ctx.fillStyle=rail?'#bd965b':'#609a96';ctx.fillRect(x-10,y-st.width/2-8,20,3);}
+  }
   function paintStaticTile(tile,district,theme,chapter,p,cached){
+    if(district===3||district===9){campaignIndoorTile(tile,district);return;}
     const zone=SECTORS[district];ctx.fillStyle=zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1||district===0?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
     const street=streetTiles[tile];if(street){
       // Opaque road geometry: avoid CanvasPattern strokes, including on iOS.
@@ -3003,6 +3124,7 @@
       if(!roadside(street,x,y,2)||!openAt(tile*1100+x,y,8)||street.alleys.some(a=>a.side===Number(lower)&&Math.abs(a.x-x)<a.width/2+20))continue;oval(x,y+2,5,3,'#222927');ctx.strokeStyle='#252e30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.quadraticCurveTo(x,y-43,x+10,y-43);ctx.stroke();ctx.strokeStyle='#93938a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-1,y-2);ctx.lineTo(x-1,y-36);ctx.stroke();ctx.fillStyle='#374247';ctx.fillRect(x+6,y-45,13,5);oval(x+12,y-41,6,2,'#e2c285');if(!enhancedVisuals()&&hash(street.seed+x)%4!==0){const g=ctx.createRadialGradient(x+12,y-39,1,x+12,y-39,23);g.addColorStop(0,'#e5bf7439');g.addColorStop(1,'#e5bf7400');ctx.fillStyle=g;ctx.fillRect(x-11,y-62,46,46);}
     }
     for(const original of houseTiles[tile]||[]){
+      if(campaignStructure(original,original.x-tile*1100,district))continue;
       const b={...original,z:buildingVisualHeight(original,district)};
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
       ctx.save();if(!cached&&playing&&p.x>b.x-12&&p.x<b.x+w+z*.2+12&&p.y>=y-z*.56-12&&p.y<y+3)ctx.globalAlpha=.55;
@@ -3049,14 +3171,16 @@
     for(let tile=first;tile<=last;tile++)drawCachedTile(tile,district,theme,chapter,p);
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x<camera-80||x>camera+view+80)continue;
-      if(kind==='blockade'){block(x,y,w,h,12,color,'#434846','#303637');ctx.fillStyle='#baab78';for(let j=8;j<h-4;j+=18)ctx.fillRect(x+4,y+j,w-8,3);}else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
+      if(kind&&kind!=='vehicle'&&kind!=='blockade'){campaignStructure({x,y,w,h,z:8,kind,detail:Math.floor(x)%29},x,district);}else if(kind==='blockade'){block(x,y,w,h,12,color,'#434846','#303637');ctx.fillStyle='#baab78';for(let j=8;j<h-4;j+=18)ctx.fillRect(x+4,y+j,w-8,3);}else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
     }
     if(busX<camera+view+200 && busX>camera-450){
+      if(district===3||district===9){campaignStructure({x:busX,y:bus[1],w:bus[2],h:bus[3],z:0,kind:district===3?'metroService':'cryo',detail:0},busX,district);campaignStructure({x:barrier[0],y:barrier[1],w:barrier[2],h:barrier[3],z:0,kind:district===3?'metroService':'labBench',detail:0},barrier[0],district);}else{
       block(...barrier,8,'#676760','#494840','#373936');
       block(...bus,18,'#8a8067','#544539','#333635');
       ctx.fillStyle='#32383a';ctx.fillRect(busX+5,239,24,80);
       for(let j=0;j<5;j++){ctx.fillStyle='#566468';ctx.fillRect(busX+8,241+j*15,18,10);ctx.strokeStyle='#b8bdb0';ctx.beginPath();ctx.moveTo(busX+9,241+j*15);ctx.lineTo(busX+24,250+j*15);ctx.stroke();}
       for(const y of [246,310]){oval(busX-3,y,6,9,'#141719');oval(busX-3,y,3,5,'#6b6961');}
+      }
       if(playing&&!game.stock){if(enhancedVisuals())labLoot(supply.x,supply.y,'ammo',22,13);else{block(supply.x-10,supply.y-6,20,12,8,'#b6a16c','#75613f','#463d2a');ctx.fillStyle='#d4b978';ctx.fillRect(supply.x-7,supply.y-10,14,3);}}
     }
     if(playing&&game.gate.x>camera-80&&game.gate.x<camera+view+80){
