@@ -1121,7 +1121,61 @@
     [6,0,3,5,2,4,1,7,6,8],[7,2,5,1,4,0,6,3,7,8],[8,1,4,2,5,3,6,0,7,8],
     [0,3,6,1,4,7,2,5,3,8]
   ];
+  function buildOriginalDistrict(level){
+    houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=0;
+    const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter];
+    for(let tile=0;tile<tileCount;tile++){
+      const hh=[],cc=[];houseTiles.push(hh);carTiles.push(cc);
+      const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
+      const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
+      const bends=[285,285+(seed% (amp*2+1))-amp,285+((seed>>>9)%(amp*2+1))-amp,285];
+      const plans=[[190,550,910],[275,805],[160,425,675,940],[240,825],[155,390,690,935],[240,570,875],[140,380,710,960],[210,545,885],[175,455,725,965],[150,365,605,870]];
+      const cross=plans[chapter].map((x,i)=>x+((hash(seed+i*397)%45)-22)+(stage%3-1)*8);
+      const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
+      const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
+      // In each sector use the same lane height across tile boundaries; road strokes meet exactly.
+      const st={bends,alleys:[],lanes,connectors,kind:chapter,seed,width:zone.width,zone:chapter};streetTiles.push(st);
+      const overlaps=(x,y,w,h,r=10)=>hh.some(b=>x<b.x+b.w+r&&x+w>b.x-r&&y<b.y+b.h+r&&y+h>b.y-b.z*.56-r);
+      const add=(left,y,w,h,z,style,enterable,side)=>{
+        const x=base+left;if(w<38||h<28||left<12||left+w>1088||y<62||y+h>530||overlaps(x,y,w,h,7))return;
+        if(x<exit.x+140&&x+w>exit.x-220)return;
+        if(x<340&&x+w>60&&y<335&&y+h>265)return;
+        if(x<busX+100&&x+w>busX-30&&y<350&&y+h>225)return;
+        const id=tile*100+hh.length,door={x:x+w/2,y:side?y-20-z*.56:y+h+18};
+        const item={id,x,y,w,h,z,i:side?6+hh.length%5:hh.length%6,door,style,detail:hash(seed+id)%29,enterable};houses.push(item);hh.push(item);
+      };
+      // Buildings occupy the blocks BETWEEN roads, not the roads themselves.
+      const bounds=[0,...cross,1100];
+      for(let j=0;j<bounds.length-1;j++){
+        const left=bounds[j]+(j?connectors[j-1].width/2+17:15),right=bounds[j+1]-(j<bounds.length-2?connectors[j].width/2+17:15),span=right-left;
+        if(span<48)continue;
+        for(let side=0;side<2;side++){
+          const lane=lanes[side],outerY=side?lane.y+lane.width/2+13:65,outerH=side?520-outerY:lane.y-lane.width/2-13-outerY;
+          if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'||mode==='blocks'?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
+          const centers=Array.from({length:9},(_,i)=>streetCenter(st,left+(right-left)*i/8));
+          const top=side?Math.max(...centers)+zone.width/2+15:lane.y+lane.width/2+14;
+          const bottom=side?lane.y-lane.width/2-14:Math.min(...centers)-zone.width/2-15;
+          const space=bottom-top;
+          if(space>39){const k=hash(seed+j*719+side*281),skip=(mode==='cottages'&&k%3===0)||(mode==='rail'&&j%2===0);
+            if(!skip){const z=mode==='avenues'?34:mode==='factory'||mode==='port'?16:mode==='lab'||mode==='hospital'?13:11;
+              add(left+6,top+(side?z*.56:0),span-12,space-8-(side?z*.56:0),z,mode==='lab'?3:mode==='port'||mode==='factory'?2:k%6,true,side);}}
+        }
+      }
+      // Alternating chokepoints require a detour via one of the side lanes. Keep the starting and extraction areas clear.
+      if(tile>0||stage>0){
+        const x=base+cross[Math.floor(cross.length/2)]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
+        if(x>420&&x<exit.x-430&&Math.abs(x-busX)>130&&!overlaps(x,y-h/2,w,h,4)){
+          const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
+        }
+      }
+      for(let j=0;j<(mode==='cottages'?2:4);j++){const k=hash(seed+j*881),wx=base+95+j*245+k%40,w=32+k%15,h=13+k%6,yy=streetCenter(st,wx-base)+(k%2?1:-1)*(zone.width/2-13)-h/2;
+        if(wx<350||wx>exit.x-430||Math.abs(wx-busX)<110||overlaps(wx,yy,w,h,12)||cc.some(c=>wx<c[0]+c[2]+10&&wx+w>c[0]-10&&yy<c[1]+c[3]+10&&yy+h>c[1]-10))continue;
+        const car=[wx,yy,w,h,cars[k%cars.length][4]];roadCars.push(car);cc.push(car);
+      }
+    }
+  }
   function buildDistrict(level){
+    if(level>=1&&level<=10)return buildOriginalDistrict(level);
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=0;
     const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter],variant=OPERATION_LAYOUTS[chapter][stage],inside=chapter===3||chapter===9;
     const preset=[
@@ -2083,7 +2137,7 @@
   }
   const roomLayoutCache=new Map();
   function roomLayout(b){if(roomLayoutCache.has(b.id))return roomLayoutCache.get(b.id);
-    const district=Math.floor((game.missionLevel-1)/10),stage=(game.missionLevel-1)%10,slot=Math.max(0,[...game.lootIds].indexOf(b.id)),type=district===2?(slot+stage)%3===0?1:2:district===3||district===4||district===5||district===8?(slot+stage)%2===0?0:3:district===9?(slot+stage)%3===0?2:3:(slot+stage)%4,mirror=hash(b.id+game.missionLevel*719)%2===0;
+    const district=Math.floor((game.missionLevel-1)/10),stage=(game.missionLevel-1)%10,slot=Math.max(0,[...game.lootIds].indexOf(b.id)),type=district===0?slot%4:district===2?(slot+stage)%3===0?1:2:district===3||district===4||district===5||district===8?(slot+stage)%2===0?0:3:district===9?(slot+stage)%3===0?2:3:(slot+stage)%4,mirror=hash(b.id+game.missionLevel*719)%2===0;
     const plans=[
       [[-111,-59,37,48,'shelf'],[72,-59,38,48,'shelf'],[-108,19,32,28,'crate'],[76,20,29,25,'crate']],
       [[-112,-60,51,29,'desk'],[79,-60,29,49,'shelf'],[-111,22,33,38,'sofa'],[70,33,36,22,'table']],
@@ -3172,7 +3226,7 @@
   function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,key=tile+':'+mode+':'+district+':'+game.gate.open+':'+k;const overlap=playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3);
     if(overlap){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
     else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil(650*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,650);}
-    // No arbitrary fires or floating sparks on map geometry.
+    if(district===0&&mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
   }
   function render(){
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
