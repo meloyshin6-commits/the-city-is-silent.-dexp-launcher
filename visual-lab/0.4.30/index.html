@@ -1785,7 +1785,8 @@
     line('div','VΛRDEN','font-size:clamp(23px,5vw,36px);font-weight:800;letter-spacing:2px;color:#dc5656;line-height:1.05');
     line('div','S T U D I O','font-size:11px;letter-spacing:3px;color:#b1b8b5');
     line('strong','THE CITY IS SILENT','font-size:clamp(15px,3vw,21px);margin-top:8px;line-height:1.25');
-    line('div','Версия 0.4.30 · Preview','font-size:11px;color:#b1b8b5');
+    const buildVersion=location.pathname.match(/\/visual-lab\/(\d+\.\d+\.\d+)(?:\/|$)/)?.[1]||document.title.match(/\b\d+\.\d+\.\d+\b/)?.[0]||'';
+    line('div',buildVersion?'Версия '+buildVersion+' · Preview':'Тестовая версия · Preview','font-size:11px;color:#b1b8b5');
     rule();
     line('div','Основатель студии и создатель игры','font-size:12px;color:#b1b8b5');
     line('strong','Иван М.','font-size:18px');

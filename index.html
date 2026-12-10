@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>The City Is Silent</title>
+  <meta name="vars-build-version" content="V44">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/icon-180.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
@@ -1357,7 +1358,10 @@
     line('div','VΛRDEN','font-size:clamp(23px,5vw,36px);font-weight:800;letter-spacing:2px;color:#dc5656;line-height:1.05');
     line('div','S T U D I O','font-size:11px;letter-spacing:3px;color:#b1b8b5');
     line('strong','THE CITY IS SILENT','font-size:clamp(15px,3vw,21px);margin-top:8px;line-height:1.25');
-    line('div','Основная версия · 2.5D','font-size:11px;color:#b1b8b5');
+    let buildVersion='';
+    if(location.hostname==='appassets.androidplatform.net'){try{buildVersion=String(window.CityAds?.getVersionName?.()||'');}catch{}}
+    if(!buildVersion)buildVersion=document.querySelector('meta[name="vars-build-version"]')?.content||'';
+    line('div',buildVersion?'Версия '+buildVersion+' · 2.5D':'Основная версия · 2.5D','font-size:11px;color:#b1b8b5');
     rule();
     line('div','Основатель студии и создатель игры','font-size:12px;color:#b1b8b5');
     line('strong','Иван М.','font-size:18px');

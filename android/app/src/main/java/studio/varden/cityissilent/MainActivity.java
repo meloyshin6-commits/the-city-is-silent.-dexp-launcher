@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
  private Runnable loadTimeout;
  private static final String AD_UNIT=BuildConfig.DEBUG?"demo-rewarded-yandex":"R-M-20612483-1";
  public final class CityAdsBridge {
+  @JavascriptInterface public String getVersionName(){return BuildConfig.VERSION_NAME;}
   @JavascriptInterface public void showRewarded(int token){runOnUiThread(()->requestRewarded(token));}
  }
  private boolean resumed;
