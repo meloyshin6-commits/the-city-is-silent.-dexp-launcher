@@ -142,6 +142,10 @@
   #gorod-molchit .gm-name-card{max-height:var(--vars-name-visible-height,100%)}
 }
 </style>
+<style id="vars-stable-scroll">
+#gorod-molchit .gm-panel,#gorod-molchit .gm-panel *{overflow-anchor:none;scroll-behavior:auto}
+#gorod-molchit .gm-armory-content .gm-showcase-list{scroll-snap-type:none}
+</style>
 </head>
 <body>
 <main>
@@ -1583,7 +1587,45 @@
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
   function msg(t){const p=document.createElement('p');p.textContent=t;panel.append(p);}
-  function openPanel(t){release();armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;panel.scrollTop=0;panel.classList.remove('gm-armory','gm-campaign','gm-control-editor','gm-sector-picker','gm-reward-panel','gm-base-panel','gm-skills-panel','gm-player-profile-panel','gm-crystal-panel','gm-settings-panel','gm-cloud-panel','gm-armory-fit','gm-armory-aux');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
+  // Retain positions on same-section rebuilds, including nested scroll containers.
+  let varsPanelIdentity='',varsPanelRevision=0,varsPanelPending=null;
+  function varsScrollSnapshot(root){
+    const positions=[];
+    function walk(el,path){
+      if(el.scrollTop||el.scrollLeft||el===root)positions.push({path,top:el.scrollTop,left:el.scrollLeft,cls:el.classList.contains('gm-armory-description')?'gm-armory-description':el.classList.contains('gm-showcase-list')?'gm-showcase-list':el.classList.contains('gm-section-tabs')?'gm-section-tabs':null});
+      const counts={};for(const child of el.children){const key=child.tagName+':'+Array.from(child.classList).filter(c=>!['active','selected','is-current','locked','maxed'].includes(c)).join('.');const index=counts[key]||0;counts[key]=index+1;walk(child,[...path,{key,index}]);}
+    }
+    walk(root,[]);return positions;
+  }
+  function varsRestoreScroll(root,positions,skip=[]){
+    for(const entry of positions){
+      if(entry.cls&&skip.includes(entry.cls))continue;
+      let el=root;
+      if(entry.cls)el=root.querySelector('.'+entry.cls);
+      else for(const p of entry.path){
+        if(!el)break;
+        el=Array.from(el.children).filter(child=>child.tagName+':'+Array.from(child.classList).filter(c=>!['active','selected','is-current','locked','maxed'].includes(c)).join('.')===p.key)[p.index];
+      }
+      if(el){el.scrollTop=entry.top;el.scrollLeft=entry.left;}
+    }
+  }
+  function varsPreparePanel(t){
+    const identity=t+(['АРСЕНАЛ VΛRS','МАГАЗИН VΛRS','БАЗА · БОРТ 07'].includes(t)?'|'+activeTab:'');
+    const same=!panel.hidden&&identity===varsPanelIdentity;
+    const previous=same?varsScrollSnapshot(panel):null;
+    const previousItem=same?panel.querySelector('.gm-showcase-card.selected span')?.textContent:null;
+    const revision=++varsPanelRevision;varsPanelIdentity=identity;varsPanelPending={revision,same,previousItem};
+    if(previous){
+      queueMicrotask(()=>{
+        if(panel.hidden||revision!==varsPanelRevision)return;
+        const currentItem=panel.querySelector('.gm-showcase-card.selected span')?.textContent;
+        varsRestoreScroll(panel,previous,previousItem&&currentItem!==previousItem?['gm-armory-description']:[]);
+        varsPanelPending=null;
+      });
+    }else queueMicrotask(()=>{if(revision===varsPanelRevision)varsPanelPending=null;});
+    return same;
+  }
+  function openPanel(t){const preserveScroll=varsPreparePanel(t);release();armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=false;if(!preserveScroll){panel.scrollTop=0;panel.scrollLeft=0;}panel.classList.remove('gm-armory','gm-campaign','gm-control-editor','gm-sector-picker','gm-reward-panel','gm-base-panel','gm-skills-panel','gm-player-profile-panel','gm-crystal-panel','gm-settings-panel','gm-cloud-panel','gm-armory-fit','gm-armory-aux');panel.replaceChildren();const h=document.createElement('h3');h.textContent=t;panel.append(h);btn('Назад',()=>{armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;});}
   let activeTab='Оружие',notice='',armoryItems=null,armorySelected={};
   const uiSections={armory:[['Оружие','Оружие'],['Экипировка','Экипировка'],['Модификации','Модификации'],['Скины','Скины']],shop:[['Магазин','Оружие'],['Сундуки','Сундуки'],['Скины магазина','Скины'],['Кристаллы','Кристаллы']],base:[['База','Укрепления'],['Ресурсы','Ресурсы'],['Питомцы','Питомцы'],['Контракты','Контракты']],skills:[['Древо','Древо навыков'],['EXP','Прокачка за EXP']]};
   function uiSectionForTab(tab){return uiSections.shop.some(([k])=>k===tab)?'shop':uiSections.base.some(([k])=>k===tab)?'base':'armory';}
@@ -1856,7 +1898,7 @@
     if(activeTab==='База'){basePanel();return;}if(activeTab==='Контракты'){contractsPanel();return;}if(activeTab==='Кристаллы'){crystalStore();return;}
     openPanel(section==='shop'?'МАГАЗИН VΛRS':section==='base'?'БАЗА · БОРТ 07':'АРСЕНАЛ VΛRS');panel.classList.add('gm-armory','gm-armory-fit');uiSelectNav(section);refreshUiHead();
     const tabs=uiSectionTabs(section,activeTab,true);
-    const currentTab=tabs.querySelector('.active');if(currentTab)tabs.scrollLeft=Math.max(0,currentTab.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+currentTab.offsetWidth/2);const message=notice;notice='';armoryItems=[];
+    const currentTab=tabs.querySelector('.active');if(currentTab&&!varsPanelPending?.same)tabs.scrollLeft=Math.max(0,currentTab.offsetLeft-tabs.offsetLeft-tabs.clientWidth/2+currentTab.offsetWidth/2);const message=notice;notice='';armoryItems=[];
     if(activeTab==='Оружие'||activeTab==='Магазин')for(const [name,w] of Object.entries(weapons)){
       const own=profile.guns.includes(name),info=weaponInfo[name],price=Math.round(info.price*(1-Math.min(.15,profile.reputation*.005))),unlock=info.unlock,locked=info.effect?!profile.cleared.includes(unlock):profile.unlocked<unlock;
       if(activeTab==='Оружие'&&!own||activeTab==='Магазин'&&own)continue;
@@ -1894,15 +1936,15 @@
     const revision=document.createElement('span');revision.className='gm-ui-revision';revision.textContent='UI 1.0.4';panel.querySelector('h3').append(revision);let prev=null,nextWeapon=null;if(weaponStrip){const picker=document.createElement('div');picker.className='gm-weapon-picker';prev=document.createElement('button');prev.type='button';prev.className='gm-weapon-arrow';prev.textContent='‹';prev.setAttribute('aria-label','Предыдущий предмет');nextWeapon=document.createElement('button');nextWeapon.type='button';nextWeapon.className='gm-weapon-arrow';nextWeapon.textContent='›';nextWeapon.setAttribute('aria-label','Следующий предмет');prev.onclick=()=>select(Math.max(0,(armorySelected[activeTab]||0)-1));nextWeapon.onclick=()=>select(Math.min(items.length-1,(armorySelected[activeTab]||0)+1));prev.disabled=nextWeapon.disabled=items.length<2;picker.append(prev,list,nextWeapon);body.append(preview,details,picker);}else body.append(list,preview,details);panel.append(body);
     const cards=[];
     function select(i){
-      const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){prev.disabled=i===0;nextWeapon.disabled=i===items.length-1;const card=cards[i];if(card){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
+      const o=items[i];if(!o)return;const oldDescription=details.querySelector('.gm-armory-description'),oldName=oldDescription?.querySelector('h2')?.textContent,oldTop=oldDescription?.scrollTop||0,oldLeft=oldDescription?.scrollLeft||0;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){prev.disabled=i===0;nextWeapon.disabled=i===items.length-1;const card=cards[i];if(card&&!varsPanelPending?.same){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
       const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
       if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
       const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const description=document.createElement('div');description.className='gm-armory-description';const info=document.createElement('div');for(const part of o.desc.split(' · ')){const m=part.match(/^(Магазин|Урон|Интервал|Дальность) (.+)$/);if(m){const line=document.createElement('div');line.className='gm-ui-stat';const a=document.createElement('span'),b=document.createElement('b');a.textContent=m[1];b.textContent=m[2];line.append(a,b);info.append(line);}else{const p=document.createElement('p');p.textContent=part;info.append(p);}}const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
-      const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');description.append(title,info,status);details.append(description,action);
+      const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');description.append(title,info,status);details.append(description,action);if(oldName===o.name){description.scrollTop=oldTop;description.scrollLeft=oldLeft;}
     }
     for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.title=o.name+' · '+o.label;card.setAttribute('aria-label',o.name+' · '+o.label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
-    if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{preview.remove();details.remove();const empty=document.createElement('div');empty.className='gm-armory-empty';empty.textContent=activeTab==='Магазин'?'Всё оружие куплено.':'Новые предметы появятся по мере прохождения кампании.';body.prepend(empty);}
+    if(items.length){const retained=varsPanelPending?.same&&varsPanelPending.previousItem?items.findIndex(o=>o.name===varsPanelPending.previousItem):-1;select(retained>=0?retained:Math.min(items.length-1,armorySelected[activeTab]||0));}else{preview.remove();details.remove();const empty=document.createElement('div');empty.className='gm-armory-empty';empty.textContent=activeTab==='Магазин'?'Всё оружие куплено.':'Новые предметы появятся по мере прохождения кампании.';body.prepend(empty);}
   }
   function makeModelPreview(name,portrait){
     const c=document.createElement('canvas');c.width=portrait?160:440;c.height=portrait?160:480;c.className='gm-model-preview';c.setAttribute('aria-label',name);paintModelPreview(c,name,portrait,0);return c;
@@ -2194,8 +2236,10 @@
   const intro=get('.gm-intro'), video=get('.gm-intro video');
   let introSeen=false, introTimeout=null, sound=null,musicNext=0,musicStep=0,musicScene='';try{introSeen=localStorage.getItem('vars-preview-040-intro-seen')==='1';}catch{}
   function buzz(ms){if(!profile.vibration)return;try{if(window.VarsHaptics?.pulse)window.VarsHaptics.pulse(ms);else if(typeof navigator!=='undefined'&&navigator.vibrate)navigator.vibrate(Math.max(18,ms));}catch{}}
-  function unlockAudio(){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio&&!sound)sound=new Audio();if(sound&&sound.state!=='running')sound.resume().catch(()=>{});}catch{}}
-  root.addEventListener('pointerdown',unlockAudio,{passive:true});root.addEventListener('touchend',unlockAudio,{passive:true});root.addEventListener('click',unlockAudio);
+  let varsAudioResumePending=false;
+  function unlockAudio(force=false){try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio&&!sound)sound=new Audio();if(sound&&sound.state!=='running'&&(!varsAudioResumePending||force===true)){varsAudioResumePending=true;Promise.resolve(sound.resume()).then(()=>{varsAudioResumePending=false;ostPrepareMenu();if(screen.dataset.scene!=='loading'&&!cinematic)musicTick();},()=>{varsAudioResumePending=false;});}else if(sound?.state==='running')ostPrepareMenu();}catch{varsAudioResumePending=false;}}
+  function varsGestureAudio(){unlockAudio(true);}
+  root.addEventListener('pointerdown',varsGestureAudio,{passive:true});root.addEventListener('touchend',varsGestureAudio,{passive:true});root.addEventListener('click',varsGestureAudio);
   function musicVoice(freq,duration,vol,type='triangle',end=freq){const t=sound.currentTime,o=sound.createOscillator(),g=sound.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+duration);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(sound.destination);o.start(t);o.stop(t+duration);o.onended=()=>{o.disconnect();g.disconnect();};}
   const ostTracks={
     retro:{file:'VARS_01_original_8bit_menu.mp3',volume:.29},
@@ -2220,12 +2264,23 @@
     return result;
   }
   function ostAcceptArchive(bytes){
-    const files=ostReadZip(bytes);ostOST.version++;ostOST.archive=files;ostOST.archiveStatus='ready';ostOST.tracks.clear();ostOST.pending.clear();ostOST.failed.clear();ostStopMusic(.18);
+    const files=ostReadZip(bytes);ostOST.version++;ostOST.archive=files;ostOST.archiveStatus='ready';ostOST.tracks.clear();ostOST.pending.clear();ostOST.failed.clear();ostStopMusic(.18);ostPrepareMenu();
   }
   function ostLoadArchive(){
     if(ostOST.archiveStatus!=='idle')return;
     ostOST.archiveStatus='loading';const version=ostOST.version;
     fetch(new URL('assets/audio/'+ostArchiveName,document.baseURI),{cache:'default'}).then(r=>{if(!r.ok)throw Error('Soundtrack not published');return r.arrayBuffer();}).then(bytes=>{if(ostOST.version===version)ostAcceptArchive(bytes);}).catch(()=>{if(ostOST.version===version)ostOST.archiveStatus='missing';});
+  }
+  function ostPrepareMenu(){
+    if(!sound||ostOST.archiveStatus!=='ready')return;
+    const key=profile.musicStyle==='retro'?'retro':'menu';
+    if(ostOST.tracks.has(key)||ostOST.pending.has(key)||ostOST.failed.has(key))return;
+    ostOST.pending.add(key);const version=ostOST.version;
+    sound.decodeAudioData(ostOST.archive.get(ostTracks[key].file).slice(0)).then(buffer=>{
+      if(ostOST.version!==version)return;
+      ostOST.tracks.set(key,buffer);ostOST.pending.delete(key);
+      if(sound.state==='running'&&screen.dataset.scene!=='loading'&&!cinematic)musicTick();
+    }).catch(()=>{if(ostOST.version===version){ostOST.pending.delete(key);ostOST.failed.add(key);}});
   }
   function ostStopMusic(seconds=.18){
     const a=ostOST.active;ostOST.active=null;if(!a||!sound)return;
@@ -2256,7 +2311,7 @@
     }
     const now=sound.currentTime,source=sound.createBufferSource(),gain=sound.createGain();
     source.buffer=buffer;source.loop=true;source.connect(gain);gain.connect(sound.destination);
-    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(track.volume,now+1.15);
+    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(track.volume,now+(!playing&&!ostOST.active?.key?0.25:1.15));
     source.onended=()=>{try{source.disconnect();gain.disconnect();}catch{}};
     try{source.start(now);ostStopMusic(1.15);ostOST.active={key,source,gain};return true;}catch{try{source.disconnect();gain.disconnect();}catch{}return !!ostOST.active;}
   }
@@ -2303,9 +2358,9 @@
   function beginMission(){
     if(playing||screen.dataset.scene!=='loading')return;
     clearTimeout(introTimeout);introTimeout=null;
-    intro.hidden=true;try{video.pause();}catch{}introSeen=true;try{localStorage.setItem('vars-preview-040-intro-seen','1');}catch{}screen.dataset.scene='title';menu.hidden=false;loading.hidden=true;get('[data-play]').textContent='Играть';showNicknameGate();
+    intro.hidden=true;try{video.pause();}catch{}introSeen=true;try{localStorage.setItem('vars-preview-040-intro-seen','1');}catch{}screen.dataset.scene='title';menu.hidden=false;loading.hidden=true;get('[data-play]').textContent='Играть';showNicknameGate();if(profile.music){unlockAudio();ostPrepareMenu();musicTick();}
   }
-  get('.gm-intro button').addEventListener('click',beginMission);
+  get('.gm-intro button').addEventListener('click',()=>{varsGestureAudio();beginMission();});
   video.addEventListener('ended',beginMission);video.addEventListener('error',beginMission);video.addEventListener('abort',beginMission);
 
   const lamps = [[116,224],[315,222],[559,218],[713,223],[970,212],[203,350],[473,349],[805,354]];
@@ -2468,6 +2523,7 @@
     }finally{ctx=old;}
   }
   function showIntro(){
+    if(profile.music){ostLoadArchive();unlockAudio();ostPrepareMenu();}
     if(introSeen||playing){screen.dataset.scene='title';menu.hidden=false;if(!playing)showNicknameGate();return;}
     screen.dataset.scene='loading';menu.hidden=true;intro.hidden=false;video.muted=true;
     clearTimeout(introTimeout);introTimeout=setTimeout(beginMission,8000);
