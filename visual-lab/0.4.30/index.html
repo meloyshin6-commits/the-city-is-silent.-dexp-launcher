@@ -3171,7 +3171,7 @@
     for(let tile=first;tile<=last;tile++)drawCachedTile(tile,district,theme,chapter,p);
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x<camera-80||x>camera+view+80)continue;
-      if(kind&&kind!=='vehicle'&&kind!=='blockade'){campaignStructure({x,y,w,h,z:8,kind,detail:Math.floor(x)%29},x,district);}else if(kind==='blockade'){block(x,y,w,h,12,color,'#434846','#303637');ctx.fillStyle='#baab78';for(let j=8;j<h-4;j+=18)ctx.fillRect(x+4,y+j,w-8,3);}else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
+      if(kind&&kind!=='vehicle'&&kind!=='blockade'){if(!campaignStructure({x,y,w,h,z:8,kind,detail:Math.floor(x)%29},x,district))block(x,y,w,h,10,color,'#434846','#303637');}else if(kind==='blockade'){block(x,y,w,h,12,color,'#434846','#303637');ctx.fillStyle='#baab78';for(let j=8;j<h-4;j+=18)ctx.fillRect(x+4,y+j,w-8,3);}else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
     }
     if(busX<camera+view+200 && busX>camera-450){
       if(district===3||district===9){campaignStructure({x:busX,y:bus[1],w:bus[2],h:bus[3],z:0,kind:district===3?'metroService':'cryo',detail:0},busX,district);campaignStructure({x:barrier[0],y:barrier[1],w:barrier[2],h:barrier[3],z:0,kind:district===3?'metroService':'labBench',detail:0},barrier[0],district);}else{
