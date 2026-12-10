@@ -60,15 +60,17 @@ Deno.serve(async req=>{
    if(r.status!=="succeeded"&&r.status!=="canceled")return out({error:"not_final"},503);
    return out({ok:true});
   }
-  if(b?.action==="availability")return out({enabled:await enabled()});
+  if(b?.action==="availability"&&!token.startsWith("Bearer "))return out({enabled:false});
   if(!token.startsWith("Bearer "))return out({error:"auth"},401);
   const ar=await fetch(url+"/auth/v1/user",{headers:{apikey:service,Authorization:token},signal:AbortSignal.timeout(8000)});
   if(!ar.ok)return out({error:"auth"},401);const u=await ar.json();if(!uuid(u.id)||u.is_anonymous||!u.email_confirmed_at)return out({error:"auth"},403);
+  const authorized=async()=>{const a=(await db("vars_manual_checkout_access?user_id=eq."+u.id+"&select=expires_at"))[0];return !!a&&Date.parse(a.expires_at)>Date.now()&&await enabled();};
+  if(b.action==="availability")return out({enabled:await authorized()});
   const query="vars_live_orders?user_id=eq."+u.id;
   if(b.action==="list"){const rows=await db(query+"&order=created_at.desc&limit=100");return out({orders:rows.map(order)});}
   if(!uuid(b.id))return out({error:"order_id"},400);
   if(b.action==="create"){
-   if(!await enabled())return out({error:"checkout_disabled"},503);
+   if(!await authorized())return out({error:"checkout_disabled"},503);
    if(!Number.isInteger(b.pack)||!Object.hasOwn(prices,String(b.pack))||b.terms!=="2026-12-09")return out({error:"pack_or_terms"},400);
    const price=prices[String(b.pack)];
    const rows=await db("rpc/vars_live_begin","POST",{p_id:b.id,p_user:u.id,p_pack:b.pack,p_price:price});let r=rows[0];if(!r)return out({error:"order_conflict"},409);
