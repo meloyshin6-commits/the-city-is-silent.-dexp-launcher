@@ -1670,9 +1670,14 @@
       catch(e){liveStatus.textContent='Не удалось завершить запрос. Повтори этот же пакет: номер заказа сохранён.';}
       finally{checkoutBusy=false;await checkCheckoutAvailable();}
     }
+    const retryCheckout=document.createElement('button');retryCheckout.type='button';retryCheckout.textContent='Проверить доступ к оплате';body.insertBefore(retryCheckout,grid);retryCheckout.onclick=()=>cloud.session?checkCheckoutAvailable():cloudPanel();
     async function checkCheckoutAvailable(){
-      try{const data=await checkout({action:'availability'},!!cloud.session);if(!body.isConnected)return;const enabled=data?.enabled===true;status.textContent=enabled?'Внутриигровая валюта · Оплата через ЮKassa · Чек выдаёт продавец':'Внутриигровая валюта · '+(cloud.session?'Оплата пока недоступна':'Войди в аккаунт для проверки доступа к оплате');for(const {button,pack} of buyButtons){button.disabled=!enabled||checkoutBusy;button.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей'+(enabled?'':'. Оплата пока недоступна'));}}
-      catch{buyButtons.forEach(x=>x.button.disabled=true);}
+      if(!body.isConnected)return;
+      if(!cloud.session){status.textContent='Для покупки войди в игровой аккаунт';retryCheckout.textContent='Войти в аккаунт';buyButtons.forEach(x=>x.button.disabled=true);return;}
+      retryCheckout.disabled=true;status.textContent='Проверяем доступ к оплате…';
+      try{const data=await checkout({action:'availability'},true);if(!body.isConnected)return;const enabled=data?.enabled===true;status.textContent=enabled?'Внутриигровая валюта · Оплата через ЮKassa · Чек выдаёт продавец':data?.reason==='account_not_allowed'?'Этот аккаунт пока не допущен к оплате':data?.reason==='merchant_configuration_or_sales_closed'?'Оплата закрыта: проверьте настройки магазина':'Оплата пока недоступна';for(const {button,pack} of buyButtons){button.disabled=!enabled||checkoutBusy;button.setAttribute('aria-label',pack.amount+' кристаллов за '+pack.price+' рублей'+(enabled?'':'. Оплата пока недоступна'));}retryCheckout.hidden=enabled;}
+      catch(e){buyButtons.forEach(x=>x.button.disabled=true);status.textContent='Не удалось проверить оплату: '+String(e.message||'ошибка');}
+      finally{retryCheckout.disabled=false;}
     }
     async function refreshLiveOrders(){
       if(!cloud.session||checkoutBusy&&playing)return;
