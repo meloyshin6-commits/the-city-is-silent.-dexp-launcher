@@ -119,6 +119,29 @@
 #gorod-molchit .gm-name-card button:disabled{opacity:.45}
 @media(max-height:350px){#gorod-molchit .gm-name-card{gap:5px;padding:9px 12px}#gorod-molchit .gm-name-card header{padding-bottom:5px}#gorod-molchit .gm-name-card .gm-name-avatar{width:36px;height:33px;flex-basis:36px}}
 </style>
+<style id="vars-nickname-compact">
+/* Only the first-run nickname dialog: no global viewport or zoom restrictions. */
+#gorod-molchit .gm-name-gate{padding:8px 12px;overscroll-behavior:contain;-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow:auto}
+#gorod-molchit .gm-name-card{width:min(100%,300px);min-width:0;gap:5px;padding:9px 12px;max-height:100%;overflow:auto;overscroll-behavior:contain}
+#gorod-molchit .gm-name-card header{gap:7px;padding-bottom:4px}
+#gorod-molchit .gm-name-card .gm-name-avatar{width:30px;height:28px;flex:0 0 30px}
+#gorod-molchit .gm-name-card h2{font-size:17px;line-height:1.12}
+#gorod-molchit .gm-name-card small{font-size:9px;line-height:1.15}
+#gorod-molchit .gm-name-card p{font-size:11px;line-height:1.25}
+#gorod-molchit .gm-name-card label{gap:3px;font-size:11px;min-width:0}
+#gorod-molchit .gm-name-card input[data-name-input]{font-size:16px!important;line-height:1.2;padding:5px 8px;min-width:0;min-height:32px;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-margin:5px}
+#gorod-molchit .gm-name-card .gm-name-count{font-size:10px;line-height:1.1}
+#gorod-molchit .gm-name-card button[data-name-submit]{min-height:32px;padding:4px 8px;font-size:12px;line-height:1.15}
+@media (orientation:landscape) and (max-height:500px){
+  #gorod-molchit .gm-name-gate{place-items:start center;padding:calc(var(--safe-t,0px) + 8px) calc(var(--safe-r,0px) + 8px) calc(var(--safe-b,0px) + 8px) calc(var(--safe-l,0px) + 8px)}
+  #gorod-molchit .gm-name-card{width:min(100%,340px);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto;gap:4px 8px;align-items:end;padding:7px 10px}
+  #gorod-molchit .gm-name-card header,#gorod-molchit .gm-name-card p{grid-column:1/-1}
+  #gorod-molchit .gm-name-card label{grid-column:1;grid-row:3}
+  #gorod-molchit .gm-name-card .gm-name-count{grid-column:1;grid-row:4}
+  #gorod-molchit .gm-name-card button[data-name-submit]{grid-column:2;grid-row:3;min-width:76px}
+  #gorod-molchit .gm-name-card{max-height:var(--vars-name-visible-height,100%)}
+}
+</style>
 </head>
 <body>
 <main>
@@ -1399,7 +1422,17 @@
     function sync(){const chars=Array.from(input.value);if(chars.length>18)input.value=chars.slice(0,18).join('');count.textContent=Array.from(input.value).length+' / 18';submit.disabled=!nicknameValue(input.value);}
     input.value='';input.oninput=e=>{if(!e.isComposing)sync();};input.oncompositionend=sync;sync();
     menu.inert=true;gate.hidden=false;
-    form.onsubmit=e=>{e.preventDefault();const name=nicknameValue(input.value);if(!name)return;profile.nickname=name;profile.nicknameChosen=true;save();refreshPlayerProfile();refreshUiHead();gate.hidden=true;menu.inert=false;input.blur();unlockAudio();};
+    const vv=window.visualViewport;
+    const fitNickname=()=>{
+      if(!vv||gate.hidden)return;
+      if(window.matchMedia('(orientation:landscape) and (max-height:500px)').matches){
+        const h=Math.floor(Math.min(gate.clientHeight,vv.height));
+        gate.style.setProperty('--vars-name-visible-height',Math.max(58,h-20)+'px');
+      }else gate.style.removeProperty('--vars-name-visible-height');
+    };
+    const stopNicknameFit=()=>{vv?.removeEventListener('resize',fitNickname);window.removeEventListener('orientationchange',fitNickname);gate.style.removeProperty('--vars-name-visible-height');};
+    vv?.addEventListener('resize',fitNickname,{passive:true});window.addEventListener('orientationchange',fitNickname,{passive:true});fitNickname();
+    form.onsubmit=e=>{e.preventDefault();const name=nicknameValue(input.value);if(!name)return;profile.nickname=name;profile.nicknameChosen=true;save();refreshPlayerProfile();refreshUiHead();input.blur();stopNicknameFit();gate.hidden=true;menu.inert=false;unlockAudio();};
   }
   profile.nickname=cleanNickname(profile.nickname);profile.avatar=avatarCatalog.some(a=>a.id===profile.avatar)?profile.avatar:'scout';
   function avatarArt(id){const a=avatarCatalog.find(v=>v.id===id)||avatarCatalog[0];const bg={scout:'#273b34',operator:'#263a49',medic:'#2c4843'}[a.id];return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" aria-hidden="true"><rect width="72" height="64" rx="8" fill="'+bg+'"/><path d="M0 48L72 3M0 60L72 15" stroke="#adc2b0" stroke-opacity=".09" stroke-width="3"/><g stroke="#18262a" stroke-width="1.2" stroke-linejoin="round">'+a.art+'</g><rect x=".7" y=".7" width="70.6" height="62.6" rx="7" fill="none" stroke="#9fb3a1" stroke-opacity=".6"/></svg>';}
