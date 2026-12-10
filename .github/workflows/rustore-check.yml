@@ -11,15 +11,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Download and verify RuStore trust anchor
+        run: |
+          set -eu
+          curl --fail --silent --show-error --proto '=https' --max-time 25 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$RUNNER_TEMP/rustore-root.pem"
+          actual="$(openssl x509 -in "$RUNNER_TEMP/rustore-root.pem" -noout -fingerprint -sha256 | cut -d= -f2)"
+          test "$actual" = "D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31"
+          echo 'RuStore root certificate fingerprint verified'
       - name: Verify authorization and read version status
         env:
-          NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
           RUSTORE_PRIVATE_KEY: ${{ secrets.RUSTORE_PRIVATE_KEY }}
           RUSTORE_KEY_ID: ${{ secrets.RUSTORE_KEY_ID }}
         run: |
           node <<'NODE'
           const crypto = require('node:crypto');
+          const https = require('node:https');
+          const fs = require('node:fs');
           const base = 'https://public-api-m.rustore.ru';
+          const agent = new https.Agent({ca:fs.readFileSync(process.env.RUNNER_TEMP+'/rustore-root.pem'),rejectUnauthorized:true});
+          function fetch(url,opts={}) {
+            return new Promise((resolve,reject)=>{
+              const target=new URL(url);
+              if(target.origin!==base) return reject(new Error('Unexpected origin'));
+              const req=https.request(target,{method:opts.method||'GET',headers:opts.headers,agent,signal:opts.signal},res=>{
+                let data='';
+                res.setEncoding('utf8');
+                res.on('data',chunk=>{data+=chunk;if(data.length>1048576)req.destroy(new Error('Response too large'));});
+                res.on('error',reject);
+                res.on('end',()=>resolve({status:res.statusCode,ok:res.statusCode>=200&&res.statusCode<300,json:async()=>JSON.parse(data)}));
+              });
+              req.on('error',err=>reject(new Error('HTTPS error',{cause:err})));
+              req.end(opts.body);
+            });
+          }
           async function main() {
             const id = (process.env.RUSTORE_KEY_ID || '').trim();
             const raw = (process.env.RUSTORE_PRIVATE_KEY || '').trim();
