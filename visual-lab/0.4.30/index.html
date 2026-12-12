@@ -2522,7 +2522,7 @@
   }
   let game, playing=false, lastTime=0, lookTime=0, width=0, height=0, scale=1, camera=0, cameraY=0, ratio=1, firing=null, drag=null, axis={x:0,y:0};
 
-  function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
+  function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();missionTerrainSeams.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
     game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:maxHealthAt(),player:{x:wideMission()?authoredMap.start.x:105,y:wideMission()?authoredMap.start.y:300,angle:0,hp:maxHealthAt()},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
@@ -3183,7 +3183,7 @@
     cache.set(key,c);while(cache.size>limit)cache.delete(cache.keys().next().value);return c;
   }
   function missionCacheStats(){
-    const groups={terrain:tileCache,vehicles:carArtCache,rooms:roomArtCache,exterior:missionExteriorCache,fences:missionFenceCache,trees:missionTreeTextures,effects:missionEffectCache,poses:missionPoseCache,loot:missionLootArt,reflections:missionReflectionArt,buildings:missionBuildingArt};
+    const groups={terrain:tileCache,terrainSeams:missionTerrainSeams,vehicles:carArtCache,rooms:roomArtCache,exterior:missionExteriorCache,fences:missionFenceCache,trees:missionTreeTextures,effects:missionEffectCache,poses:missionPoseCache,loot:missionLootArt,reflections:missionReflectionArt,buildings:missionBuildingArt};
     const bytes=Object.fromEntries(Object.entries(groups).map(([k,m])=>[k,[...m.values()].reduce((n,c)=>n+c.width*c.height*4,0)]));
     return {bytes,totalBytes:Object.values(bytes).reduce((a,b)=>a+b,0),poseEntries:missionPoseCache.size,poseHits:missionPoseHits,poseMisses:missionPoseMisses,poseBuilds:missionPoseBuilds,poseLimit:missionPoseLimit};
   }
@@ -3693,8 +3693,28 @@
     const n=levelIdForMap();if(n===6){ctx.fillStyle='#344d57';ctx.fillRect(left,0,right-left,48);ctx.fillStyle='#777e76';ctx.fillRect(left,48,right-left,7);ctx.strokeStyle='#687d7b80';ctx.lineWidth=1;for(let y=8;y<45;y+=9){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}}
     if(n===7){const y=1474,a=60,b=1690;ctx.fillStyle='#5c574d';ctx.fillRect(a,y-23,b-a,46);ctx.strokeStyle='#393c37';ctx.lineWidth=3;for(let x=a;x<b;x+=15){ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();}for(const yy of [y-13,y+13]){ctx.strokeStyle='#8e928c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.stroke();}}
   }
+  // A seam is a single world-space raster strip shared by its two neighbouring tiles.
+  // Guard pixels keep antialiasing of diagonal roads and shadows away from the seam.
+  const missionTerrainSeams=new Map();
+  function missionTerrainSeam(x,k){
+    const key=[game?.missionLevel??levelIdForMap(),worldHeight,exit.x,x,k,profile.graphics,campaignArtActive()].join(':');
+    let c=missionTerrainSeams.get(key);if(c)return c;
+    const guard=48,span=8,sw=Math.round(span*k),sh=Math.ceil(worldHeight*k);
+    const scratch=document.createElement('canvas');scratch.width=Math.round((span+guard*2)*k);scratch.height=sh;
+    const original=ctx;try{ctx=scratch.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,-(x-4-guard)*k,0);paintMissionTerrain(Math.max(0,x-4-guard),Math.min(exit.x+140,x+4+guard));}finally{ctx=original;}
+    c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(scratch,Math.round(guard*k),0,sw,sh,0,0,sw,sh);scratch.width=scratch.height=1;
+    missionTerrainSeams.set(key,c);while(missionTerrainSeams.size>12)missionTerrainSeams.delete(missionTerrainSeams.keys().next().value);return c;
+  }
   function paintMission01(tile){
-    const base=tile*1100,left=Math.max(0,base-4),right=Math.min(exit.x+140,base+1104);ctx.save();ctx.translate(-base,0);ctx.beginPath();ctx.rect(left,0,Math.max(0,right-left),worldHeight);ctx.clip();
+    const base=tile*1100,left=Math.max(0,base-4),right=Math.min(exit.x+140,base+1104),k=ctx.getTransform().a;
+    if(right<=left)return;ctx.save();try{ctx.translate(-base,0);paintMissionTerrain(left,right);
+      // Replace (not blend) the duplicated gutter with the same opaque source pixels.
+      ctx.imageSmoothingEnabled=false;
+      for(const x of [base,base+1100]){if(x<=0||x>=exit.x+140)continue;const c=missionTerrainSeam(x,k);ctx.save();ctx.beginPath();ctx.rect(Math.max(left,x-4),0,Math.min(right,x+4)-Math.max(left,x-4),worldHeight);ctx.clip();ctx.globalAlpha=1;ctx.globalCompositeOperation='copy';ctx.drawImage(c,x-4,0,8,c.height/k);ctx.restore();}
+    }finally{ctx.restore();}
+  }
+  function paintMissionTerrain(left,right){
+    ctx.save();ctx.beginPath();ctx.rect(left,0,Math.max(0,right-left),worldHeight);ctx.clip();
     ctx.fillStyle='#68645e';ctx.fillRect(left,0,right-left,worldHeight);texture('lab-earth',left,0,right-left,worldHeight,.22);
     for(const [x,y,w,h,col] of authoredMap.surfaces){const park=col==='#52634c';ctx.fillStyle=park?'#626751':(hash(x+y)%2?'#77736c':'#6b6965');ctx.fillRect(x,y,w,h);texture(park?'lab-earth':'concrete',x,y,w,h,park?.34:.23);if(!park){ctx.strokeStyle='#3c3d3c38';ctx.lineWidth=.7;for(let u=x+38;u<x+w;u+=38){ctx.beginPath();ctx.moveTo(u,y);ctx.lineTo(u,y+h);ctx.stroke();}for(let v=y+38;v<y+h;v+=38){ctx.beginPath();ctx.moveTo(x,v);ctx.lineTo(x+w,v);ctx.stroke();}}}
     if(campaignArtActive())paintGarageGroundDetail();
@@ -4629,7 +4649,7 @@
   if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
     Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
       meshArtAudit(){return {available:!!globalThis.VarsMeshArt,version:globalThis.VarsMeshArt?.version??null,active:campaignArtActive()&&!!globalThis.VarsMeshArt,workshop:typeof globalThis.VarsMeshArt?.workshop==='function',building:typeof globalThis.VarsMeshArt?.building==='function',projection:globalThis.VarsMeshArt?.project(10,20,30)??null};},
-      setGarageVisualTrial(value){if(!playing||authoredMap!==mission02||game.room)return false;garageVisualTrial=!!value;tileCache.clear();missionBuildingArt.clear();missionExteriorCache.clear();roomArtCache.clear();carArtCache.clear();missionLootArt.clear();missionPoseCache.clear();render();return true;},
+      setGarageVisualTrial(value){if(!playing||authoredMap!==mission02||game.room)return false;garageVisualTrial=!!value;tileCache.clear();missionTerrainSeams.clear();missionBuildingArt.clear();missionExteriorCache.clear();roomArtCache.clear();carArtCache.clear();missionLootArt.clear();missionPoseCache.clear();render();return true;},
       combatTimingAudit,
       aimAssistAudit,
       devSnapshot:()=>devSnapshot(false),
