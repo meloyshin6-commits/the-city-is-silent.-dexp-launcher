@@ -1187,7 +1187,7 @@
       [110,745,190,110,18,1,false,'Мастерская'],[555,410,300,55,15,3,false,'Магазин'],
       [1130,430,80,125,14,2,false,'Гаражи'],[1350,420,125,85,16,3,true,'Медпункт',1410,530],
       [1635,425,170,110,20,0,false,'Дом'],[1330,660,130,170,20,2,false,'Склад'],
-      [1605,855,110,85,13,1,false,'Котельная'],[1780,610,68,230,12,2,false,'Гаражи'],
+      [1605,855,65,85,13,1,false,'Котельная'],[1780,610,68,230,12,2,false,'Гаражи'],
       [80,1045,235,105,24,0,false,'Жилой дом'],[475,1040,140,113,18,0,true,'Дворовый дом',545,1180],
       [790,1060,145,110,21,3,false,'Магазин'],[1100,1100,95,70,10,2,false,'Гаражи'],
       [1410,1150,210,140,27,0,false,'Жилой дом'],[1730,1190,110,140,16,1,false,'Мастерская'],
@@ -3940,7 +3940,7 @@
         const old=playing,can=document.createElement('canvas');can.width=160;can.height=150;
         const models=['Разведчик','Спецназ','Пустыня','Обычный','Мутант','Ледяной','Мини-зомби'];
         const preview=state=>{playing=state;return models.map(n=>{paintModelPreview(can,n,false,1.25);return can.toDataURL();});};
-        try{const a=preview(false),b=preview(true);return {previewIdentical:a.every((v,i)=>v===b[i]),models:models.length,scale:worldActorScale(),timeOfDay:game.timeOfDay,weather:game.weather,heights:houses.filter(b=>b.style===0).map(b=>buildingVisualHeight(b,0)),carCount:roadCars.length,lamps:missionLamps.length,lampMinEdge:Math.min(...missionLamps.map(([x,y])=>missionRoadEdge(x,y))),lampMaxEdge:Math.max(...missionLamps.map(([x,y])=>missionRoadEdge(x,y))),lampFootprintsClear:missionLamps.every(([x,y])=>[[-4,0],[4,0],[0,-4],[0,4]].every(([u,v])=>missionRoadEdge(x+u,y+v)>=4)),treesOffRoad:missionTrees.every(([x,y])=>missionRoadEdge(x,y)>24)};}finally{playing=old;}
+        try{const a=preview(false),b=preview(true);return {previewIdentical:a.every((v,i)=>v===b[i]),models:models.length,scale:worldActorScale(),timeOfDay:game.timeOfDay,weather:game.weather,heights:houses.filter(b=>b.style===0).map(b=>buildingVisualHeight(b,0)),carCount:roadCars.length,lamps:missionLamps.length,lampMinEdge:Math.min(...missionLamps.map(([x,y])=>missionRoadEdge(x,y))),lampMaxEdge:Math.max(...missionLamps.map(([x,y])=>missionRoadEdge(x,y))),lampFootprintsClear:missionLamps.every(([x,y])=>[[-4,0],[4,0],[0,-4],[0,4]].every(([u,v])=>missionRoadEdge(x+u,y+v)>=4)),treesOffRoad:missionTrees.every(([x,y])=>missionRoadEdge(x,y)>24),minBuildingRoadClearance:Math.min(...houses.map(b=>{let d=Infinity;for(let i=0;i<=20;i++)for(let j=0;j<=20;j++)d=Math.min(d,missionRoadEdge(b.x+b.w*i/20,b.y+b.h*j/20));return d;}))};}finally{playing=old;}
       },
       view(name){const points={north:{x:740,y:350},park:{x:720,y:730},east:{x:1530,y:810},south:{x:700,y:1240}};const p=points[name];if(!playing||!wideMission()||!p||!openAt(p.x,p.y,8))return false;Object.assign(game.player,p);game.flight=0;game.landing=null;game.room=null;render();return true;}
     }),writable:false,configurable:false});
