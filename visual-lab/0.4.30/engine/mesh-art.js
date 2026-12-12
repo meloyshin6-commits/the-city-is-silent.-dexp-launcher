@@ -56,5 +56,23 @@
     if(kind===3){for(let i=0;i<3;i++){const xx=x+w*(.2+i*.25),yy=y+h*.19;cuboid(g,xx,yy,Math.min(w*.12,15),10,e+(ridge-e)*.4,Math.min(z+8,e+13),palettes.steel,seed+i);}}
     g.restore();
   }
-  root.VarsMeshArt=Object.freeze({version,project,garage,palettes});
+  function tube(g,x,y,z0,z1,rx,ry,m,seed,inner=0){
+    const N=16,rings=[z0,z1].map(z=>Array.from({length:N},(_,i)=>[x+Math.cos(i*Math.PI*2/N)*rx,y+Math.sin(i*Math.PI*2/N)*ry,z]));
+    for(let i=0;i<N;i++){const j=(i+1)%N;if(Math.sin((i+.5)*Math.PI*2/N)>=0||Math.cos((i+.5)*Math.PI*2/N)<-.5)face(g,[rings[0][i],rings[1][i],rings[1][j],rings[0][j]],m,seed+i);}
+    if(inner>0){for(let i=0;i<N;i++){const j=(i+1)%N,a=rings[1][i],b=rings[1][j],p=[x+(a[0]-x)*inner,y+(a[1]-y)*inner,z1],q=[x+(b[0]-x)*inner,y+(b[1]-y)*inner,z1];face(g,[a,b,q,p],m,seed+i);}}
+    else face(g,rings[1],m,seed);
+  }
+  function workshop(g,o){
+    const {x,y,w,h,k}=o,seed=hash(x*77+y*39),metal=palettes.steel,dark={base:'#37464a',rust:'#665846',shadow:'#18242a'},rubber={base:'#34383a',rust:'#514b41',shadow:'#171d20'};
+    if(!['tires','tireMachine','compressor','engine','toolbox','workbench'].includes(k))return false;
+    g.save();
+    if(k==='tires'){for(let i=0;i<3;i++)tube(g,x+w*.5,y+h*.58,i*3,(i+1)*3,w*.43,h*.38,rubber,seed+i,.48);}
+    else if(k==='tireMachine'){cuboid(g,x+2,y+3,w-4,h-6,0,8,palettes.red,seed);tube(g,x+w*.5,y+h*.51,8,10,w*.33,h*.31,metal,seed+3,.36);cuboid(g,x+w-7,y+2,4,h*.46,0,19,metal,seed+4);cuboid(g,x+w*.45,y+3,w*.43,4,17,20,dark,seed+5);}
+    else if(k==='compressor'){cuboid(g,x+3,y+h*.35,w-6,h*.54,0,7,palettes.red,seed);tube(g,x+w*.52,y+h*.57,4,10,w*.4,h*.29,palettes.red,seed);cuboid(g,x+w*.34,y+3,w*.39,h*.34,9,15,dark,seed+4);tube(g,x+w*.68,y+h*.18,15,16,2.4,2.4,palettes.zinc,seed+5);}
+    else if(k==='engine'){cuboid(g,x+3,y+4,w-6,h-8,0,5,dark,seed);cuboid(g,x+5,y+6,w-10,h-12,5,12,metal,seed+1);for(let i=0;i<4;i++)tube(g,x+7+i*(w-14)/3,y+h*.48,12,15,2,3,dark,seed+i,.55);}
+    else if(k==='toolbox'){cuboid(g,x,y,w,h,0,13,palettes.red,seed);for(let i=1;i<=4;i++){const p=project(x+w*.2,y+h,i*2.4),q=project(x+w*.8,y+h,i*2.4);g.strokeStyle='#b5b0a0';g.lineWidth=.9;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();}}
+    else{for(const xx of [x+2,x+w-5])cuboid(g,xx,y+2,3,h-4,0,9,dark,seed);cuboid(g,x,y,w,h,9,12,{base:'#8b7658',rust:'#73543a',shadow:'#493d31'},seed);cuboid(g,x+3,y+3,8,7,12,16,metal,seed+1);for(let i=0;i<3;i++)cuboid(g,x+w*.42+i*4,y+h*.43,2,5,12,13,palettes.zinc,seed+i);}
+    g.restore();return true;
+  }
+  root.VarsMeshArt=Object.freeze({version,project,garage,workshop,palettes});
 })(globalThis);
