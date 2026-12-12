@@ -1,4 +1,4 @@
-/* Authored campaign operations 03–10; unique footprints and street networks. */
+/* Authored campaign operations 03–10; unique footprints, street networks and thematic solid props. */
 Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
   "3": {
     "name": "Промышленный квартал",
@@ -724,6 +724,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         1110,
         254,
         3
+      ]
+    ],
+    "props": [
+      [
+        100,
+        680,
+        84,
+        27,
+        "container"
+      ],
+      [
+        205,
+        680,
+        84,
+        27,
+        "container"
+      ],
+      [
+        742,
+        736,
+        30,
+        30,
+        "machine"
+      ],
+      [
+        1450,
+        920,
+        85,
+        26,
+        "container"
+      ],
+      [
+        2218,
+        490,
+        32,
+        32,
+        "machine"
       ]
     ]
   },
@@ -1495,6 +1532,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         254,
         3
       ]
+    ],
+    "props": [
+      [
+        100,
+        1005,
+        54,
+        22,
+        "ambulance"
+      ],
+      [
+        181,
+        1005,
+        54,
+        22,
+        "ambulance"
+      ],
+      [
+        642,
+        686,
+        80,
+        38,
+        "medicalTent"
+      ],
+      [
+        1680,
+        840,
+        80,
+        35,
+        "medicalTent"
+      ],
+      [
+        2200,
+        850,
+        54,
+        22,
+        "ambulance"
+      ]
     ]
   },
   "5": {
@@ -2261,6 +2335,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         780,
         254,
         3
+      ]
+    ],
+    "props": [
+      [
+        110,
+        735,
+        34,
+        26,
+        "kiosk"
+      ],
+      [
+        180,
+        735,
+        34,
+        26,
+        "kiosk"
+      ],
+      [
+        720,
+        750,
+        34,
+        26,
+        "kiosk"
+      ],
+      [
+        2200,
+        1300,
+        70,
+        25,
+        "container"
+      ],
+      [
+        2370,
+        950,
+        32,
+        26,
+        "kiosk"
       ]
     ]
   },
@@ -3036,6 +3147,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         1210,
         254,
         3
+      ]
+    ],
+    "props": [
+      [
+        140,
+        360,
+        85,
+        25,
+        "container"
+      ],
+      [
+        245,
+        408,
+        85,
+        25,
+        "container"
+      ],
+      [
+        640,
+        560,
+        46,
+        42,
+        "crane"
+      ],
+      [
+        1342,
+        794,
+        46,
+        42,
+        "crane"
+      ],
+      [
+        1826,
+        368,
+        85,
+        25,
+        "container"
       ]
     ]
   },
@@ -3827,6 +3975,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         1060,
         254,
         3
+      ]
+    ],
+    "props": [
+      [
+        150,
+        1460,
+        112,
+        28,
+        "wagon"
+      ],
+      [
+        280,
+        1460,
+        112,
+        28,
+        "wagon"
+      ],
+      [
+        1050,
+        1460,
+        112,
+        28,
+        "wagon"
+      ],
+      [
+        1180,
+        1460,
+        112,
+        28,
+        "wagon"
+      ],
+      [
+        1490,
+        1000,
+        33,
+        30,
+        "machine"
       ]
     ]
   },
@@ -4712,6 +4897,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         254,
         3
       ]
+    ],
+    "props": [
+      [
+        120,
+        360,
+        34,
+        26,
+        "playset"
+      ],
+      [
+        620,
+        690,
+        34,
+        26,
+        "playset"
+      ],
+      [
+        1150,
+        1150,
+        30,
+        24,
+        "kiosk"
+      ],
+      [
+        1500,
+        1400,
+        34,
+        26,
+        "playset"
+      ],
+      [
+        2400,
+        730,
+        34,
+        26,
+        "playset"
+      ]
     ]
   },
   "9": {
@@ -5546,6 +5768,43 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         1240,
         254,
         3
+      ]
+    ],
+    "props": [
+      [
+        120,
+        350,
+        85,
+        45,
+        "medicalTent"
+      ],
+      [
+        772,
+        346,
+        85,
+        45,
+        "medicalTent"
+      ],
+      [
+        1450,
+        750,
+        50,
+        14,
+        "blockade"
+      ],
+      [
+        1500,
+        1250,
+        80,
+        24,
+        "container"
+      ],
+      [
+        2530,
+        850,
+        80,
+        40,
+        "medicalTent"
       ]
     ]
   },
@@ -6570,6 +6829,50 @@ Object.defineProperty(globalThis,'VarsCampaignMaps',{value:{
         1400,
         298,
         5
+      ]
+    ],
+    "props": [
+      [
+        112,
+        1454,
+        64,
+        27,
+        "military"
+      ],
+      [
+        820,
+        1080,
+        64,
+        27,
+        "military"
+      ],
+      [
+        1612,
+        766,
+        64,
+        27,
+        "military"
+      ],
+      [
+        2320,
+        1320,
+        50,
+        15,
+        "blockade"
+      ],
+      [
+        2790,
+        1550,
+        64,
+        27,
+        "military"
+      ],
+      [
+        3053,
+        1508,
+        76,
+        25,
+        "container"
       ]
     ]
   }
