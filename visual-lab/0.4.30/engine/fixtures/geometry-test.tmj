@@ -1,0 +1,103 @@
+{
+  "type": "map",
+  "orientation": "orthogonal",
+  "infinite": false,
+  "width": 50,
+  "height": 36,
+  "tilewidth": 32,
+  "tileheight": 32,
+  "layers": [
+    {
+      "type": "objectgroup",
+      "name": "floor",
+      "objects": [
+        {
+          "id": 1,
+          "x": 40,
+          "y": 50,
+          "width": 1400,
+          "height": 1040
+        }
+      ]
+    },
+    {
+      "type": "objectgroup",
+      "name": "collision",
+      "objects": [
+        {
+          "id": 2,
+          "x": 400,
+          "y": 50,
+          "width": 20,
+          "height": 450
+        },
+        {
+          "id": 3,
+          "x": 400,
+          "y": 620,
+          "width": 20,
+          "height": 470
+        },
+        {
+          "id": 4,
+          "x": 900,
+          "y": 300,
+          "polygon": [
+            {
+              "x": 0,
+              "y": 0
+            },
+            {
+              "x": 120,
+              "y": 0
+            },
+            {
+              "x": 160,
+              "y": 90
+            },
+            {
+              "x": 20,
+              "y": 130
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "x": 1100,
+          "y": 800,
+          "width": 120,
+          "height": 30,
+          "rotation": 35
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "name": "markers",
+      "offsetx": 20,
+      "offsety": 10,
+      "layers": [
+        {
+          "type": "objectgroup",
+          "name": "markers",
+          "objects": [
+            {
+              "id": 6,
+              "name": "spawn",
+              "point": true,
+              "x": 80,
+              "y": 240
+            },
+            {
+              "id": 7,
+              "name": "exit",
+              "point": true,
+              "x": 1380,
+              "y": 900
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
