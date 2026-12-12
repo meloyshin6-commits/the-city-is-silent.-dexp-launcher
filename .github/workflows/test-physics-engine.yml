@@ -1,7 +1,7 @@
 name: Test experimental physics
 on:
   push:
-    branches: [integration-visual-safe]
+    branches: [integration-visual-safe, dev/district-01-10-visual-progression]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
       VARS_TEST_ROOM_NAV: '1'
       VARS_TEST_PHYSICS: '1'
       VARS_TEST_MISSION01: '1'
+      VARS_TEST_CAMPAIGN: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
