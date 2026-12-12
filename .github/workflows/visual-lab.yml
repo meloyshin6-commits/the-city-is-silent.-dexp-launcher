@@ -14,15 +14,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Inspect Pages deployment source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{status,build_type,source,html_url}'
+          gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '{status,commit,error,updated_at}' || true
       - name: Request Pages refresh
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify public entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
+          file=visual-lab/play-050.html
+          for attempt in $(seq 1 36); do
+            if curl -fsSL --max-time 10 -H 'Cache-Control: no-cache' "$base/$file?verify=$GITHUB_SHA-$attempt" -o /tmp/public050.html && cmp -s /tmp/public050.html "$file"; then
+              echo "Verified public entry: $base/$file"
+              exit 0
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '{status,commit,error,updated_at}' || true
+            sleep 5
+          done
+          exit 1
       - name: Verify the isolated demo
         run: |
           set -eu
           base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
-          for file in visual-lab/0.5.0/index.html visual-lab/0.5.0/engine/mesh-art.js visual-lab/0.5.0/engine/campaign-districts.js visual-lab/index.html visual-lab/0.5.0-rc1/index.html visual-lab/0.5.0-rc1/engine/mesh-art.js visual-lab/0.5.0-rc1/engine/campaign-districts.js; do
+          for file in visual-lab/play-050.html visual-lab/index.html visual-lab/0.5.0-rc1/index.html visual-lab/0.5.0-rc1/engine/mesh-art.js visual-lab/0.5.0-rc1/engine/campaign-districts.js; do
             if [ ! -f "$file" ]; then echo "Missing publication source: $file"; exit 1; fi
             verified=0
             for attempt in $(seq 1 36); do
