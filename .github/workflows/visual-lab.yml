@@ -22,12 +22,19 @@ jobs:
         run: |
           set -eu
           base="https://meloyshin6-commits.github.io/the-city-is-silent.-dexp-launcher"
-          for attempt in $(seq 1 36); do
-            if curl -fsSL --max-time 10 "$base/visual-lab/index.html?verify=$GITHUB_SHA" -o /tmp/visual-lab.html && cmp -s /tmp/visual-lab.html visual-lab/index.html; then
-              echo "Published Visual Lab matches repository."
-              exit 0
+          for file in visual-lab/index.html visual-lab/0.5.0-rc1/index.html visual-lab/0.5.0-rc1/engine/mesh-art.js visual-lab/0.5.0-rc1/engine/campaign-districts.js; do
+            [ -f "$file" ] || continue
+            verified=0
+            for attempt in $(seq 1 36); do
+              if curl -fsSL --max-time 10 -H 'Cache-Control: no-cache' "$base/$file?verify=$GITHUB_SHA-$attempt" -o /tmp/visual-lab.html && cmp -s /tmp/visual-lab.html "$file"; then
+                echo "Verified: $base/$file"
+                verified=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$verified" -ne 1 ]; then
+              echo "Publication not verified: $file"
+              exit 1
             fi
-            sleep 5
           done
-          echo "Visual Lab publication not verified."
-          exit 1
