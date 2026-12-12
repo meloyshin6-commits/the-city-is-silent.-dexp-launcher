@@ -3853,10 +3853,58 @@
     const z=buildingVisualHeight(b,0),l=z*.56,o=z*.2;
     return playing&&!game.flight&&p.y<b.y+b.h-1&&p.x+9>b.x&&p.x-9<b.x+b.w+o&&p.y+3>b.y-l&&p.y-24<b.y+b.h;
   }
+  // Selected commercial and service signs; only visual decoration, never a second building layer.
+  const missionSignPlans={
+    9002:['АПТЕКА','partial','green',1,-.045],9007:['ПРОДУКТЫ','flicker','amber',0,.035],9009:['МЕДПУНКТ','off','white',0,-.105],9016:['24 ЧАСА','steady','blue',0,.012],9019:['РЕМОНТ','off','amber',0,.13],
+    9106:['АВТОСЕРВИС','partial','blue',0,-.035],9112:['ШИНОМОНТАЖ','off','amber',0,.115],9120:['СТО','flicker','red',0,-.065],
+    10300:['ЦЕХ № 1','off','white',0,-.075],10307:['АДМИНИСТРАЦИЯ','steady','white',0,.018],
+    10400:['ПОЛИКЛИНИКА','off','white',0,.07],10402:['ПРИЁМНОЕ','flicker','red',0,-.045],10406:['АПТЕКА','partial','green',1,.06],10410:['МОРГ','off','white',0,-.09],
+    10500:['СУПЕРМАРКЕТ','partial','amber',0,-.05],10503:['ТОРГОВЫЙ ЦЕНТР','off','blue',0,.08],10504:['РЫНОК','flicker','red',0,-.095],10505:['ПРОДУКТЫ','steady','green',0,.018],10506:['КИНО','off','red',0,-.13],10510:['КАФЕ','partial','amber',0,.055],
+    10603:['ДИСПЕТЧЕРСКАЯ','off','white',0,-.075],10609:['ТЕРМИНАЛ','partial','blue',0,.04],
+    10702:['ДЕПО','off','amber',0,-.11],10708:['СТАНЦИЯ','flicker','white',0,.035],
+    10808:['ШКОЛА','off','white',0,.07],10815:['МИНИМАРКЕТ','partial','green',0,-.06],
+    10901:['ОСМОТР','off','white',0,-.08],10906:['КОНТРОЛЬ','flicker','amber',0,.045],
+    11003:['МЕДПУНКТ','off','white',1,.10],11015:['КПП','partial','red',0,-.055]
+  };
+  const missionSignColors={green:['#557c59','#a3ce9a'],amber:['#81734f','#e5c58b'],blue:['#536e78','#a8c9d2'],white:['#777b71','#d5d6c0'],red:['#81554c','#e4a29a']};
+  function missionSignPower(state,seed,t,index=0){
+    if(state==='off'||state==='partial'&&index===seed%5)return 0;
+    if(state==='steady')return .78;
+    const u=(t+seed%29*.13)%7.3;
+    if(state==='flicker')return u<.24||u>.43&&u<.66||u>3.8&&u<4.6?0:u<.94?.35:.88;
+    return index===seed%3+1&&(u<.5||u>4.1&&u<4.45)?0:.72;
+  }
+  function missionSignGeometry(b){
+    const plan=missionSignPlans[b.id];if(!plan)return null;
+    const [label,state,color,cross,angle]=plan,z=buildingVisualHeight(b,0),garage=authoredMap===mission02;
+    const faceH=z*.56*(garage?.72:1),h=Math.min(10,faceH*.48),w=Math.min(b.w-18,Math.max(32,label.length*5.4+(cross?12:0))),lift=faceH*.69;
+    return {label,state,color,cross,angle,w,h,x:b.x+b.w*.5+lift*.2/.56,y:b.y+b.h-lift,faceH,seed:hash(b.id*181+71)};
+  }
+  function drawMissionSign(b){
+    const a=missionSignGeometry(b);if(!a||a.h<3||a.w<12)return;
+    const {label,state,color,cross,angle,w,h,x,y,seed}=a,[dead,lit]=missionSignColors[color],damaged=state==='off'||state==='partial',broken=state==='off'&&seed%3!==0;
+    ctx.save();try{
+      // Sign is clipped to the projected front face and inherits the building's depth/fade.
+      const lift=a.faceH,base=b.y+b.h,off=lift*.2/.56;
+      ctx.beginPath();ctx.moveTo(b.x,base);ctx.lineTo(b.x+b.w,base);ctx.lineTo(b.x+b.w+off,base-lift);ctx.lineTo(b.x+off,base-lift);ctx.closePath();ctx.clip();
+      ctx.translate(x,y);ctx.rotate(angle);ctx.lineWidth=.7;
+      ctx.fillStyle='#111b1b92';ctx.fillRect(-w/2+1,-h/2+1,w,h);
+      ctx.fillStyle='#424844';ctx.fillRect(-w*.36,-h*.72,2,h*.35);ctx.fillRect(w*.34,-h*.72,2,h*.35);
+      ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(w/2-(broken?3:0),-h/2);ctx.lineTo(w/2,-h/2+(broken?2:0));ctx.lineTo(w/2-(broken?1:0),h/2);ctx.lineTo(-w/2+(damaged?1:0),h/2);ctx.closePath();ctx.fillStyle='#27332f';ctx.fill();ctx.strokeStyle='#77766b';ctx.stroke();
+      ctx.fillStyle=dead;ctx.globalAlpha*=.65;ctx.fillRect(-w/2+1,-h/2+1,w-2,h-2);ctx.globalAlpha/=.65;
+      const letters=Array.from(label),textLeft=-w/2+(cross?h+3:2),textRight=w/2-2,step=(textRight-textLeft)/letters.length;
+      ctx.font='700 '+Math.max(3.3,Math.min(h*.66,step*1.34))+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      if(cross){const cx=-w/2+h*.58,side=h*.64,t=h*.19,p=missionSignPower(state,seed,lookTime,letters.length);ctx.fillStyle=p>0?lit:'#405848';ctx.fillRect(cx-t/2,-side/2,t,side);ctx.fillRect(cx-side/2,-t/2,side,t);}
+      for(let i=0;i<letters.length;i++){const c=letters[i];if(c===' ')continue;if(broken&&i===seed%letters.length)continue;const xx=textLeft+(i+.5)*step, power=missionSignPower(state,seed,lookTime,i);ctx.fillStyle=power>0?lit:'#454a40';if(power>0){ctx.save();ctx.globalAlpha*=power;if(profile.graphics!=='low'){ctx.shadowColor=lit;ctx.shadowBlur=2.2;}ctx.fillText(c,xx,0);ctx.restore();}else ctx.fillText(c,xx,0);}
+      if(damaged){ctx.strokeStyle='#1d2627b0';ctx.lineWidth=.65;const crack=(seed%37/37-.5)*w*.65;ctx.beginPath();ctx.moveTo(crack,-h/2);ctx.lineTo(crack+1.7,-h*.08);ctx.lineTo(crack-.8,h*.16);ctx.lineTo(crack+2.2,h/2);ctx.stroke();ctx.fillStyle='#8d735b';ctx.fillRect(-w/2+2,h/2-1,Math.min(8,w*.14),.75);}
+      for(const side of [-1,1]){ctx.fillStyle='#a6a18b';ctx.fillRect(side*(w/2-2)-.35,-h/2+1,.7,.7);}
+      if(broken){ctx.strokeStyle='#2b302c';ctx.beginPath();ctx.moveTo(w/2-2,h/2-1);ctx.quadraticCurveTo(w/2+1,h/2+3,w/2-4,h/2+4);ctx.stroke();}
+    }finally{ctx.restore();}
+  }
   function missionHouseSprite(b,theme,chapter,p){
     const z=buildingVisualHeight(b,0),tile=Math.floor(b.x/1100),pad=48,x=b.x-pad,y=b.y-z*.56-pad,w=b.w+z*.2+pad*2,h=b.h+z*.56+pad*2,k=profile.graphics==='high'?2:1.5,key=b.id+':'+profile.graphics;
     const c=missionSprite(missionBuildingArt,key,w,h,pad-b.x+tile*1100,pad+z*.56-b.y,()=>paintStaticTile(tile,0,theme,chapter,p,true,b),28,k);
-    ctx.save();ctx.globalAlpha*=missionHouseFade(b,p)?.47:1;ctx.drawImage(c,x,y,w,h);ctx.restore();
+    ctx.save();ctx.globalAlpha*=missionHouseFade(b,p)?.47:1;ctx.drawImage(c,x,y,w,h);drawMissionSign(b);ctx.restore();
   }
   function drawMissionMinimap(){
     const show=playing&&wideMission()&&!eventMode&&!game.room&&!game.flight&&!game.landing&&!game.boarding&&!game.evacuating;miniMap.hidden=!show;if(!show){if(miniMap.getAttribute('aria-expanded')==='true')setMinimapExpanded(false);return;}
