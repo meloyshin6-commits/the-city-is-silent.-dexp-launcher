@@ -2607,7 +2607,7 @@
     else{e.stuckFor=(e.stuckFor||0)+dt;e.route=null;e.routeRetry=0;}
   }
   function infectedView(){
-    const p=game.player,view=width/Math.max(.01,scale),left=clamp(p.x-view*.46,-46,Math.max(-46,exit.x+150-view)),top=clamp(height*.52-p.y*scale,Math.min(0,height-worldHeight*scale),Math.max(0,(height-worldHeight*scale)*.5));
+    const p=game.player,view=width/Math.max(.01,scale),left=clamp(p.x-view*.46,-46,Math.max(-46,exit.x+150-view)),top=clamp(height*.52-p.y*scale,Math.min(0,height-(wideMission()?worldHeight:565)*scale),Math.max(0,(height-(wideMission()?worldHeight:565)*scale)*.5));
     return {left,right:left+view,top:-top/scale,bottom:(height-top)/scale};
   }
   function outsideInfectedView(a,v=infectedView()){
@@ -3322,7 +3322,7 @@
     const view=width/scale;
     const follow=playing?p.x:493+Math.sin(lookTime*.19)*83;
     camera=clamp(follow-view*.46,-46,Math.max(-46,exit.x+150-view));
-    cameraY=clamp(height*.52-p.y*scale,Math.min(0,height-worldHeight*scale),Math.max(0,(height-worldHeight*scale)*.5));
+    cameraY=clamp(height*.52-p.y*scale,Math.min(0,height-(wideMission()?worldHeight:565)*scale),Math.max(0,(height-(wideMission()?worldHeight:565)*scale)*.5));
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.fillStyle='#161a1b'; ctx.fillRect(0,0,width,height);
     ctx.translate(-camera*scale,cameraY); ctx.scale(scale,scale);
@@ -3867,6 +3867,24 @@
   function resetRenderPerf(){renderPerf.frames=0;renderPerf.ms.length=0;renderPerf.intervals.length=0;renderPerf.previous=0;}
   function recordRenderPerf(now,cost){renderPerf.frames++;renderPerf.ms.push(cost);if(renderPerf.previous&&now-renderPerf.previous<500)renderPerf.intervals.push(now-renderPerf.previous);renderPerf.previous=now;if(renderPerf.ms.length>180)renderPerf.ms.shift();if(renderPerf.intervals.length>180)renderPerf.intervals.shift();}
   function perfSummary(){const a=renderPerf.ms,b=renderPerf.intervals,sorted=[...a].sort((x,y)=>x-y);return {renderedFrames:renderPerf.frames,sampleCount:a.length,averageRenderMs:a.length?a.reduce((n,v)=>n+v,0)/a.length:null,p95RenderMs:a.length?sorted[Math.ceil(a.length*.95)-1]:null,fps:b.length?1000*b.length/b.reduce((n,v)=>n+v,0):null};}
+  // QA hooks are available only on loopback with explicit opt-in, never on the public game.
+  if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
+    Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
+      audit(){
+        if(!playing||!wideMission())throw Error('Start mission 01');
+        const g=game.gate,previous=g.open,step=12,left=28,top=64,w=Math.floor((exit.x+110-left)/step)+1,h=Math.floor((worldBottom()-top)/step)+1;
+        function route(from,to){
+          const nearest=p=>{let best=-1,d=Infinity;for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++){const x=Math.round((p.x-left)/step)+xx,y=Math.round((p.y-top)/step)+yy;if(x<0||y<0||x>=w||y>=h)continue;const q={x:left+x*step,y:top+y*step};if(!openAt(q.x,q.y,8)||!pathClear(p,q,8))continue;const s=distance(p,q);if(s<d){d=s;best=y*w+x;}}return best;};
+          const a=nearest(from),b=nearest(to);if(a<0||b<0)return null;
+          const dist=new Int32Array(w*h);dist.fill(-1);dist[a]=0;const queue=[a];const point=i=>({x:left+i%w*step,y:top+Math.floor(i/w)*step});
+          for(let i=0;i<queue.length;i++){const n=queue[i],x=n%w,y=Math.floor(n/w),p=point(n);if(n===b)return dist[n]*step;for(const j of [x>0?n-1:-1,x<w-1?n+1:-1,y>0?n-w:-1,y<h-1?n+w:-1])if(j>=0&&dist[j]<0){const q=point(j);if(pathClear(p,q,8)){dist[j]=dist[n]+1;queue.push(j);}}}return null;
+        }
+        try{g.open=false;const gate={x:g.x-35,y:gateY()},points=[mission01.start,crate,survivor,supply,gate],legs=points.slice(1).map((p,i)=>route(points[i],p)),doors=houses.filter(b=>b.enterable).map(b=>({name:b.name,reachable:route(mission01.start,b.door)!==null})),locked=route(gate,exit)===null;g.open=true;return {worldHeight,width:exit.x+140,legs,doors,locked,exitLeg:route(gate,exit),northSouth:Math.abs(crate.y-survivor.y),buildings:houses.length,roads:mission01.roads.length};}finally{g.open=previous;}
+      },
+      position:()=>({x:game.player.x,y:game.player.y,cameraY,flight:game.flight,landing:!!game.landing,stage:game.stage}),
+      view(name){const points={north:{x:740,y:350},park:{x:720,y:730},east:{x:1530,y:810},south:{x:700,y:1240}};const p=points[name];if(!playing||!wideMission()||!p||!openAt(p.x,p.y,8))return false;Object.assign(game.player,p);game.flight=0;game.landing=null;game.room=null;render();return true;}
+    }),writable:false,configurable:false});
+  }
   if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',roomLighting:globalThis.VarsRoomLighting?.stats(),runtimeEffects:!!globalThis.VarsRuntimeEffects,audioVoices:foleyVoices?.stats(),corpsePhysics:globalThis.VarsCorpsePhysics?.stats(),pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
   let frameRequest=null;
   function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
