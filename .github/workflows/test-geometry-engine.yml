@@ -1,0 +1,20 @@
+name: Test geometry engine
+on:
+  push:
+    branches: [campaign-layout-rework]
+    paths:
+      - 'visual-lab/0.4.30/**'
+      - '.github/workflows/test-geometry-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node visual-lab/0.4.30/engine/regression.cjs
