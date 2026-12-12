@@ -2950,6 +2950,8 @@
     searchInterior(p);if(!eventMode)advanceObjective();else if(game.kills>=30){showMenu(true);return;}
     if(eventMode&&game.spawned>=cfg().limit&&!game.people.length)game.spawned=0;
     updateFieldEvent();
+    // Preplaced infected need a navigation graph even before the supply crate is collected.
+    if(wideMission()&&!eventMode&&game.stage===0)refreshNavigation(dt);
     if(game.stage>=1){
       refreshNavigation(dt);game.spawn-=dt;game.furthest=Math.max(game.furthest,p.x);if(wideMission()){game.visitedCells??=new Set();game.visitedCells.add(Math.floor(p.x/110)+':'+Math.floor(p.y/110));}
       const c=cfg(),progress=wideMission()?clamp((game.visitedCells?.size||0)/22,0,1):clamp((game.furthest-105)/Math.max(1,game.gate.x-405),0,1);
@@ -4301,12 +4303,34 @@
         const p=game.player,old={...p},flight=game.flight;
         try{game.flight=0;
           const trees=missionTrees.map(([x,y])=>({x,y,solid:!openAt(x,y,0),blockedAcross:!infectedPathClear({x:x-18,y},{x:x+18,y},4)}));
-          const b=houses.find(b=>b.style===0),z=buildingVisualHeight(b,0);
+          const b=houses.find(b=>b.style===0)||houses[0],z=buildingVisualHeight(b,0);
           Object.assign(p,{x:b.x+b.w/2,y:b.y-z*.56/2});const behindFade=missionHouseFade(b,p);
           Object.assign(p,{x:b.x+b.w/2,y:b.y+b.h+25});const frontOpaque=!missionHouseFade(b,p);
           const e={x:0,y:0,resident:true,aiState:'chase',aiMemory:18};
           return{trees,behindFade,frontOpaque,buildingCache:missionBuildingArt.size,activePursuitTier:residentTier(e,{x:900,y:900},{left:800,right:1000,top:800,bottom:1000,scale:1}),depthRule:'ground feet / building front edge / vehicle bottom'};
         }finally{Object.assign(p,old);game.flight=flight;}
+      },
+      garagePlayAudit(){
+        if(authoredMap!==mission02||!playing||game.room)throw Error('Start mission 02');
+        // This test runs only on localhost with mapQA, in an isolated browser profile.
+        // Position the player at each tested interaction; route reachability is checked separately.
+        game.flight=0;game.landing=null;release();
+        const p=game.player,moveTo=q=>{if(!openAt(q.x,q.y,8))throw Error('Blocked QA waypoint');Object.assign(p,{x:q.x,y:q.y});};
+        const initial=game.people.length,boss=game.people.find(e=>e.boss),normal=game.people.find(e=>!e.boss),bStats={hp:boss.maxLife,damage:bossCfg().damage},baseHP=normal.maxLife;
+        const rooms=[];
+        for(const b of houses.filter(b=>game.lootIds.has(b.id))){
+          moveTo(b.door);const entered=enterBuilding(b);if(!entered)throw Error('Cannot enter '+b.name);
+          const count=game.roomEnemies.get(b.id).length,pre=game.reserve;collectSearchLoot(b.id);const post=game.reserve;collectSearchLoot(b.id);const once=game.reserve===post;
+          exitBuilding();rooms.push({name:b.name,entered,exited:!game.room,exitOpen:openAt(p.x,p.y,8),once,received:post>pre,indoorEnemies:count});
+        }
+        game.stage=0;moveTo(crate);update(1/60);const supplyCollected=game.stage===1,task={...game.taskPoints[0]};
+        moveTo(task);advanceObjective();const objectiveCompleted=game.stage===2;
+        moveTo({x:game.gate.x-40,y:gateY()});updateGate();const bossRequired=game.gate.active&&!game.gate.open;
+        // Exercise the actual damage, death, reward and gate functions, without changing the boss health.
+        let shotCount=0;while(game.people.includes(boss)&&shotCount<200){if(!game.clip){game.clip=Math.min(gun()[0],game.reserve);game.reserve-=game.clip;}if(!game.clip)break;game.cooldown=0;game.reload=0;shoot(boss);shotCount++;}
+        updateGate();const gateOpened=game.gate.open,remaining=game.people.filter(e=>!e.boss).length;
+        moveTo(exit);update(1/60);const boarding=!!game.boarding;for(let i=0;i<720&&playing;i++)update(1/60);
+        return{initial,baseHP,boss:bStats,rooms,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:game.gate.bossDead,gateOpened,remaining,boarding,won:game.lastResult===true,unlocked:profile.unlocked};
       },
       populationAudit(){const p=game.player,people=game.people.filter(e=>e.resident);return {total:game.populationSize,live:people.length,bosses:people.filter(e=>e.boss).length,valid:people.every(e=>openAt(e.x,e.y,7)),tiers:[0,1,2].map(t=>people.filter(e=>residentTier(e,p)===t).length),gateAllowsSurvivors:residentGateReady({bossDead:true},2),gateRequiresBoss:!residentGateReady({bossDead:false},2),gateRequiresObjective:!residentGateReady({bossDead:true},1)};},
       position:()=>({x:game.player.x,y:game.player.y,cameraY,flight:game.flight,landing:!!game.landing,stage:game.stage}),
@@ -4326,7 +4350,7 @@
           return {results,successful:results.filter(q=>q.ok).length,visible:results.filter(q=>!q.offscreen).length};
         }finally{Object.assign(game.player,old.p);game.people=old.people;game.spawned=old.spawned;game.wave=old.wave;game.nav=old.nav;game.navBuild=old.navBuild;game.navTimer=old.navTimer;game.lastInfectedSite=old.last;game.flight=old.flight;game.landing=old.landing;render();}
       },
-      view(name){const points={north:{x:740,y:350},park:{x:720,y:730},east:{x:1530,y:810},south:{x:700,y:1240}};const p=points[name];if(!playing||!wideMission()||!p||!openAt(p.x,p.y,8))return false;Object.assign(game.player,p);game.flight=0;game.landing=null;game.room=null;render();return true;}
+      view(name){const points=authoredMap===mission02?{north:{x:1200,y:300},park:{x:760,y:520},east:{x:1920,y:800},south:{x:400,y:1300},repair:{x:1410,y:560},exit:{x:2120,y:1300}}:{north:{x:740,y:350},park:{x:720,y:730},east:{x:1530,y:810},south:{x:700,y:1240}};const p=points[name];if(!playing||!wideMission()||!p||!openAt(p.x,p.y,8))return false;Object.assign(game.player,p);game.flight=0;game.landing=null;game.room=null;render();return true;}
     }),writable:false,configurable:false});
   }
   if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,poseCacheEnabled:missionPoseEnabled,worldCache:missionCacheStats(),roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',roomLighting:globalThis.VarsRoomLighting?.stats(),runtimeEffects:!!globalThis.VarsRuntimeEffects,audioVoices:foleyVoices?.stats(),corpsePhysics:globalThis.VarsCorpsePhysics?.stats(),pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
