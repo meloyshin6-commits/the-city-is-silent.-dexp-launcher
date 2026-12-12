@@ -3576,19 +3576,40 @@
     for(let i=0;i<5;i++){const a=i*1.256+(seed%23)*.1;ctx.strokeStyle='#494333';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a+.35)*r*.35,y+Math.sin(a+.35)*ry*.35,x+Math.cos(a)*r*.61,y+Math.sin(a)*ry*.61);ctx.stroke();}
     ctx.restore();
   }
+  // Independent garage art trial; geometry, movement, rewards and mission rules stay intact.
+  let garageVisualTrial=true;
+  function garageArtActive(){return garageVisualTrial&&authoredMap===mission02&&profile.graphics!=='low';}
+  function paintGarageRoadWear(r){
+    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d;
+      for(let t=18;t<d-18;t+=19){const k=hash(a[0]*37+a[1]*71+t*173),off=(k%101/100-.5)*r.w*.65,x=a[0]+ux*t-uy*off,y=a[1]+uy*t+ux*off;if(missionRoadEdge(x,y)>-9)continue;
+        if(k%3===0){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));oval(0,0,6+k%11,2+k%4,'#1d282b35');oval(-2,-.6,3+k%5,1.2,'#151d2030');ctx.restore();}
+        if(k%5===0){ctx.strokeStyle='#151d20a0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-4*ux,y-4*uy);ctx.lineTo(x+3*uy,y-3*ux);ctx.lineTo(x+5*ux,y+5*uy);ctx.stroke();}
+      }
+      for(const side of [-1,1])for(let t=24;t<d-24;t+=31){const x=a[0]+ux*t-uy*side*r.w*.38,y=a[1]+uy*t+ux*side*r.w*.38;if(missionRoadEdge(x,y)>-5)continue;const k=hash(x*71+y*29);if(k%3===0){ctx.strokeStyle='#8f8a743b';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+ux*10,y+uy*10);ctx.stroke();}}
+    }ctx.restore();
+  }
+  function paintGarageGroundDetail(){
+    // Broad patches rather than uniform pixel noise; every patch is inside its lot.
+    for(const [x,y,w,h] of authoredMap.surfaces){const k=hash(x*19+y*43),g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#b19d7e23');g.addColorStop(.48,'#82756708');g.addColorStop(1,'#1d2b2d37');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+      for(let i=0;i<Math.min(34,Math.floor(w*h/4200));i++){const a=hash(k+i*113),xx=x+12+a%Math.max(1,Math.floor(w-24)),yy=y+12+(a>>>9)%Math.max(1,Math.floor(h-24));if(missionRoadEdge(xx,yy)<22||!missionLotFree(xx,yy,12))continue;ctx.save();ctx.translate(xx,yy);ctx.rotate((a%31)*.1);oval(0,0,5+a%13,3+a%5,a%3?'#3d3b3338':'#b1a08a35');if(a%4===0){ctx.strokeStyle='#3438368c';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(0,1);ctx.lineTo(5,-1);ctx.lineTo(9,3);ctx.stroke();}ctx.restore();}
+    }
+  }
   function paintMission01(tile){
     const base=tile*1100,left=Math.max(0,base-4),right=Math.min(exit.x+140,base+1104);ctx.save();ctx.translate(-base,0);ctx.beginPath();ctx.rect(left,0,Math.max(0,right-left),worldHeight);ctx.clip();
     ctx.fillStyle='#68645e';ctx.fillRect(left,0,right-left,worldHeight);texture('lab-earth',left,0,right-left,worldHeight,.22);
     for(const [x,y,w,h,col] of authoredMap.surfaces){const park=col==='#52634c';ctx.fillStyle=park?'#626751':(hash(x+y)%2?'#77736c':'#6b6965');ctx.fillRect(x,y,w,h);texture(park?'lab-earth':'concrete',x,y,w,h,park?.34:.23);if(!park){ctx.strokeStyle='#3c3d3c38';ctx.lineWidth=.7;for(let u=x+38;u<x+w;u+=38){ctx.beginPath();ctx.moveTo(u,y);ctx.lineTo(u,y+h);ctx.stroke();}for(let v=y+38;v<y+h;v+=38){ctx.beginPath();ctx.moveTo(x,v);ctx.lineTo(x+w,v);ctx.stroke();}}}
+    if(garageArtActive())paintGarageGroundDetail();
     const trace=r=>{ctx.beginPath();ctx.moveTo(...r.pts[0]);for(const pt of r.pts.slice(1))ctx.lineTo(...pt);};
     ctx.lineCap='round';ctx.lineJoin='round';
     // Paint each complete network layer before the next; never outline individual asphalt strips.
-    for(const [extra,col] of [[30,'#77746f'],[24,'#89847b'],[4,'#a29b8d'],[0,'#414449']]){ctx.strokeStyle=col;for(const r of authoredMap.roads){ctx.lineWidth=r.w+extra;trace(r);ctx.stroke();}}
+    for(const [extra,col] of (garageArtActive()?[[30,'#6d675d'],[24,'#918575'],[4,'#a49a86'],[0,'#303a40']]:[[30,'#77746f'],[24,'#89847b'],[4,'#a29b8d'],[0,'#414449']])){ctx.strokeStyle=col;for(const r of authoredMap.roads){ctx.lineWidth=r.w+extra;trace(r);ctx.stroke();}}
     for(const r of authoredMap.roads){
       for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d;
         for(let t=60;t<d-45;t+=83){const k=hash(Math.floor(a[0]+a[1]*3+t*37)),off=(k%29)-14,x=a[0]+ux*t-uy*off,y=a[1]+uy*t+ux*off;if(k%4===0&&missionRoadEdge(x,y)<-15)labPuddle(x,y,4+k%7,1+k%2,k);if(k%3===0){ctx.strokeStyle='#141f245a';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-5,y-2);ctx.lineTo(x+3,y+2);ctx.lineTo(x+8,y-3);ctx.stroke();}}
       }
     }
+    if(garageArtActive())for(const r of authoredMap.roads)paintGarageRoadWear(r);
     for(const [x,y,angle] of (authoredMap===mission01?[[330,350,0],[955,350,0],[330,960,0],[955,960,0],[1560,630,Math.PI/2],[645,1240,0]]:[])){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle='#b8b5aa88';for(let j=-3;j<=3;j++)ctx.fillRect(-9,j*9-2,18,4);ctx.restore();}
     const roadDist=missionRoadDistance,roadEdge=missionRoadEdge;
     // Broken centre markings stop before junctions, keeping the unified intersections clean.
@@ -3639,6 +3660,15 @@
       if(s%3===0){ctx.beginPath();ctx.moveTo(xx+ww/2,base-hh);ctx.lineTo(xx+ww/2,base);ctx.stroke();}else for(let v=base-hh+3;v<base;v+=3){ctx.strokeStyle='#d2c3a52c';ctx.beginPath();ctx.moveTo(xx+1,v);ctx.lineTo(xx+ww-1,v);ctx.stroke();}
       if(s%7===0){polygon([[xx+1,base-1],[xx+ww-1,base-1],[xx+ww-1,base-hh*.7],[xx+ww*.6,base-hh*.37]],'#202a2a');}
       ctx.fillStyle='#c0aa79';ctx.fillRect(xx+ww*.55,base-hh*.35,2,3);ctx.fillStyle='#231f1b65';ctx.fillRect(xx+2,base-3,ww-4,2);
+    }
+    if(garageArtActive()){
+      // Raised ridge, roof plane lighting, seams, drainage, door recesses and contact shadows.
+      ctx.save();ctx.beginPath();ctx.rect(rx+1,ry+1,w-2,h-2);ctx.clip();
+      const ridge=ry+h*.47,roofLight=ctx.createLinearGradient(0,ry,0,ry+h);roofLight.addColorStop(0,'#dbc5a13d');roofLight.addColorStop(.46,'#e0c6a326');roofLight.addColorStop(.49,'#131c215c');roofLight.addColorStop(1,'#17262c69');ctx.fillStyle=roofLight;ctx.fillRect(rx,ry,w,h);
+      if(kind===0||kind===2){ctx.strokeStyle='#1a2326b0';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(rx+2,ridge+1);ctx.lineTo(rx+w-2,ridge+1);ctx.stroke();ctx.strokeStyle='#c6b7a282';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(rx+2,ridge-1);ctx.lineTo(rx+w-2,ridge-1);ctx.stroke();}
+      for(let j=0;j<Math.floor(w/33);j++){const xx=rx+7+j*33,seed=hash(b.id*311+j*23);if(seed%3===0){const yy=ry+h*.72;ctx.fillStyle='#704d344f';ctx.fillRect(xx,yy,2,Math.min(h*.24,16));}}
+      ctx.restore();ctx.strokeStyle='#242d2ecc';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(rx,ry+h-1);ctx.lineTo(rx+w,ry+h-1);ctx.stroke();ctx.strokeStyle='#c2b5a37d';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(rx,ry+h-3);ctx.lineTo(rx+w,ry+h-3);ctx.stroke();
+      for(let n=0;n<count;n++){const xx=x+5+n*(w-10)/count,ww=(w-10)/count-3,hh=Math.min(z*.5,23),grad=ctx.createLinearGradient(0,base-hh,0,base);grad.addColorStop(0,'#101b237a');grad.addColorStop(.35,'#00000000');grad.addColorStop(1,'#10171965');ctx.fillStyle=grad;ctx.fillRect(xx,base-hh,ww,hh);ctx.fillStyle='#b3a8946b';ctx.fillRect(xx,base-hh,ww,1);ctx.fillStyle='#232a29';ctx.fillRect(xx-1,base-hh,1.5,hh);}
     }
     if(b.style===1){ctx.fillStyle='#282e2d';ctx.fillRect(x+w*.24,base-lift+1,w*.52,6);ctx.fillStyle='#b8b8a1';ctx.font='bold 5px sans-serif';ctx.textAlign='center';ctx.fillText(b.name.toUpperCase(),x+w*.5,base-lift+6,w*.5);}
   }
@@ -3992,13 +4022,13 @@
   }
   function drawMission01Evening(){
     ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
-    const sky=ctx.createLinearGradient(0,0,width,height);sky.addColorStop(0,'#c18b5730');sky.addColorStop(.55,'#34425325');sky.addColorStop(1,'#142b423e');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+    const trial=garageArtActive(),sky=ctx.createLinearGradient(0,0,width,height);sky.addColorStop(0,trial?'#d6a16728':'#c18b5730');sky.addColorStop(.55,trial?'#3442530c':'#34425325');sky.addColorStop(1,trial?'#142b4224':'#142b423e');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
     // Low drifting fog with no noise filter; world-anchored so it does not slide with the camera.
     if(game.weather==='fog'){
-      ctx.fillStyle='#a3b1b21a';ctx.fillRect(0,0,width,height);
+      if(!trial){ctx.fillStyle='#a3b1b21a';ctx.fillRect(0,0,width,height);}
       for(const [wx,wy,r,seed] of (authoredMap.fog||[[250,1140,240,1],[650,740,280,2],[890,310,250,3],[1330,1000,310,4],[1710,820,250,5]])){
         const x=(wx+Math.sin(lookTime*.16+seed)*30-camera)*scale,y=wy*scale+cameraY,rad=r*scale;if(x+rad<0||x-rad>width||y+rad*.46<0||y-rad*.46>height)continue;
-        ctx.drawImage(missionEffect('fog'),x-rad,y-rad*.46,rad*2,rad*.92);
+        ctx.save();if(trial)ctx.globalAlpha=.55;ctx.drawImage(missionEffect('fog'),x-rad,y-rad*.46,rad*2,rad*.92);ctx.restore();
       }
     }
     if(profile.graphics!=='low'){
@@ -4419,6 +4449,7 @@
   // QA hooks are available only on loopback with explicit opt-in, never on the public game.
   if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
     Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
+      setGarageVisualTrial(value){if(!playing||authoredMap!==mission02||game.room)return false;garageVisualTrial=!!value;tileCache.clear();missionBuildingArt.clear();missionExteriorCache.clear();render();return true;},
       combatTimingAudit,
       aimAssistAudit,
       devSnapshot:()=>devSnapshot(false),
