@@ -1584,7 +1584,7 @@
   }
   function weaponPose(name,angle,walk=0,motion=0,recoil=0,reloadPhase=0,t=lookTime){
     const ax=Math.cos(angle),ay=Math.sin(angle),sx=-ay,sy=ax,long=(gunArt[name]||gunArt['Пистолет'])[2]>0;
-    const bob=0,flip=enhancedVisuals()&&ax<0?-1:1;
+    const bob=0,flip=ax<0?-1:1;
     const reach=(long?9:8)-recoil*.65-reloadPhase*1.5;
     const wp=(along,side=0,z=0)=>[ax*along+sx*side*flip,-17+ay*along+sy*side*flip+z];
     const origin=wp(reach-2.2,0,0),tip=barrelTip(name);
@@ -1829,12 +1829,12 @@
     function select(i){
       const o=items[i];if(!o)return;armorySelected[activeTab]=i;cards.forEach((b,j)=>{b.classList.toggle('selected',j===i);b.setAttribute('aria-pressed',String(j===i));});if(weaponStrip){prev.disabled=i===0;nextWeapon.disabled=i===items.length-1;const card=cards[i];if(card){const left=card.offsetLeft,right=left+card.offsetWidth;if(left<list.scrollLeft)list.scrollLeft=left;else if(right>list.scrollLeft+list.clientWidth)list.scrollLeft=right-list.clientWidth;}}
       armoryPreview=null;preview.replaceChildren();details.replaceChildren();
-      const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
+      const artBox=document.createElement('div');artBox.className='gm-full-preview';if(skinColors[o.name]||o.name==='Мини-зомби'){const c=makeModelPreview(o.name,false);artBox.append(c);armoryPreview={canvas:c,name:o.name};}else artBox.innerHTML=art(o.name);preview.append(artBox);
       if(activeTab==='Экипировка'){const c=makeModelPreview(profile.skin,false);artBox.replaceChildren(c);armoryPreview={canvas:c,name:profile.skin};}const caption=document.createElement('small');caption.textContent=skinColors[o.name]?'ИГРОВАЯ МОДЕЛЬ':gunArt[o.name]?'ИГРОВАЯ МОДЕЛЬ ОРУЖИЯ':'ПРЕДПРОСМОТР ПРЕДМЕТА';preview.append(caption);
       const title=document.createElement('h2');title.textContent=o.name;const rarity=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(rarity>=0){title.style.color=rarityColors[rarity];artBox.style.borderColor=rarityColors[rarity];}const description=document.createElement('div');description.className='gm-armory-description';const info=document.createElement('div');for(const part of o.desc.split(' · ')){const m=part.match(/^(Магазин|Урон|Интервал|Дальность) (.+)$/);if(m){const line=document.createElement('div');line.className='gm-ui-stat';const a=document.createElement('span'),b=document.createElement('b');a.textContent=m[1];b.textContent=m[2];line.append(a,b);info.append(line);}else{const p=document.createElement('p');p.textContent=part;info.append(p);}}const action=document.createElement('button');action.type='button';action.className='gm-action';action.textContent=o.label;action.onclick=o.fn;action.disabled=['Пусто','Получить в операции','Выбрано','Максимум','Куплен','Получен','Закрыто','Нет доступных наград'].includes(o.label)||o.label.startsWith('С уровня');
       const status=document.createElement('small');status.textContent=message|| (activeTab==='Сундуки'?'Дубликаты → детали. После 9 обычных/необычных наград гарантирована редкая. Сундуки за операции — бесплатно.':activeTab==='Прокачка'?'Улучшения за опыт.':'');description.append(title,info,status);details.append(description,action);
     }
-    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name])image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.title=o.name+' · '+o.label;card.setAttribute('aria-label',o.name+' · '+o.label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
+    for(const [i,o] of items.entries()){const card=document.createElement('button');card.type='button';card.className='gm-showcase-card';const tier=rarityNames.findIndex(n=>o.name.endsWith(' · '+n));if(tier>=0)card.style.borderColor=rarityColors[tier];const image=document.createElement('div');if(skinColors[o.name]||o.name==='Мини-зомби')image.append(makeModelPreview(o.name,true));else image.innerHTML=art(o.name);const name=document.createElement('span');name.textContent=o.name;const label=document.createElement('small');label.textContent=o.label;card.append(image,name,label);card.title=o.name+' · '+o.label;card.setAttribute('aria-label',o.name+' · '+o.label);card.onclick=()=>select(i);cards.push(card);list.append(card);}
     if(items.length)select(Math.min(items.length-1,armorySelected[activeTab]||0));else{preview.remove();details.remove();const empty=document.createElement('div');empty.className='gm-armory-empty';empty.textContent=activeTab==='Магазин'?'Всё оружие куплено.':'Новые предметы появятся по мере прохождения кампании.';body.prepend(empty);}
   }
   function makeModelPreview(name,portrait){
@@ -1845,10 +1845,10 @@
     const old=ctx;ctx=target;
     try{
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.globalAlpha=1;
-      const z=['Обычный','Мутант','Ледяной'].includes(name);
+      const z=['Обычный','Мутант','Ледяной','Мини-зомби'].includes(name);
       const angle=portrait?Math.PI*.44:Math.PI/2+Math.sin(t*.58)*.6,scale=portrait?3.9:Math.min(c.width/55,c.height/43);
       ctx.translate(c.width*.5,portrait?c.height*.82:c.height*.80);ctx.scale(scale,scale);
-      if(z)drawInfected({x:0,y:0,angle,visualSeed:4,life:1,maxLife:1,walk:0,motion:0,enemySkin:name});
+      if(z)drawInfected({x:0,y:0,angle,visualSeed:4,life:1,maxLife:1,walk:0,motion:0,preview:true,companion:name==='Мини-зомби',enemySkin:name==='Мини-зомби'?'Обычный':name});
       else drawPlayer(0,0,angle,0,0,0,{skin:name,preview:true,gun:profile.gun});
     }finally{ctx=old;}
   }
@@ -3219,10 +3219,10 @@
       if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:290,game.gate.open?'#90d5a6':'#df996d',game.gate.open?'ЭВАКУАЦИЯ':'ВОРОТА');
        for(const l of game.eliteDrops){if(enhancedVisuals())labLoot(l.x,l.y,'elite',15,10);else block(l.x-5,l.y-4,10,8,6,'#a39464','#68563c','#453b2c');marker(l.x,l.y,'#e1c17d','ТРОФЕЙ');}
        if(game.bossLoot){const l=game.bossLoot;if(enhancedVisuals())labLoot(l.x,l.y,'boss',25,15);else block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
-      if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
+      if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Мини-зомби'){drawInfected({x:px,y:py,angle:p.angle,walk:p.walk||0,motion:p.gait||0,visualSeed:4,companion:true,enemySkin:'Обычный'});}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.drone){const hx=p.x+20,hy=p.y-24+Math.sin(lookTime*5)*2;oval(hx,hy,12,4,'#727b7e');oval(hx,hy,4,4,'#d6ecec');for(const j of [-10,10])oval(hx+j,hy-3,6,1.5+Math.abs(Math.sin(lookTime*30))*2,'#a8b5b5');if(game.helperShots.length)oval(hx,hy,5,4,'#ffe6a3');}
       if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/FLIGHT_TIME);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME));}
-      if(game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;if(enhancedVisuals()&&e.kind==='Сигнал SOS'&&e.x>camera-60&&e.x<camera+view+60)labSurvivor(e.x,e.y,1,0,true);marker(e.x,e.y,'#e8c77b',e.kind.toUpperCase()+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с');}
+      if(game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;if(e.kind==='Сигнал SOS'&&e.x>camera-60&&e.x<camera+view+60)labSurvivor(e.x,e.y,1,0,true);marker(e.x,e.y,'#e8c77b',e.kind.toUpperCase()+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с');}
       const actors=game.people.filter(e=>e.x>camera-60&&e.x<camera+view+60&&e.y*scale+cameraY>-45&&e.y*scale+cameraY<height+65).map(e=>({...e,kind:'infected'}));
       if(!game.evacuating&&(!game.boarding||!game.boarding.playerInside)&&!game.flight)actors.push({...p,kind:'player'});
       if(game.ally&&!game.evacuating&&(!game.boarding||!game.boarding.allyInside)) actors.push({...game.ally,kind:'ally'});
@@ -3412,13 +3412,16 @@
     ctx.save();ctx.rotate(lookTime*32);ctx.fillStyle='#bac9be';ctx.fillRect(-52,-1.5,104,3);ctx.fillRect(-1.5,-41,3,82);ctx.restore();oval(0,0,4,4,'#c5c6b9');ctx.restore();
   }
   // Tapered, shaded anatomical shapes instead of circular stacked bodies.
-  function anatomy(a,b,wa,wb,color,edge='#25302f'){
-    const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.max(.001,Math.hypot(dx,dy)),nx=-dy/l,ny=dx/l;
-    const points=[[a[0]+nx*wa,a[1]+ny*wa],[b[0]+nx*wb,b[1]+ny*wb],[b[0]-nx*wb,b[1]-ny*wb],[a[0]-nx*wa,a[1]-ny*wa]];
-    if(profile.graphics!=='high'){polygon(points,color);if(profile.graphics!=='low'){polygon([points[0],points[1],[(points[1][0]+b[0])/2,(points[1][1]+b[1])/2],[(points[0][0]+a[0])/2,(points[0][1]+a[1])/2]],'#e5dec32c');}ctx.strokeStyle=edge;ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();ctx.stroke();return;}polygon(points,edge);const g=ctx.createLinearGradient(a[0]+nx*wa,a[1]+ny*wa,a[0]-nx*wa,a[1]-ny*wa);g.addColorStop(0,'#ffffff25');g.addColorStop(.35,'#ffffff00');g.addColorStop(1,'#0c141b55');
-    ctx.save();ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.clip();ctx.fillStyle=color;ctx.fillRect(Math.min(a[0],b[0])-wa-wb,Math.min(a[1],b[1])-wa-wb,Math.abs(dx)+2*(wa+wb),Math.abs(dy)+2*(wa+wb));ctx.fillStyle=g;ctx.fill();ctx.restore();
-    ctx.strokeStyle=edge;ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.stroke();
+  // Connected, softly shaded anatomy shared by the hero, civilians and infected.
+  function limbChain(points,widths,color){
+    const n=points.length,normals=points.map((p,i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.max(.01,Math.hypot(dx,dy));return [-dy/l,dx/l];});
+    const side=sign=>points.map((p,i)=>[p[0]+normals[i][0]*widths[i]*sign,p[1]+normals[i][1]*widths[i]*sign]);
+    const left=side(1),right=side(-1).reverse(),first=points[0],last=points[n-1];
+    const curve=path=>{for(let i=1;i<path.length-1;i++)ctx.quadraticCurveTo(...path[i],(path[i][0]+path[i+1][0])/2,(path[i][1]+path[i+1][1])/2);ctx.lineTo(...path[path.length-1]);};
+    ctx.save();ctx.beginPath();ctx.moveTo(...left[0]);curve(left);ctx.quadraticCurveTo(...last,...right[0]);curve(right);ctx.quadraticCurveTo(...first,...left[0]);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+    if(profile.graphics!=='low'){const g=ctx.createLinearGradient(first[0]-widths[0]-1,first[1],first[0]+widths[0]+1,first[1]+1);g.addColorStop(0,'#f2e7cc32');g.addColorStop(.42,'#ffffff00');g.addColorStop(1,'#0a151b5c');ctx.fillStyle=g;ctx.fill();}ctx.restore();
   }
+  function anatomy(a,b,wa,wb,color){limbChain([a,b],[wa,wb],color);}
   function humanTorso(x,y,w,h,color,vest,angle=0){
     const shift=Math.cos(angle)*1.5,wide=w*(.73+.27*Math.abs(Math.sin(angle)));
     const pts=[[x-wide*.34+shift,y-h*.55],[x-wide*.79,y-h*.37],[x-wide*.63,y+h*.06],[x-wide*.43,y+h*.54],[x+wide*.43,y+h*.54],[x+wide*.64,y+h*.08],[x+wide*.79,y-h*.37],[x+wide*.34+shift,y-h*.55]];
@@ -3441,7 +3444,7 @@
     const stepAngle=options.preview?angle:(game.player.moveAngle??angle),mx=Math.cos(stepAngle),my=Math.sin(stepAngle);
     if(profile.graphics!=='low')polygon([[x-5,y-1],[x+5,y-1],[x+20,y+10],[x+15,y+13],[x+7,y+9]],'#080c103d');oval(x+3,y+3,12,5,'#080b0bb5');ctx.save();ctx.translate(x,y);
     function seg(a,b,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
-    function joint(a,b,k,w,c){anatomy(a,b,w*.49,w*.36,c);anatomy(b,k,w*.36,w*.26,c);}
+    function joint(a,b,k,w,c){limbChain([a,b,k],[w*.52,w*.40,w*.28],c);}
     const legs=[-1,1].map(side=>{const hip=[sx*side*3,-12+sy*side*1.6],f=[hip[0]+mx*stride*side,2+my*stride*side-Math.max(0,stride*side)*.24],k=[(hip[0]+f[0])/2+mx*1.2,(hip[1]+f[1])/2];return{hip,f,k};}).sort((a,b)=>a.f[1]-b.f[1]);
     for(const l of legs){joint(l.hip,l.k,l.f,enhancedVisuals()?5.9:5.6,vest);if(name==='Спецназ'||enhancedVisuals())oval(l.k[0],l.k[1],2.3,1.9,name==='Спецназ'?'#59616a':'#414a43');if(enhancedVisuals()){seg([l.hip[0]+1,l.hip[1]+2],[l.k[0]+.8,l.k[1]-.5],.65,'#b3b8a54c');anatomy([l.f[0],l.f[1]-3],[l.f[0]+mx*1.2,l.f[1]+.6],1.6,2,'#2d3431');}oval(l.f[0]+mx*1.5,l.f[1]+.5,3.8,2.2,'#141b1c');}
     const sh=[0,-17],gunName=options.gun??profile.gun;
@@ -3452,7 +3455,7 @@
       return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2-dy/d*bend*side,(shoulder[1]+hand[1])/2+dx/d*bend*side],side};});
     function arm(l){joint(l.shoulder,l.elbow,l.hand,enhancedVisuals()?4.8:4.4,cloth);if(enhancedVisuals()){seg(l.shoulder,l.elbow,.65,'#bac3b45e');oval(l.elbow[0],l.elbow[1],1.6,1.4,'#3f4943');}oval(l.hand[0],l.hand[1],enhancedVisuals()?1.9:2.2,enhancedVisuals()?1.7:2.1,enhancedVisuals()?'#303a34':'#c0ab90');}
     anatomy([-ax*4,-19-ay*2],[-ax*4,-10-ay*2],4.7,3.8,vest);
-    humanTorso(0,-15,enhancedVisuals()?9.8:8.5,enhancedVisuals()?12:11,cloth,vest,angle);
+    humanTorso(0,-15,9.8,12,cloth,vest,angle);
     if(enhancedVisuals()){
       // Layered jacket, shoulder seams, belt, webbing and small utility pockets.
       seg([-5,-19],[-3,-13],1.4,'#333d38');seg([5,-19],[3,-13],1.4,'#333d38');
@@ -3467,7 +3470,7 @@
     if(name==='Спецназ'){for(const k of [-1,1])oval(sx*k*6.5,-13+sy*k*2,4.1,3.7,'#303a45');}
     else if(name==='Пустыня'){seg([-6,-14],[5,-8+0],2.5,'#c6af83');}
     else {ctx.fillStyle='#232f32';ctx.fillRect(-8,-16,3,7);seg([-7,-16],[-7+0,-24],1,'#a4a99a');}
-    anatomy([0,-19],[0,-23],2.7,2.4,'#a7977e');humanHead(0,-24,enhancedVisuals()?4.4:5.1,enhancedVisuals()?4.8:5.4,'#bca98f',angle,helmet);if(enhancedVisuals()){seg([-3.5,-25.5],[-2,-28],.7,'#c2c7af84');seg([1.5,-21.5],[3.3,-23],.55,'#293632');}
+    anatomy([0,-19],[0,-23],2.7,2.4,'#a7977e');humanHead(0,-24,4.4,4.8,'#bca98f',angle,helmet);if(enhancedVisuals()){seg([-3.5,-25.5],[-2,-28],.7,'#c2c7af84');seg([1.5,-21.5],[3.3,-23],.55,'#293632');}
     seg([-sx*3+ax*2,-24-sy*1.3],[sx*3+ax*2,-24+sy*1.3],name==='Спецназ'?3:2.1,'#263f47');
     if(name==='Пустыня')seg([-4,-18],[4,-18],2.4,'#765c3e');
     if(tierOf('pack')){oval(-ax*4,-15-ay*4,5.8,7.5,'#43534c');}if(tierOf('vest')){humanTorso(0,-15,7.8,9.5,'#35433e','#657263',angle);}if(tierOf('helmet')){oval(0,-25,5.7,4.6,'#4b5e58');}if(tierOf('rig')){for(let i=-1;i<=1;i++){ctx.fillStyle='#92957a';ctx.fillRect(i*2.6-1,-12,2.2,4);}}
@@ -3494,7 +3497,7 @@
     const seed=e.visualSeed??hash(Math.round(e.x*31+e.y*17)),type=e.boss?(game.missionLevel-1)%10:e.type&&e.type!=='normal'?({runner:1,armored:2,brute:5,toxic:6}[e.type]||0):e.elite?[2,4,5,6,7,8][seed%6]:[0,1,3,7][seed%4],v=infectedStyles[type];
     let [cloth,pants,skin,w,h,detail]=v;
     if(!e.boss&&!e.elite&&(e.enemySkin??profile.enemy)==='Мутант'){cloth='#65764c';skin='#a6be71';detail='growth';w*=1.13;}else if(!e.boss&&!e.elite&&(e.enemySkin??profile.enemy)==='Ледяной'){cloth='#536f81';skin='#afcfce';detail='ice';}
-    if(e.storyPartner){cloth=skinColors['Спецназ'][0];pants=skinColors['Спецназ'][1];skin='#a6ae91';detail='armor';w=1;h=1;}const size=e.boss?bossCfg().size:e.elite?1.35:1;return{seed,type,cloth,pants,skin,w,h,detail,size};
+    if(e.storyPartner){cloth=skinColors['Спецназ'][0];pants=skinColors['Спецназ'][1];skin='#a6ae91';detail='armor';w=1;h=1;}const size=e.companion ? .62 : e.boss?bossCfg().size:e.elite?1.35:1;return{seed,type,cloth,pants,skin,w,h,detail,size};
   }
   // A shared anatomical renderer with distinct silhouettes for every existing infected variant.
   const labZombieTraits={
@@ -3530,7 +3533,7 @@
     }
   }
   function drawInfected(e,fallen=false){
-    const v=infectedLook(e),{seed,cloth,pants,skin,h,detail,size}=v,traits=labZombieTraits[detail]||labZombieTraits.torn,w=v.w*(enhancedVisuals()?traits.width:1);
+    const v=infectedLook(e),{seed,cloth,pants,skin,h,detail,size}=v,traits=labZombieTraits[detail]||labZombieTraits.torn,w=v.w*traits.width;
     const angle=e.visualAngle??e.angle??0,ax=Math.cos(angle),ay=Math.sin(angle),sx=-ay,sy=ax;
     const phase=e.walk||0,m=e.motion||0,hit=Math.min(1,(e.flash||0)/.18),attack=Math.sin(Math.PI*(e.attack||0)/.38),f=fallen?Math.min(1,e.fall/.42):0;
     const stride=Math.sin(phase*(enhancedVisuals()?traits.pace:detail==='hunter'?1.25:1))*(enhancedVisuals()?traits.step:4.3)*m,breath=Math.sin(lookTime*3+seed%71)*.4;
@@ -3539,13 +3542,13 @@
     if(fallen){ctx.translate(ax*5*f,ay*4*f);ctx.rotate((seed%2?1:-1)*1.42*f);ctx.scale(1,1-f*.30);}
     ctx.translate(-ax*hit*2,-ay*hit*1.1);const bob=fallen?0:Math.abs(stride)*.18+breath;
     const segment=(a,b,l,c)=>{ctx.strokeStyle=c;ctx.lineWidth=l;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();};
-    const limb=(a,b,c,width,col)=>{anatomy(a,b,width*.62,width*.43,col);anatomy(b,c,width*.43,width*.29,col);};
+    const limb=(a,b,c,width,col)=>limbChain([a,b,c],[width*.62,width*.46,width*.30],col);
     for(const side of [-1,1]){const hip=[sx*side*3*w,-12*h+sy*side*1.5],foot=[hip[0]+ax*stride*side,2+ay*stride*side*.66],knee=[(hip[0]+foot[0])/2+ax,(hip[1]+foot[1])/2];limb(hip,knee,foot,(enhancedVisuals()?4.7:4.3)*w,pants);if(enhancedVisuals()){segment([knee[0]+.5,knee[1]],[foot[0]+.4,foot[1]-1],.55,'#90968a66');oval(knee[0],knee[1],1.45*w,1.3,'#454a40');}oval(foot[0]+ax,foot[1],3.2*w,1.8,'#202727');}
     ctx.translate(0,-bob);const lean=enhancedVisuals()?traits.lean:detail==='hunter'||detail==='hood'?3:1.6,tx=ax*(lean+attack*3)+(enhancedVisuals()&&!fallen?Math.sin(phase*.5+seed%11)*traits.sway*m:0),ty=-17*h+ay*1.2;
     const arms=[-1,1].map(side=>{const shoulder=[tx+sx*side*5.2*w,ty+sy*side*1.6],reach=4+attack*6+(detail==='hunter'?2:0),hand=[shoulder[0]+ax*reach+sx*side*1.5,shoulder[1]+4+ay*reach*.55-attack*2+Math.sin(phase+side)*m];return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2+sx*side*1.8,Math.max(shoulder[1]+2,(shoulder[1]+hand[1])/2+1.8)],side};}).sort((a,b)=>a.shoulder[1]-b.shoulder[1]);
     function arm(a){const aw=enhancedVisuals()?traits.arm*(detail==='growth'&&a.side===1?1.18:1):1;limb(a.shoulder,a.elbow,a.hand,3.8*w*aw,cloth);segment(a.elbow,a.hand,2.4*w*aw,skin);oval(a.hand[0],a.hand[1],(enhancedVisuals()?1.8:2.2)*w*aw,1.8,skin);if(enhancedVisuals()){segment([a.elbow[0]-.7,a.elbow[1]],[a.hand[0]-.5,a.hand[1]-.5],.55,'#b3b79a75');}if(detail==='armor'||detail==='colossus')oval(a.shoulder[0],a.shoulder[1],3.8*w,3.2,'#48555a');}
     arm(arms[0]);
-    humanTorso(tx,ty+1,enhancedVisuals()?8.7*w:8.2*w,11*h,cloth,null,angle);
+    humanTorso(tx,ty+1,8.7*w,11*h,cloth,null,angle);
     if(enhancedVisuals()){for(let j=0;j<3;j++){const k=hash(seed+j*31),xx=tx+(k%7-3)*w,yy=ty-3+(k>>>8)%7;segment([xx,yy],[xx+(k%3-1)*1.5,yy+2.6],.75,j%2?'#242e2b90':'#b4b1a34a');}segment([tx-3*w,ty-4],[tx+2*w,ty-5],.55,'#c4c6b24a');}
     polygon([[tx-5*w,ty-3],[tx+2*w,ty-4],[tx+4*w,ty+3],[tx-3*w,ty+4]],'#ffffff13');
     segment([tx-4*w,ty+4],[tx+4*w,ty+4],1.3,'#333d35');
@@ -3554,7 +3557,7 @@
     else{segment([tx-4*w,ty-3],[tx-1,ty+1],1.1,'#a4a39180');segment([tx+3*w,ty],[tx+5*w,ty+4],1.4,'#293631');}
     if(enhancedVisuals())labZombieTorso(tx,ty,w,h,detail,seed,segment);
     const hx=tx+ax*(enhancedVisuals()?2.7+traits.lean*.18:2.7),hy=ty-8*h+ay*1.4;
-    anatomy([tx,ty-4*h],[hx,hy+2*h],2.6*w,2.1*w,skin);humanHead(hx,hy,(enhancedVisuals()?4.3*traits.head:4.8)*Math.min(w,1.18),(enhancedVisuals()?4.6:5.0)*h,skin,angle);
+    anatomy([tx,ty-4*h],[hx,hy+2*h],2.6*w,2.1*w,skin);humanHead(hx,hy,4.3*traits.head*Math.min(w,1.18),4.6*h,skin,angle);
     if(detail==='hood'||detail==='hunter') {oval(hx,hy-2,5*w,3.8,'#3a4445');oval(hx+ax*1.7,hy+.2,3.2*w,3,skin);}
     else if(detail==='armor'){oval(hx,hy-2,5.2*w,3.4,'#4b565a');segment([hx-3*w,hy],[hx+3*w,hy],1.4,'#273b3d');}
     else if(detail==='mask'){oval(hx+ax,hy+1.3,3.5*w,2.8,'#454342');}
@@ -3564,7 +3567,7 @@
     for(const side of [-1,1])oval(hx+ax*2+sx*side*1.45,hy+ay*1.3+sy*side*.7,enhancedVisuals()?.66:1,enhancedVisuals()?.46:.65,eye);
     segment([hx+ax*2-1.4,hy+2],[hx+ax*2+1.4,hy+2],.9,'#4b4d3e');
     arm(arms[1]);if(enhancedVisuals()&&!fallen&&detail==='toxic'){for(let i=0;i<3;i++){const u=(lookTime*.45+i/3+seed%7*.07)%1;oval(tx+(i-1)*4-u*3,ty-u*11,2+u*2,1.2+u*1.6,'#879c4025');}}if(hit>0)oval(tx,ty,6*w,5,'#edd0ab35');ctx.restore();
-    if(!fallen&&playing&&!cinematic){const bw=e.boss?60:34,yy=e.y-size*(29*h+5);ctx.fillStyle='#252426';ctx.fillRect(e.x-bw/2,yy,bw,5);ctx.fillStyle=e.boss?'#c65143':'#d3b259';ctx.fillRect(e.x-bw/2,yy,bw*Math.max(0,e.life/Math.max(1,e.maxLife||e.life)),5);ctx.fillStyle='#f3eee3';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(Math.max(0,Math.ceil(e.life*10))+'/'+Math.ceil((e.maxLife||e.life)*10),e.x,yy-3);if(e.hitLabelTime>0){ctx.fillStyle=e.hitColor;ctx.font='bold 10px system-ui';ctx.fillText(tr(e.hitLabel),e.x,yy-22-(1-e.hitLabelTime/.65)*15);}if(e.boss){ctx.fillStyle='#efb68c';ctx.fillText(tr(bossCfg().name.toUpperCase())+' · '+(e.phase||1),e.x,yy-14);}}
+    if(!fallen&&!e.preview&&!e.companion&&playing&&!cinematic){const bw=e.boss?60:34,yy=e.y-size*(29*h+5);ctx.fillStyle='#252426';ctx.fillRect(e.x-bw/2,yy,bw,5);ctx.fillStyle=e.boss?'#c65143':'#d3b259';ctx.fillRect(e.x-bw/2,yy,bw*Math.max(0,e.life/Math.max(1,e.maxLife||e.life)),5);ctx.fillStyle='#f3eee3';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(Math.max(0,Math.ceil(e.life*10))+'/'+Math.ceil((e.maxLife||e.life)*10),e.x,yy-3);if(e.hitLabelTime>0){ctx.fillStyle=e.hitColor;ctx.font='bold 10px system-ui';ctx.fillText(tr(e.hitLabel),e.x,yy-22-(1-e.hitLabelTime/.65)*15);}if(e.boss){ctx.fillStyle='#efb68c';ctx.fillText(tr(bossCfg().name.toUpperCase())+' · '+(e.phase||1),e.x,yy-14);}}
   }
   function drawFallen(e){drawInfected(e,true);}
   // Survivor art is independent of rescue AI and mission rewards.
@@ -3592,10 +3595,10 @@
     oval(3,3,11,4.4,'#080d10a0');polygon([[-4,0],[4,0],[17,9],[9,11]],'#08101428');
     const seg=(p,q,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();};
     const legs=[-1,1].map(side=>{const hip=[sx*side*2.8,-11+sy*side*1.1],foot=[hip[0]+ax*stride*side,2+ay*stride*side*.7],knee=[(hip[0]+foot[0])/2+ax*.9,(hip[1]+foot[1])/2];return{hip,foot,knee};}).sort((p,q)=>p.foot[1]-q.foot[1]);
-    for(const l of legs){anatomy(l.hip,l.knee,2.4,1.8,pants);anatomy(l.knee,l.foot,1.8,1.2,pants);seg([l.knee[0]+.5,l.knee[1]],[l.foot[0]+.4,l.foot[1]-1],.5,'#c7c7ba45');oval(l.foot[0]+ax*.9,l.foot[1]+.3,2.9,1.6,'#282e2e');}
+    for(const l of legs){limbChain([l.hip,l.knee,l.foot],[2.6,1.9,1.3],pants);seg([l.knee[0]+.5,l.knee[1]],[l.foot[0]+.4,l.foot[1]-1],.5,'#c7c7ba45');oval(l.foot[0]+ax*.9,l.foot[1]+.3,2.9,1.6,'#282e2e');}
     ctx.translate(0,-bob);
     const arms=[-1,1].map(side=>{const sh=[sx*side*4.5,-17+sy*side*1.6],sw=Math.sin(phase+side*Math.PI/2)*3*gait,el=[sh[0]-ax*sw*.4+sx*side*.7,sh[1]+4],hand=[sh[0]-ax*sw,sh[1]+8+ay*sw*.4];return{sh,el,hand};}).sort((p,q)=>p.sh[1]-q.sh[1]);
-    const arm=l=>{anatomy(l.sh,l.el,2,1.5,coat);anatomy(l.el,l.hand,1.5,1.05,coat);oval(l.hand[0],l.hand[1],1.45,1.3,skin);};
+    const arm=l=>{limbChain([l.sh,l.el,l.hand],[2.2,1.65,1.15],coat);oval(l.hand[0],l.hand[1],1.45,1.3,skin);};
     arm(arms[0]);
     if(kind==='hood'||kind==='worker'){oval(-ax*3.4,-15-ay*2,4.6,6.1,'#3b4541');seg([-ax*3.4-2,-18],[-ax*3.4-2,-13],.7,'#8a918078');}
     humanTorso(0,-15,8.5,11.3,coat,null,a);seg([0,-19.2],[0,-9.6],.7,'#353a36');seg([-3.7,-13.1],[-1.2,-13.1],.65,'#d7c6a363');seg([1.2,-13.1],[3.6,-13.1],.65,'#d7c6a363');
@@ -3608,22 +3611,11 @@
     // Discrete neutral ally indicator, not an enemy health bar.
     ctx.save();ctx.strokeStyle='#b9cec0a0';ctx.lineWidth=.85;ctx.beginPath();ctx.moveTo(x-3,y-32);ctx.lineTo(x,y-35);ctx.lineTo(x+3,y-32);ctx.stroke();ctx.restore();
   }
-  function actor(x,y,angle,kind,walk,motion,recoil){
-    if(kind==='infected'){drawInfected({x,y,angle,walk,motion:motion??(walk?1:0)});return;}
-    if(kind==='player'){drawPlayer(x,y,playing?(game.player.visualAngle??angle):angle,walk,motion,recoil);return;}
-    if(kind==='ally'&&enhancedVisuals()){labSurvivor(x,y,angle,walk);return;}
-    const player=kind==='player', ally=kind==='ally';
-    const a=Math.cos(angle),b=Math.sin(angle);
-    oval(x+4,y+2,10,4,'#080b0bad');
-    if(player) oval(x,y+1,12,6,'#9bd4d26b');
-    ctx.strokeStyle=player?'#b0c8c6':ally?'#a88053':'#3b5540';
-    ctx.lineWidth=3;
-    const gait=walk===undefined?0:Math.sin(walk)*4;ctx.beginPath();ctx.moveTo(x-3,y-6);ctx.lineTo(x-4+gait,y+1);ctx.moveTo(x+3,y-6);ctx.lineTo(x+4-gait,y+1);ctx.stroke();
-    const breath=Math.sin(lookTime*3+x*.031)*.65;segInfected(x,y,a,b,gait,ally);oval(x,y-8+breath,7,5,player?({'Разведчик':'#91b9bb','Спецназ':'#494e58','Пустыня':'#c9a96f'}[profile.skin]):ally?'#c49a66':({'Обычный':'#547e44','Мутант':'#789d42','Ледяной':'#78a4c8'}[profile.enemy]));
-    oval(x,y-14,4,4,player?'#dae1d4':ally?'#dcc1a4':profile.enemy==='Ледяной'?'#a4d2d0':'#93b977');if(!ally&&profile.enemy==='Мутант'){oval(x-6,y-9,3.5,4,'#789d42');oval(x+6,y-9,3.5,4,'#789d42');polygon([[x-4,y-15],[x-3,y-20],[x,y-16]],'#b2c967');}else if(!ally&&profile.enemy==='Ледяной'){for(const k of [-1,1])polygon([[x+k*4,y-8],[x+k*10,y-15],[x+k*7,y-5]],'#a1d6e0');}
-
+  function actor(x,y,angle,kind,walk=0,motion=0,recoil=0){
+    if(kind==='infected')return drawInfected({x,y,angle,walk,motion});
+    if(kind==='player')return drawPlayer(x,y,playing?(game.player.visualAngle??angle):angle,walk,motion,recoil);
+    if(kind==='ally')return labSurvivor(x,y,angle,walk);
   }
-  function segInfected(x,y,a,b,gait,ally){const c=ally?'#b68c60':'#667e51';ctx.strokeStyle='#24342b';ctx.lineWidth=4.5;ctx.lineCap='round';for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x-b*side*5,y-10+a*side*2);ctx.lineTo(x+a*5-b*side*4,y-6+b*2+gait*side*.3);ctx.stroke();}ctx.strokeStyle=c;ctx.lineWidth=2.7;for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x-b*side*5,y-10+a*side*2);ctx.lineTo(x+a*5-b*side*4,y-6+b*2+gait*side*.3);ctx.stroke();}}
   function labMarker(x,y,color,label,kind=''){
     ctx.save();ctx.translate(x,y);
     const raw=String(label||''),door=kind==='door'||kind==='search'||(!kind&&/ВОЙТИ|ВЫХОД|ОБЫСК/i.test(raw)),loot=kind==='loot'||(!kind&&/ЛУТ|ПРИПАС|ПАТРОН|МЕДИКАМЕНТ|ТРОФЕЙ|ОБРАЗЕЦ|ТАЙНИК|СКЛАД|ЯЩИК/i.test(raw)),tone=door?'#a8c9cd':loot?'#d9b477':color;
