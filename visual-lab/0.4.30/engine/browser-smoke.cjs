@@ -12,6 +12,17 @@ const report=[];for(const level of (pixi?[1,11,21,31,41,51,61,71,81,91]:[1,11,21
  page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>errors.push('Browser page crashed'));await page.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')||r.request().url().startsWith('blob:')?r.continue():r.abort());
  await page.addInitScript(()=>{localStorage.setItem('vars-preview-040-intro-seen','1');localStorage.setItem('vars-city-campaign-test-0430',JSON.stringify({nickname:'Engine QA',nicknameChosen:true,language:'ru',graphics:'normal',music:false,sfx:false,vibration:false}));});
  try{await page.goto(origin+'/visual-lab/0.4.30/index.html'+('?mapQA=1'+(pixi?'&renderer=pixi':process.env.VARS_TEST_PHYSICS==='1'?'&physics=rapier':'')),{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>typeof window.VarsEngineDiagnostics==='function',null,{timeout:10000});
+ if(level===1&&process.env.VARS_TEST_MISSION01==='1'){
+ await page.getByRole('button',{name:'Выбрать миссию',exact:true}).first().click({timeout:10000});
+ const cards=page.locator('.gm-sector-card');assert.equal(await cards.count(),10);
+ assert.equal(await cards.filter({hasText:'Скоро'}).count(),9);
+ assert.equal(await page.locator('.gm-sector-card:disabled[data-coming-soon="true"]').count(),9);
+ assert.equal(await cards.first().isEnabled(),true);
+ await cards.first().click();assert.equal(await page.getByRole('button',{name:'›',exact:true}).isDisabled(),true);
+ assert.equal(await page.locator('.gm-map-node').count(),10);
+ await page.locator('.gm-campaign').getByRole('button',{name:'Назад',exact:true}).click();
+ await page.locator('.gm-sector-picker').getByRole('button',{name:'Назад',exact:true}).click();
+ }
  await page.getByRole('button',{name:'Режим разработчика',exact:true}).first().click({timeout:10000});
  await page.getByLabel('Выбрать тестовый уровень').selectOption(String(level));await page.getByRole('button',{name:'Запустить выбранный уровень',exact:true}).click();
  await page.waitForFunction(n=>{const d=window.VarsEngineDiagnostics?.();return d?.playing&&d.level===n&&d.renderedFrames>=40;},level,{timeout:20000});
