@@ -22,7 +22,7 @@
       app = new P.Application();
       await app.init({width:1,height:1,preference:'webgl',autoStart:false,sharedTicker:false,backgroundAlpha:0,antialias:true,preserveDrawingBuffer:true,resolution:1});
       app.stop();
-      if (!app.renderer.gl) throw new Error('WebGL unavailable');
+      if (!(app.renderer instanceof P.WebGLRenderer)) throw new Error('WebGL unavailable');
       app.canvas.addEventListener('webglcontextlost', () => fail('WebGL context lost'), {once:true});
       for (let i=0;i<42;i++) {
         const s = new P.Sprite(P.Texture.WHITE);
