@@ -1198,8 +1198,19 @@
  function configureMap(level){
    const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
    busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);buildDistrict(level);
-   const roadY=wx=>{const i=Math.floor(wx/1100);return streetCenter(streetTiles[i],wx-i*1100);};
-   const mid=(roadY(busX+4)+roadY(busX+82))/2;bus[1]=Math.max(243,Math.min(315,Math.round(mid-12)));barrier[1]=bus[1];
+   const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return {y:streetCenter(st,wx-i*1100),w:st.width};};
+   const freeRect=(x,y,w,h)=>!houses.some(b=>x<b.x+b.w+3&&x+w>b.x-3&&y<b.y+b.h+3&&y+h>b.y-(b.i>=6?b.z*.56:0)-3)&&!roadCars.some(b=>x<b[0]+b[2]+3&&x+w>b[0]-3&&y<b[1]+b[3]+3&&y+h>b[1]-3);
+   let placement=null;
+   for(const dx of [0,-15,15,-30,30,-45,45,-60,60,-90,90,-120,120]){
+     const x=busX+dx,mid=(roadAt(x+4).y+roadAt(x+96).y)/2;
+     for(const dy of [0,-5,5,-10,10,-15,15]){
+       const y=Math.round(mid-12+dy);
+       if([0,15,30,45,60,75,90,100].every(d=>{const a=roadAt(x+d);return Math.abs(y+12-a.y)+12<=a.w/2;})&&freeRect(x,y,100,24)){placement={x,y};break;}
+     }
+     if(placement)break;
+   }
+   if(!placement)placement={x:busX,y:Math.round(roadAt(busX+43).y-12)};
+   bus[0]=placement.x;bus[1]=placement.y;barrier[0]=placement.x+90;barrier[1]=placement.y;
    function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
