@@ -901,7 +901,10 @@
   const defaultControls={stick:{x:12,y:77,size:90,opacity:85,deadzone:12,float:0},fire:{x:89,y:76,size:90,opacity:92,deadzone:55,float:30},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,musicStyle:'dynamic',sfx:true,vibration:true};
   const nativeAds=false; // Lab only.
-  const saveKey='vars-city-level1-lab-v1';
+  // Isolated redesign lab: developer mode defaults to ON. Never alters owner-lab authentication.
+  const labModeKey='vars-city-level1-lab-mode';
+  let labDeveloper=true;try{labDeveloper=localStorage.getItem(labModeKey)!=='normal';}catch{}
+  const saveKey=labDeveloper?'vars-city-level1-lab-dev-v1':'vars-city-level1-lab-v1';
   let profile={...defaults,adViews:{}};
   try{const v=JSON.parse(localStorage.getItem(saveKey)||'null');if(v)profile={...defaults,...v};}catch{}
   function save(){try{localStorage.setItem(saveKey,JSON.stringify(profile));}catch{}}
@@ -1428,8 +1431,20 @@
   const uiNav=get('.gm-menu-nav'),uiExtra=get('.gm-extra'),uiActions=get('.gm-actions');get('.gm-menu-text').append(uiActions);
   function uiSelectNav(id){for(const b of uiNav.querySelectorAll('[data-ui-page]')){const active=b.dataset.uiPage===id;b.classList.toggle('is-current',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
   function uiNavButton(label,id,icon,fn,existing=null){const b=existing||document.createElement('button');b.type='button';b.dataset.uiPage=id;b.innerHTML=uiIcon(icon);const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=()=>{fn();uiSelectNav(id);};uiExtra.append(b);return b;}
-  uiNavButton('Главная','home','profile',()=>{if(!panel.hidden){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;}});uiNavButton('Кампания','campaign','play',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);});uiNavButton('Арсенал','armory','armory',()=>{activeTab='Оружие';armory();},get('[data-armory]'));uiNavButton('Навыки','skills','skills',skillsPanel);uiNavButton('Магазин','shop','crystal',crystalStore);uiNavButton('База','base','armor',basePanel);uiNavButton('Профиль','profile','profile',playerProfilePanel);uiNavButton('Настройки','settings','settings',settings,get('[data-settings]'));uiSelectNav('home');
-  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);
+  uiNavButton('Главная','home','profile',()=>{if(!panel.hidden){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;}});uiNavButton('Кампания','campaign','play',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:labDeveloper?selectedLevel:profile.unlocked);});uiNavButton('Арсенал','armory','armory',()=>{activeTab='Оружие';armory();},get('[data-armory]'));uiNavButton('Навыки','skills','skills',skillsPanel);uiNavButton('Магазин','shop','crystal',crystalStore);uiNavButton('База','base','armor',basePanel);uiNavButton('Профиль','profile','profile',playerProfilePanel);uiNavButton('Настройки','settings','settings',settings,get('[data-settings]'));uiSelectNav('home');
+  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(labDeveloper?selectedLevel:profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);
+  function labSwitchMode(){try{localStorage.setItem(labModeKey,labDeveloper?'normal':'developer');location.reload();}catch{msg('Локальное хранилище недоступно. Открой тестовую игру в обычном браузере.');}}
+  function labDeveloperPanel(){openPanel('ТЕСТОВАЯ СБОРКА · РАЗРАБОТЧИК');msg(labDeveloper?'Режим активен. Все миссии и предметы доступны. Отдельное сохранение; реальные платежи отключены.':'Обычное прохождение. Прогресс отделён от режима разработчика.');
+    if(labDeveloper){
+      const level=document.createElement('select');for(const l of LEVELS){const o=document.createElement('option');o.value=l.n;o.textContent=l.n+' · '+SECTORS[l.chapter].name+' · '+l.task.title;level.append(o);}level.value=String(selectedLevel);panel.append(level);
+      btn('Начать выбранный уровень',()=>{selectedLevel=Number(level.value);chosenDifficulty=0;eventMode=false;loadoutPanel();});
+      btn('Арсенал и скины',()=>{activeTab='Скины';armory();});
+      btn('Пополнить тестовые ресурсы',()=>{profile.coins+=100000;profile.crystals+=10000;for(const k of Object.keys(resourceNames))profile.resources[k]+=1000;for(const k of Object.keys(profile.consumables))profile.consumables[k]+=30;save();refreshWallet();labDeveloperPanel();});
+    }
+    btn(labDeveloper?'Перейти в обычное прохождение':'Включить режим разработчика',labSwitchMode);
+  }
+  const labButton=uiNavButton(labDeveloper?'DEV · ВКЛ':'DEV · ВЫКЛ','lab','settings',labDeveloperPanel);
+  labButton.title='Тестовая сборка: режим разработчика без входа';
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(panel.hidden)uiSelectNav('home');}).observe(panel,{attributes:true,attributeFilter:['hidden']});
   function refreshUiHead(){get('[data-ui-coins]').textContent=String(profile.coins);get('[data-ui-gems]').textContent=String(profile.crystals);get('[data-ui-rank]').textContent=String(rankInfo().level);}
   function loadoutPanel(){openPanel('ПОДГОТОВКА К ВЫЛЕТУ · '+selectedLevel);msg(LEVELS[selectedLevel-1].task.title);const primary=document.createElement('select'),second=document.createElement('select'),difficulty=document.createElement('select');function opt(el,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);}for(const n of profile.guns){opt(primary,n,n);opt(second,n,n);}opt(second,'','Без запасного оружия');primary.value=profile.gun;second.value=profile.secondary||'';difficulties.forEach(([n,f,r],i)=>{const o=document.createElement('option');o.value=i;o.textContent=n+' · награды ×'+r;o.disabled=i>0&&!profile.cleared.includes(selectedLevel);difficulty.append(o);});difficulty.value=String(profile.cleared.includes(selectedLevel)?chosenDifficulty:0);for(const [n,el] of [['Основное оружие',primary],['Запасное оружие',second],['Сложность',difficulty]]){const row=document.createElement('label');row.className='gm-loadout-row';row.textContent=n;row.append(el);panel.append(row);}msg('Аптечки: '+profile.consumables.medkit+' · Гранаты: '+profile.consumables.grenade+' · Стимуляторы: '+profile.consumables.stim);btn('Вылететь',()=>{profile.gun=primary.value;profile.secondary=second.value===primary.value?'':second.value;chosenDifficulty=Number(difficulty.value)||0;save();panel.hidden=true;start();});}
@@ -1641,7 +1656,7 @@
   function updateMissionUI(dt){for(const [k,q] of [['chapterTimer','.gm-chapter-card'],['tipTimer','.gm-tutorial'],['feedbackTimer','[data-feedback]']])if(game[k]>0){game[k]=Math.max(0,game[k]-dt);if(!game[k])get(q).hidden=true;}
     const step=game.gate.open?3:game.stage===2?2:game.stage===1?1:0;const route=get('.gm-route-progress');if(route.dataset.step!==String(step))route.dataset.step=String(step);hudText(get('[data-route-label]'),['Высадка','Задание','Эвакуация','Взлёт'][step]);}
   function directionTo(t){const el=get('[data-target-direction]'),p=game.player,dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),hidden=!!(game.flight||game.landing||game.room||game.boarding||d<38);if(el.hidden!==hidden)el.hidden=hidden;if(!hidden){const bearing=Math.round(Math.atan2(dy,dx)*90)/90+'rad';if(el.dataset.bearing!==bearing){el.style.setProperty('--bearing',bearing);el.dataset.bearing=bearing;}hudText(el,Math.ceil(d/10)+' м');}}
-  function refreshMenuStatus(){get('[data-menu-status]').textContent=profile.cleared.length?'Операций завершено: '+profile.cleared.length+' / 100 · Следующая миссия: '+profile.unlocked:'КАМПАНИЯ · 100 ОПЕРАЦИЙ';}
+  function refreshMenuStatus(){get('[data-menu-status]').textContent=labDeveloper?'ТЕСТ · DEV ВКЛ · ВЫБРАН УРОВЕНЬ '+selectedLevel:profile.cleared.length?'Операций завершено: '+profile.cleared.length+' / 100 · Следующая миссия: '+profile.unlocked:'КАМПАНИЯ · 100 ОПЕРАЦИЙ';}
   function releasePointer(id){if(id===drag){drag=null;axis={x:0,y:0};clearJoystick('stick',stick,knob);try{if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);}catch{}}if(id===firing){firing=null;aimAxis={x:0,y:0};aimActive=false;clearJoystick('fire',fire,fire.querySelector('i'));try{if(fire.hasPointerCapture?.(id))fire.releasePointerCapture(id);}catch{}}}
   function release(){const ids=[drag,firing].filter(id=>id!==null);for(const id of ids)releasePointer(id);keys.clear(); firing=null; drag=null; axis={x:0,y:0};aimAxis={x:0,y:0};aimActive=false;knob.style.transform='';}
   function finishStart(prepared=false){
@@ -2492,7 +2507,7 @@
   });
   reloadButton.addEventListener('click',e=>{if(e.detail===0&&playing&&!adPaused)reload();});
   get('.gm-close').addEventListener('click',()=>{if(!adPaused)showMenu(null);});
-  get('[data-play]').addEventListener('click',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);uiSelectNav('campaign');});
+  get('[data-play]').addEventListener('click',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:labDeveloper?selectedLevel:profile.unlocked);uiSelectNav('campaign');});
   const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyR','KeyE'];
   window.addEventListener('keydown',e=>{
     if(!playing||adPaused||!controls.includes(e.code)||e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
@@ -2514,6 +2529,9 @@
     if(playing){let remaining=dt;while(remaining>0.000001&&playing&&!adPaused&&!cinematic){const step=Math.min(remaining,1/30);update(step);remaining-=step;}}
     const interval=1000/gfx().fps;if(playing&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     startFrameLoop();
+  }
+  if(labDeveloper){
+    profile.unlocked=100;profile.guns=Object.keys(weapons);profile.skins=['Разведчик','Спецназ','Пустыня'];profile.enemies=['Обычный','Мутант','Ледяной'];profile.pets=Object.keys(petInfo);profile.gearOwned=Object.keys(gearSlots).flatMap(k=>[1,2,3,4,5].map(t=>k+':'+t));selectedLevel=1;
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();showIntro();
 })();
