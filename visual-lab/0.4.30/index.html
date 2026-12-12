@@ -142,7 +142,7 @@
     <div class="gm-hud" hidden><div class="gm-hud-top">
       <div class="gm-stats"><div><small>ЗДОРОВЬЕ</small><b data-hp>100</b></div><div><small><span class="gm-weapon-art" data-weapon-icon></span><span data-weapon-name>ПИСТОЛЕТ</span></small><b data-ammo>8 / 24</b></div><div><small>ДЕНЬГИ</small><b class="gm-wallet">0</b></div><div><small>КРИСТАЛЛЫ</small><b data-gems>0</b></div><div class="gm-profile-hud"><div class="gm-profile-identity"><span class="gm-profile-avatar" data-player-avatar></span><div class="gm-profile-names"><span data-player-nick data-no-translate>Выживший</span><small data-player-rank>Ур. 1</small></div></div><div class="gm-profile-xp" role="progressbar" aria-label="Опыт" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0"><i data-xp-fill></i><b data-xp>0 / 90 EXP</b></div></div></div>
       <button type="button" class="gm-close cursor-interaction" aria-label="Выйти в меню">×</button><div class="gm-mission"><small>ЗАДАНИЕ</small><strong data-objective aria-live="polite"></strong></div><div class="gm-navigation"><div class="gm-route-progress"><i></i><i></i><i></i><i></i><span data-route-label></span></div><div class="gm-target-direction" hidden data-target-direction></div></div><button type="button" class="gm-interact" hidden>Войти</button></div>
-      <div class="gm-radio"><small>◉ РАЦИЯ · КАНАЛ 07</small><span data-radio aria-live="polite"></span></div><div class="gm-chapter-card" hidden><small data-chapter-label></small><strong data-chapter-title></strong><span data-chapter-sub></span></div><div class="gm-tutorial" hidden><strong data-tip-title></strong><span data-tip-text></span></div><div class="gm-feedback" hidden data-feedback></div>
+      <canvas class="gm-minimap" width="240" height="160" aria-label="Мини-карта района" hidden></canvas><div class="gm-radio"><small>◉ РАЦИЯ · КАНАЛ 07</small><span data-radio aria-live="polite"></span></div><div class="gm-chapter-card" hidden><small data-chapter-label></small><strong data-chapter-title></strong><span data-chapter-sub></span></div><div class="gm-tutorial" hidden><strong data-tip-title></strong><span data-tip-text></span></div><div class="gm-feedback" hidden data-feedback></div>
       <div class="gm-controls">
         <div class="gm-joystick cursor-interaction" aria-label="Потяните, чтобы идти"><i></i></div>
         <div class="gm-weapons">
@@ -179,6 +179,9 @@
 #gorod-molchit .gm-loading{position:absolute;inset:0;display:grid;place-items:end start;padding:clamp(23px,7vw,75px);box-sizing:border-box;background:linear-gradient(0deg,#0a0b0def,transparent 40%);color:#f1eee7;font-size:14px;font-weight:700}
 #gorod-molchit .gm-shade{pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 42%,#07090bb9 100%)}
 #gorod-molchit .gm-hud{pointer-events:none}
+#gorod-molchit .gm-minimap{position:absolute;right:var(--safe-r);top:calc(var(--safe-t) + 104px);width:clamp(86px,17vw,144px);height:auto;aspect-ratio:3/2;box-sizing:border-box;border:1px solid #82978a;border-radius:5px;background:#101b1bea;pointer-events:none;z-index:8;opacity:.93}
+#gorod-molchit .gm-minimap[hidden]{display:none!important}
+@media(max-height:350px) and (orientation:landscape){#gorod-molchit .gm-minimap{top:calc(var(--safe-t) + 86px);width:clamp(76px,13vw,112px)}}
 #gorod-molchit .gm-menu{box-sizing:border-box;display:flex;align-items:center;padding:clamp(23px,7vw,75px);background:linear-gradient(90deg,#0a0b0de8,#0c0f11ad 40%,#0a0b0d14)}
 #gorod-molchit .gm-studio{color:#e3aaa1;font-size:11px;font-weight:750;letter-spacing:.24em;display:flex;align-items:center;gap:9px}
 #gorod-molchit .gm-studio span{width:19px;height:2px;background:#dd6052}
@@ -1057,6 +1060,7 @@
   const cover = get('.gm-cover');
   const loading = get('.gm-loading');let loadJob=0;
   const hud = get('.gm-hud');
+  const miniMap=get('.gm-minimap');let miniMapBase=null,miniMapLast=-Infinity;
   const stick = get('.gm-joystick');
   const knob = get('.gm-joystick i');
   const fire = get('.gm-fire');
@@ -2439,7 +2443,7 @@
   }
   let game, playing=false, lastTime=0, lookTime=0, width=0, height=0, scale=1, camera=0, cameraY=0, ratio=1, firing=null, drag=null, axis={x:0,y:0};
 
-  function reset(){lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
+  function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
     game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:wideMission()?authoredMap.start.x:105,y:wideMission()?authoredMap.start.y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
@@ -3658,7 +3662,17 @@
     const c=missionSprite(missionBuildingArt,key,w,h,pad-b.x+tile*1100,pad+z*.56-b.y,()=>paintStaticTile(tile,0,theme,chapter,p,true,b),28,k);
     ctx.save();ctx.globalAlpha*=missionHouseFade(b,p)?.47:1;ctx.drawImage(c,x,y,w,h);ctx.restore();
   }
+  function drawMissionMinimap(){
+    const show=playing&&authoredMap===mission02&&!eventMode&&!game.room&&!game.flight&&!game.landing&&!game.boarding&&!game.evacuating;miniMap.hidden=!show;if(!show)return;
+    if(game.time-miniMapLast<.12&&miniMapBase)return;miniMapLast=game.time;
+    const w=miniMap.width,h=miniMap.height,pad=9,wm=exit.x+140,hm=worldHeight,k=Math.min((w-pad*2)/wm,(h-pad*2)/hm),ox=(w-wm*k)/2,oy=(h-hm*k)/2,X=x=>ox+x*k,Y=y=>oy+y*k;
+    if(!miniMapBase){miniMapBase=document.createElement('canvas');miniMapBase.width=w;miniMapBase.height=h;const g=miniMapBase.getContext('2d');g.fillStyle='#101b1b';g.fillRect(0,0,w,h);g.fillStyle='#283532';g.fillRect(ox,oy,wm*k,hm*k);g.lineCap='round';g.lineJoin='round';for(const r of authoredMap.roads){g.strokeStyle='#64716b';g.lineWidth=Math.max(1.5,r.w*k);g.beginPath();r.pts.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();}for(const b of houses){g.fillStyle=b.enterable?'#aaa48b':'#485653';g.fillRect(X(b.x),Y(b.y),b.w*k,b.h*k);}g.strokeStyle='#768b80';g.lineWidth=1;g.strokeRect(X(19),Y(55), (wm-19)*k,(worldBottom()-55)*k);g.fillStyle='#bdc9bc';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('N',w-9,12);}
+    const g=miniMap.getContext('2d');g.drawImage(miniMapBase,0,0);const p=game.player,t=game.stage===0?crate:game.stage===1?(game.taskPoints[0]|| (game.task==='rescue'?survivor:null)):game.gate.open?exit:{x:game.gate.x-25,y:gateY()};
+    g.strokeStyle=game.gate.open?'#82b894':'#a66c52';g.lineWidth=2;g.beginPath();g.moveTo(X(game.gate.x),Y(gateTop()));g.lineTo(X(game.gate.x),Y(gateBottom()));g.stroke();
+    if(t){g.fillStyle='#dfbd78';g.save();g.translate(X(t.x),Y(t.y));g.rotate(Math.PI/4);g.fillRect(-3,-3,6,6);g.restore();}g.save();g.translate(X(p.x),Y(p.y));g.rotate(p.angle||0);g.fillStyle='#d5f2dc';g.strokeStyle='#182321';g.lineWidth=1.1;g.beginPath();g.moveTo(6,0);g.lineTo(-4,-3.5);g.lineTo(-2,0);g.lineTo(-4,3.5);g.closePath();g.fill();g.stroke();g.restore();
+  }
   function render(){
+    drawMissionMinimap();
     if(!playing||game.room||isInteriorDistrict(cfg().district)||!enhancedVisuals())globalThis.VarsPixiEffects?.hide();
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
     const p=game.player;if(playing&&game.room){renderRoom(p);return;}
