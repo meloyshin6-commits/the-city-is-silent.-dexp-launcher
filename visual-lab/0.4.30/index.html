@@ -1205,6 +1205,7 @@
   };
   // Independent garage cooperative with authored footprints and service lanes.
   const mission02={
+    secrets:[{id:'nw',x:150,y:78,kind:'ammo',name:'Спрятанный боезапас',bullets:24,cash:0},{id:'ne',x:2070,y:270,kind:'intel',name:'Заначка сторожа',bullets:0,cash:18,resource:'electronics',amount:2},{id:'sw',x:350,y:1480,kind:'med',name:'Запас первой помощи',bullets:0,cash:0,heal:30},{id:'se',x:2075,y:1440,kind:'supply',name:'Брошенный запас деталей',bullets:8,cash:8,resource:'metal',amount:3}],
     height:1540,end:2320,start:{x:110,y:1300},crate:{x:460,y:1300},rescue:{x:1200,y:300},supply:{x:1880,y:800},exit:{x:2320,y:1300},population:86,
     roads:[
       {w:86,pts:[[20,1300],[400,1300],[1200,1300],[1920,1300],[2460,1300]]},
@@ -2440,7 +2441,7 @@
 
   function reset(){lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
-    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:wideMission()?authoredMap.start.x:105,y:wideMission()?authoredMap.start.y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:wideMission()?authoredMap.start.x:105,y:wideMission()?authoredMap.start.y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     hudText(objective,mission);
@@ -2878,6 +2879,12 @@
     }
   }
   function collectSearchLoot(id){if(game.looted.has(id))return;const p=game.player;game.looted.add(id);game.roomsSearched++;const resource=Object.keys(resourceNames)[hash(id+game.lootSeed)%5];fieldResource(resource,2+Math.floor(game.missionLevel/20)+(profile.pet==='Крыса-мародёр'?2:0)+(profile.pet==='Овчарка'?1:0));if(hash(id+game.lootSeed)%100<18)fieldCrate('supply');if(game.task==='loot'&&game.stage===1){game.taskCount++;if(game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();}const loot=lootContents(id);game.reserve+=loot.bullets;feedback('+'+loot.bullets+' ПАТРОНОВ · +'+loot.cash+' ДЕНЕГ');earn(Math.round(loot.cash*(1+(profile.base?.storage||0)*.05+gearBonus('pack')+.04*skillRank('loot'))),true);addXP(15+Math.floor(game.missionLevel*.8));if(loot.gems)addCrystals(loot.gems);if(loot.heal)p.hp=Math.min(game.maxHp,p.hp+loot.heal);transmit(loot.name+': +'+loot.bullets+' патронов, +'+loot.cash+' денег'+(loot.gems?', +'+loot.gems+' кристалл(а)':'')+(loot.heal?', аптечка +'+loot.heal+' HP':'')+'.');}
+  function collectMapSecret(p){
+    if(!playing||eventMode||game.room||game.flight||game.landing||game.boarding||game.evacuating||!authoredMap?.secrets)return false;
+    const a=authoredMap.secrets.find(q=>!game.secretTaken.has(q.id)&&distance(p,q)<18&&pathClear(p,q,8));if(!a)return false;
+    game.secretTaken.add(a.id);game.reserve+=a.bullets;const cash=a.cash?Math.round(a.cash*repeatRewardFactor()):0;if(a.cash)earn(a.cash,true);const hp=p.hp;if(a.heal)p.hp=Math.min(game.maxHp,p.hp+a.heal);if(a.resource)fieldResource(a.resource,a.amount);addXP(12);
+    feedback('ТАЙНИК НАЙДЕН · '+game.secretTaken.size+'/'+authoredMap.secrets.length,2.5);transmit(a.name+': '+[a.bullets?'+'+a.bullets+' патронов':'',cash?'+'+cash+' денег':'',p.hp>hp?'+'+(p.hp-hp)+' HP':'',a.resource?resourceNames[a.resource]:''].filter(Boolean).join(' · ')+'.');return true;
+  }
   function searchInterior(p){
     if(!isInteriorDistrict(cfg().district)||eventMode)return;
     const target=houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id)&&distance(p,b.door)<20&&pathClear(p,b.door,0));
@@ -2947,7 +2954,7 @@
     if(game.stage===0 && distance(p,crate)<25){
       const amount=Math.max(gun()[0]*2,18+Math.min(40,Math.floor(game.missionLevel*.45)));game.reserve+=amount;feedback('+'+amount+' ПАТРОНОВ');beginObjective();
     }
-    searchInterior(p);if(!eventMode)advanceObjective();else if(game.kills>=30){showMenu(true);return;}
+    collectMapSecret(p);searchInterior(p);if(!eventMode)advanceObjective();else if(game.kills>=30){showMenu(true);return;}
     if(eventMode&&game.spawned>=cfg().limit&&!game.people.length)game.spawned=0;
     updateFieldEvent();
     // Preplaced infected need a navigation graph even before the supply crate is collected.
@@ -3682,6 +3689,7 @@
       if(worldDepth)depth.push({y:y+h,draw});else draw();
     }
     if(worldDepth){for(const b of houses){const z=buildingVisualHeight(b,0);if(b.x+b.w+z*.2<camera-50||b.x>camera+view+50||(b.y+b.h)*scale+cameraY<-60||(b.y-z*.56)*scale+cameraY>height+60)continue;depth.push({y:b.y+b.h,draw:()=>missionHouseSprite(b,theme,chapter,p)});}for(const [x,y] of missionTrees){if(x<camera-60||x>camera+view+60||y*scale+cameraY<-30||(y-110)*scale+cameraY>height+30)continue;const k=hash(x+y*37);depth.push({y,draw:()=>missionTree(x,y,k,.84+(k%7)*.065,'crown')});}}
+    if(playing&&authoredMap?.secrets&&!eventMode){for(const a of authoredMap.secrets){if(game.secretTaken.has(a.id)||a.x<camera-30||a.x>camera+view+30||a.y*scale+cameraY<-30||a.y*scale+cameraY>height+30)continue;depth.push({y:a.y,draw:()=>labLoot(a.x,a.y,a.kind,18,12)});}}
     if(bus[0]<camera+view+200 && bus[0]>camera-450){
       block(...barrier,8,'#676760','#494840','#373936');
       const [bx,by,bw,bh]=bus;
@@ -3703,6 +3711,7 @@
     }
     if(playing){
       for(const b of houses){if(!game.lootIds.has(b.id)||b.x+b.w<camera-40||b.x>camera+view+40)continue;const d=b.door;ctx.fillStyle='#b4a26d';ctx.fillRect(d.x-7,d.y-4,14,8);if(!game.looted.has(b.id))marker(d.x,d.y,'#bfc58b',b.indoor?b.name.toUpperCase()+' · ЛУТ':game.task==='loot'&&game.stage===1?'МЕДИКАМЕНТЫ · ВОЙТИ':'ЛУТ · ВОЙТИ');}
+      if(authoredMap?.secrets&&!eventMode&&!game.flight&&!game.landing){for(const a of authoredMap.secrets){if(!game.secretTaken.has(a.id)&&distance(p,a)<64&&pathClear(p,a,8))marker(a.x,a.y,'#d0ba84','ТАЙНИК');}}
       for(const c of game.moneyDrops){if(c.x<camera-20||c.x>camera+view+20)continue;if(enhancedVisuals())labLoot(c.x,c.y,'cash',10,6);else{oval(c.x,c.y-2,5,5,'#d6ac4c');oval(c.x,c.y-2,2,3,'#ffdb85');}}
     }
     if(!playing){
@@ -4391,6 +4400,9 @@
         // Position the player at each tested interaction; route reachability is checked separately.
         game.flight=0;game.landing=null;release();
         const p=game.player,moveTo=q=>{if(!openAt(q.x,q.y,8))throw Error('Blocked QA waypoint');Object.assign(p,{x:q.x,y:q.y});};
+        // Verify the secrets are reachable before the gate is opened, grant rewards once, and never change the mission objective.
+        const start=authoredMap.start,step=12,seen=new Set(),queue=[],key=(x,y)=>x+','+y;const add=(x,y)=>{const k=key(x,y);if(!seen.has(k)&&x<game.gate.x-18&&openAt(x,y,8)){seen.add(k);queue.push({x,y});}};add(start.x,start.y);for(let i=0;i<queue.length;i++){const q=queue[i];for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]])if(pathClear(q,{x:q.x+dx,y:q.y+dy},8))add(q.x+dx,q.y+dy);}
+        const savedSecrets={reserve:game.reserve,hp:p.hp,fieldCoins:game.fieldCoins,fieldXP:game.fieldXP,fieldResources:{...game.fieldResources},stage:game.stage};const secrets=[];for(const a of authoredMap.secrets){const reachable=queue.some(q=>distance(q,a)<18&&pathClear(q,a,8));if(!reachable||!openAt(a.x,a.y,8))throw Error('Unreachable secret '+a.id);moveTo(a);p.hp=Math.max(1,game.maxHp-35);const before=game.reserve,once=collectMapSecret(p),received=game.reserve===before+a.bullets&&game.secretTaken.has(a.id),duplicate=collectMapSecret(p);if(!once||!received||duplicate||game.stage!==savedSecrets.stage)throw Error('Secret reward or stage failure '+a.id);secrets.push({id:a.id,reachable,once,received,duplicate});}game.secretTaken.clear();game.reserve=savedSecrets.reserve;p.hp=savedSecrets.hp;game.fieldCoins=savedSecrets.fieldCoins;game.fieldXP=savedSecrets.fieldXP;game.fieldResources=savedSecrets.fieldResources;
         const initial=game.people.length,boss=game.people.find(e=>e.boss),normal=game.people.find(e=>!e.boss),bStats={hp:boss.maxLife,damage:bossCfg().damage},baseHP=normal.maxLife;
         const rooms=[];
         for(const b of houses.filter(b=>game.lootIds.has(b.id))){
@@ -4405,7 +4417,7 @@
         let shotCount=0;while(game.people.includes(boss)&&shotCount<200){if(!game.clip){game.clip=Math.min(gun()[0],game.reserve);game.reserve-=game.clip;}if(!game.clip)break;game.cooldown=0;game.reload=0;shoot(boss);shotCount++;}
         updateGate();const gateOpened=game.gate.open,remaining=game.people.filter(e=>!e.boss).length;
         moveTo(exit);update(1/60);const boarding=!!game.boarding;for(let i=0;i<720&&playing;i++)update(1/60);
-        return{initial,baseHP,boss:bStats,rooms,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:game.gate.bossDead,gateOpened,remaining,boarding,won:game.lastResult===true,unlocked:profile.unlocked};
+        return{initial,baseHP,boss:bStats,rooms,secrets,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:game.gate.bossDead,gateOpened,remaining,boarding,won:game.lastResult===true,unlocked:profile.unlocked};
       },
       populationAudit(){const p=game.player,people=game.people.filter(e=>e.resident);return {total:game.populationSize,live:people.length,bosses:people.filter(e=>e.boss).length,valid:people.every(e=>openAt(e.x,e.y,7)),tiers:[0,1,2].map(t=>people.filter(e=>residentTier(e,p)===t).length),gateAllowsSurvivors:residentGateReady({bossDead:true},2),gateRequiresBoss:!residentGateReady({bossDead:false},2),gateRequiresObjective:!residentGateReady({bossDead:true},1)};},
       position:()=>({x:game.player.x,y:game.player.y,cameraY,flight:game.flight,landing:!!game.landing,stage:game.stage}),
