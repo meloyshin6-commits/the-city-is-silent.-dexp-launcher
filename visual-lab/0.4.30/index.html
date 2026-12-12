@@ -1037,6 +1037,7 @@
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-lighting.js?v=1"></script>
+<script src="visual-lab/0.4.30/engine/runtime-effects.js?v=1"></script>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -2254,7 +2255,7 @@
     const notes=menu?[110,110,164.81,110,130.81,130.81,196,130.81,98,98,146.83,98,123.47,123.47,164.81,123.47]:[82.41,82.41,123.47,92.5,82.41,110,73.42,92.5];const f=notes[step%notes.length];
     musicVoice(f,menu?.22:.50,menu?.035:.028,'triangle');if(menu){if(step%4===0)musicVoice(125,.16,.052,'sine',39);if(step%4===2)musicVoice(190,.08,.019,'triangle',72);if(step%2===1)musicVoice(950,.035,.009,'square',420);if(step%8===0)musicVoice(f*2,.68,.018,'triangle');}else if(step%2===0)musicVoice(f*2,.4,.012,'triangle');
   }
-  const foleyCache=new Map();let ambientSource=null,ambientGain=null;
+  const foleyCache=new Map();const foleyVoices=globalThis.VarsRuntimeEffects?.voicePool(16);let ambientSource=null,ambientGain=null;
   function foley(name,volume=1,pan=0){
     if(!profile.sfx||!sound||sound.state!=='running'||!sound.createBuffer)return;
     const types={step:[.16,1300,.4],inside:[.12,2300,.3],pistol:[.24,3500,.8],smg:[.17,4500,.65],shotgun:[.48,1800,1],rifle:[.36,2900,.9],reload:[.28,4000,.45],growl:[.75,520,.6],elite:[1.05,390,.8],boss:[1.35,250,1],rotor:[.8,170,.7]};
@@ -2267,6 +2268,7 @@
         else if(name==='reload'){env=Math.exp(-Math.pow((u-.12)*20,2))+Math.exp(-Math.pow((u-.65)*28,2));}
         else {v+=Math.sin(t*(name==='step'?57:78)*6.283)*Math.exp(-u*14)*.45;}
         data[i]=Math.max(-1,Math.min(1,v*env*weight));}foleyCache.set(name,buf);}
+    if(foleyVoices){foleyVoices.play(sound,buf,name,volume,pan,.93+Math.random()*.14);return;}
     const source=sound.createBufferSource(),g=sound.createGain();source.buffer=buf;source.playbackRate.value=.93+Math.random()*.14;g.gain.value=volume;source.connect(g);
     if(sound.createStereoPanner){const p=sound.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();p.disconnect();};}else{g.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();};}source.start();
   }
@@ -2742,7 +2744,7 @@
   function update(dt){
     const p=game.player;
     for(const f of game.fallen)f.fall=Math.min(8,f.fall+dt);game.fallen=game.fallen.filter(f=>f.fall<7.9);
-    const turn=p.angle-(p.visualAngle??p.angle);p.visualAngle=(p.visualAngle??p.angle)+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*18);
+    const turn=p.angle-(p.visualAngle??p.angle);p.visualAngle=globalThis.VarsRuntimeEffects?.angle(p.visualAngle,p.angle,dt,18)??((p.visualAngle??p.angle)+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*18));
     p.aimHold=Math.max(0,(p.aimHold||0)-dt);
     p.gait=Math.max(0,(p.gait||0)-dt*8);p.recoil=Math.max(0,(p.recoil||0)-dt*6);
     game.time+=dt;game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
@@ -3560,7 +3562,7 @@
     ctx.restore();ctx.restore();
     if(!options.preview&&playing&&game.hit>.35){oval(x,y-11,9,5,'#e5a09930');}
   }
-  function tickInfected(e,dt){e.hitLabelTime=Math.max(0,(e.hitLabelTime||0)-dt);e.flash=Math.max(0,(e.flash||0)-dt);e.attack=Math.max(0,(e.attack||0)-dt);e.motion=Math.max(0,(e.motion||0)-dt*6);e.arrive=Math.max(0,(e.arrive||0)-dt);const a=e.angle-(e.visualAngle??e.angle);e.visualAngle=(e.visualAngle??e.angle)+Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12);}
+  function tickInfected(e,dt){e.hitLabelTime=Math.max(0,(e.hitLabelTime||0)-dt);e.flash=Math.max(0,(e.flash||0)-dt);e.attack=Math.max(0,(e.attack||0)-dt);e.motion=Math.max(0,(e.motion||0)-dt*6);e.arrive=Math.max(0,(e.arrive||0)-dt);const a=e.angle-(e.visualAngle??e.angle);e.visualAngle=globalThis.VarsRuntimeEffects?.angle(e.visualAngle,e.angle,dt,12)??((e.visualAngle??e.angle)+Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12));}
   const infectedStyles=[
     ['#656c59','#383f3d','#a0af87',1,1,'torn'],
     ['#6c5345','#303c3c','#b2b293',.78,1.12,'hood'],
@@ -3792,7 +3794,7 @@
   function resetRenderPerf(){renderPerf.frames=0;renderPerf.ms.length=0;renderPerf.intervals.length=0;renderPerf.previous=0;}
   function recordRenderPerf(now,cost){renderPerf.frames++;renderPerf.ms.push(cost);if(renderPerf.previous&&now-renderPerf.previous<500)renderPerf.intervals.push(now-renderPerf.previous);renderPerf.previous=now;if(renderPerf.ms.length>180)renderPerf.ms.shift();if(renderPerf.intervals.length>180)renderPerf.intervals.shift();}
   function perfSummary(){const a=renderPerf.ms,b=renderPerf.intervals,sorted=[...a].sort((x,y)=>x-y);return {renderedFrames:renderPerf.frames,sampleCount:a.length,averageRenderMs:a.length?a.reduce((n,v)=>n+v,0)/a.length:null,p95RenderMs:a.length?sorted[Math.ceil(a.length*.95)-1]:null,fps:b.length?1000*b.length/b.reduce((n,v)=>n+v,0):null};}
-  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',roomLighting:globalThis.VarsRoomLighting?.stats(),pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
+  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',roomLighting:globalThis.VarsRoomLighting?.stats(),runtimeEffects:!!globalThis.VarsRuntimeEffects,audioVoices:foleyVoices?.stats(),pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
   let frameRequest=null;
   function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
   function stopFrameLoop(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}lastTime=0;}
