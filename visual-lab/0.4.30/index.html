@@ -1164,28 +1164,55 @@
   };
   const outdoorBendPatterns=[[0,1,-1,0],[0,-1,-1,0],[0,1,1,0],[0,-1,1,0],[0,.35,-1,0],[0,-.7,.3,0],[0,1,.2,0],[0,-.2,-1,0],[0,.65,-.65,0],[0,-.85,.85,0]];
   // Mission 01: authored world coordinates. Tiles are only rendering/collision buckets.
+  // Mission 01: a separately authored two-dimensional residential neighbourhood.
+  // All coordinates are world coordinates; tile boundaries are rendering details only.
   const mission01={
-    road:[[0,290],[320,290],[480,260],[690,260],[850,300],[1030,300],[1150,265],[1450,265],[1580,295],[1770,295],[1900,290],[2480,290]],
-    sideRoads:[{w:46,pts:[[390,276],[390,130],[720,130]]},{w:46,pts:[[1040,300],[1040,425],[1430,425]]},{w:52,pts:[[1730,295],[1730,150],[2010,150]]}],
-    buildings:[
-      [52,88,235,112,19,0,false,'Жилой дом'],[62,407,188,100,20,1,false,'Жилой дом'],
-      [445,65,116,39,12,2,false,'Гаражи'],[595,65,101,41,10,2,false,'Гаражи'],
-      [480,161,180,38,12,3,true,'Аптека',570,219],
-      [350,405,114,85,14,4,false,'Котельная'],[715,406,210,104,20,0,true,'Дворовый дом',820,365],
-      [895,81,140,112,24,5,false,'Школа'],[1190,83,225,104,21,3,true,'Магазин',1300,212],
-      [1100,476,115,47,10,2,false,'Хозяйственный корпус'],[1270,476,133,45,10,2,false,'Гараж'],
-      [1505,67,137,100,17,1,false,'Мастерская'],[1820,62,175,48,11,2,false,'Склад'],
-      [1775,385,235,125,23,0,false,'Администрация']
+    height:1460,end:2040,start:{x:105,y:1240},crate:{x:300,y:1240},rescue:{x:740,y:285},supply:{x:1450,y:925},exit:{x:2040,y:1050},
+    road:[[0,960],[2180,960]],
+    roads:[
+      {w:90,pts:[[20,350],[390,350],[390,300],[1015,300],[1015,350],[1560,350],[1810,350]]},
+      {w:88,pts:[[390,95],[390,960],[390,1240],[700,1240],[700,960]]},
+      {w:102,pts:[[20,960],[1015,960],[1270,960],[1270,1050],[2180,1050]]},
+      {w:78,pts:[[1015,95],[1015,960],[1015,1365]]},
+      {w:74,pts:[[20,1240],[390,1240]]},
+      {w:70,pts:[[1560,350],[1560,780],[1720,780],[1720,1050]]},
+      {w:58,pts:[[390,700],[465,700],[465,510],[945,510],[945,700],[1015,700]]},
+      {w:60,pts:[[1270,960],[1270,570],[1560,570]]},
+      {w:56,pts:[[700,1240],[1015,1240],[1270,1240],[1270,1050]]}
     ],
-    cars:[[312,322,39,16,'#655b4b'],[600,279,40,16,'#43545b'],[952,318,37,15,'#68514a'],[1165,412,41,17,'#596268'],[1510,302,39,16,'#565956'],[1835,264,42,17,'#49565a']],
-    surfaces:[[35,230,250,19,'#686b60'],[480,335,210,63,'#4c5947'],[685,63,165,120,'#62645c'],[1100,365,330,41,'#67665b'],[1455,365,182,125,'#4d5d4a'],[2075,208,365,185,'#686e65']]
+    buildings:[
+      [90,110,225,115,25,0,false,'Жилой дом'],[480,105,210,100,28,0,false,'Жилой дом'],
+      [755,105,170,105,18,3,true,'Аптека',840,232],[1150,120,230,130,28,0,false,'Жилой дом'],
+      [1480,100,280,135,32,0,false,'Жилой дом'],[90,460,215,172,30,0,true,'Жилой дом',195,658],
+      [110,745,190,110,18,1,false,'Мастерская'],[555,385,300,64,15,3,false,'Магазин'],
+      [1130,430,80,125,14,2,false,'Гаражи'],[1350,420,125,85,16,3,true,'Медпункт',1410,530],
+      [1635,425,170,110,20,0,false,'Дом'],[1330,660,130,170,20,2,false,'Склад'],
+      [1605,855,110,85,13,1,false,'Котельная'],[1780,610,68,230,12,2,false,'Гаражи'],
+      [80,1045,235,105,24,0,false,'Жилой дом'],[475,1040,140,113,18,0,true,'Дворовый дом',545,1180],
+      [790,1060,145,110,21,3,false,'Магазин'],[1100,1100,95,70,10,2,false,'Гаражи'],
+      [1410,1150,210,140,27,0,false,'Жилой дом'],[1730,1190,110,140,16,1,false,'Мастерская'],
+      [90,1340,210,65,12,2,false,'Гаражи'],[465,1330,170,70,14,1,false,'Хозкорпус'],
+      [780,1330,150,70,14,2,false,'Гаражи']
+    ],
+    cars:[[160,376,42,17,'#536269'],[530,325,40,16,'#66534a'],[870,273,42,17,'#3e5156'],[420,785,19,43,'#62675f'],[770,935,43,18,'#746153'],[1160,985,41,17,'#49585b'],[1450,545,40,16,'#68514c'],[1575,675,18,42,'#626d6b'],[1740,1020,40,16,'#5b6362'],[205,1211,39,16,'#566267'],[850,1265,42,17,'#756658'],[1294,1160,18,41,'#4e575a']],
+    surfaces:[[65,70,290,205,'#676d64'],[465,75,480,165,'#666d63'],[1135,75,655,210,'#646b60'],[65,420,290,480,'#626a60'],[525,550,370,345,'#52634c'],[1135,395,365,490,'#656b60'],[1630,395,235,515,'#60685d'],[65,1020,290,425,'#686c64'],[445,1020,515,400,'#626c5d'],[1340,1100,520,330,'#63695f'],[1910,850,265,400,'#656e67']],
+    trees:[[70,290],[320,270],[460,250],[950,245],[90,690],[320,670],[525,580],[870,590],[550,845],[855,850],[630,650],[790,780],[1150,605],[1490,850],[1810,570],[340,1100],[465,1275],[950,1305],[1350,1340],[1650,1330],[1835,1115]],
+    lamps:[[360,350],[440,300],[975,300],[1045,350],[1520,350],[360,710],[430,960],[970,960],[1310,960],[1680,1050],[1900,1050],[360,1240],[740,1240],[1055,1240]],
+    crossings:[[390,350],[1015,350],[390,960],[1015,960],[1270,1050],[1560,570],[700,1240]],
+    spawn:[[350,180],[650,260],[960,450],[560,730],[910,870],[1200,350],[1460,590],[1700,880],[1750,1000],[1480,1080],[1160,1250],[750,1290],[350,1150],[210,870],[1800,930],[1790,1100]]
   };
-  function authoredStreetY(x){const pts=mission01.road;let i=1;while(i<pts.length-1&&x>pts[i][0])i++;const a=pts[i-1],b=pts[i],u=Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*u*u*(3-2*u);}
+  let worldHeight=570;
+  const wideMission=()=>worldHeight===mission01.height;
+  const gateY=()=>wideMission()?mission01.exit.y:290;
+  const gateTop=()=>wideMission()?gateY()-68:230;
+  const gateBottom=()=>wideMission()?gateY()+68:365;
+  const worldBottom=()=>worldHeight-35;
+  function authoredStreetY(x){return x>=1270?1050:960;}
   function buildMission01(){
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=interiorRooms.length=0;
-    for(let i=0;i<tileCount;i++){houseTiles.push([]);carTiles.push([]);streetTiles.push({authored:true,base:i*1100,bends:[290,290,290,290],width:76,lanes:[],connectors:[],alleys:[],seed:hash(1001+i),kind:0});}
+    for(let i=0;i<tileCount;i++){houseTiles.push([]);carTiles.push([]);streetTiles.push({authored:true,base:i*1100,bends:[960,960,960,960],width:90,lanes:[],connectors:[],alleys:[],seed:hash(1001+i),kind:0});}
     mission01.buildings.forEach(([x,y,w,h,z,style,enterable,name,dx,dy],id)=>{
-      const tile=Math.floor(x/1100),i=y>300?6+id%5:id%6,b={id:9000+id,x,y,w,h,z,i,style,detail:id+7,enterable,name,door:{x:dx??x+w/2,y:dy??y+h+18}};houses.push(b);houseTiles[tile].push(b);
+      const tile=Math.floor(x/1100),b={id:9000+id,x,y,w,h,z,i:0,style,detail:id+7,enterable,name,door:{x:dx??x+w/2,y:dy??y+h+18}};houses.push(b);houseTiles[tile].push(b);
     });
     for(const c of mission01.cars){const a=[...c];roadCars.push(a);carTiles[Math.floor(a[0]/1100)].push(a);}
   }
@@ -1284,8 +1311,8 @@
  let selectedLevel=1;
  const cfg=()=>{const c=LEVELS[(game?.missionLevel||selectedLevel)-1],d=game?.difficulty||0;if(!d)return c;const factor=difficulties[d][1];return {...c,hp:c.hp*factor,damage:Math.round(c.damage*factor),xp:Math.round(c.xp*difficulties[d][2]),cash:c.cash,interval:c.interval/factor};};
  function configureMap(level){
-   spatialWorld=null;const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
-   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);refreshWorldIndex();bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}if(level===1)buildMission01();else buildDistrict(level);refreshWorldIndex();
+   spatialWorld=null;worldHeight=level===1?mission01.height:570;const c=LEVELS[level-1];exit.x=level===1?mission01.end:c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
+   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);refreshWorldIndex();bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}if(level===1){buildMission01();refreshWorldIndex();Object.assign(crate,mission01.crate);Object.assign(survivor,mission01.rescue);Object.assign(supply,mission01.supply);Object.assign(exit,mission01.exit);bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;busX=1270;return new Set(houses.filter(b=>b.enterable).map(b=>b.id).slice(0,c.loot));}else buildDistrict(level);refreshWorldIndex();
    const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return st?{y:streetCenter(st,wx-i*1100),w:st.width}:null;};
    const freeRect=(x,y,w,h)=>!houses.some(b=>x<b.x+b.w+3&&x+w>b.x-3&&y<b.y+b.h+3&&y+h>b.y-(b.i>=6?b.z*.56:0)-3)&&!roadCars.some(b=>x<b[0]+b[2]+3&&x+w>b[0]-3&&y<b[1]+b[3]+3&&y+h>b[1]-3);
    let placement=null;
@@ -2338,7 +2365,7 @@
 
   function reset(){globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
-    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,weather:selectedLevel===1?'day':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:105,y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,weather:selectedLevel===1?'day':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:wideMission()?mission01.start.x:105,y:wideMission()?mission01.start.y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     hudText(objective,mission);
@@ -2491,8 +2518,8 @@
   }
   function nearGeometry(x,tiles){const i=Math.floor(x/1100);return [...(tiles[i]||[]),...(x%1100<48?tiles[i-1]||[]:[]),...(x%1100>1052?tiles[i+1]||[]:[])];}
   function openAt(x,y,r){
-    if(x<=19+r||x>=exit.x+140-r||y<=55+r||y>=535-r)return false;
-    if(playing&&game&&game.gate&&Math.abs(x-game.gate.x)<10+r&&(!game.gate.open||y<230+r||y>365-r))return false;
+    if(x<=19+r||x>=exit.x+140-r||y<=55+r||y>=worldBottom()-r)return false;
+    if(playing&&game&&game.gate&&Math.abs(x-game.gate.x)<10+r&&(!game.gate.open||y<gateTop()+r||y>gateBottom()-r))return false;
     for(const a of [bus,barrier])if(x>a[0]-r&&x<a[0]+a[2]+r&&y>a[1]-r&&y<a[1]+a[3]+r)return false;
     if(spatialWorld)return !spatialWorld.blocked(x,y,r);
     const i=Math.floor(x/1100),local=x%1100,lo=local<48?i-1:i,hi=local>1052?i+1:i;
@@ -2505,9 +2532,9 @@
   }
   function pathClear(a,b,r=0){const count=Math.max(1,Math.ceil(distance(a,b)/7));for(let i=1;i<=count;i++){const t=i/count;if(!openAt(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,r))return false;}return true;}
   function straight(a,b){return pathClear(a,b,0);}
-  const NS=16,NY=64,NH=30;
+  const NS=16,NY=64;const navRows=()=>Math.floor((worldBottom()-NY)/NS)+1;
   function navPoint(i,n){return{x:n.left+i%n.w*NS,y:NY+Math.floor(i/n.w)*NS};}
-  function navNeighbors(i,n){const x=i%n.w,y=Math.floor(i/n.w),a=[];if(x)a.push(i-1);if(x<n.w-1)a.push(i+1);if(y)a.push(i-n.w);if(y<NH-1)a.push(i+n.w);return a;}
+  function navNeighbors(i,n){const x=i%n.w,y=Math.floor(i/n.w),a=[];if(x)a.push(i-1);if(x<n.w-1)a.push(i+1);if(y)a.push(i-n.w);if(y<n.h-1)a.push(i+n.w);return a;}
   // Exact line vs inflated obstacle, including corner grazing.
   function infectedPathClear(a,b,r=4){
     if(!openAt(b.x,b.y,r))return false;
@@ -2520,7 +2547,7 @@
       }
       return hi>1e-7&&lo<=1;
     }
-    const g=game.gate;if(g){if(g.open){if(hits(g.x-10,55,g.x+10,230)||hits(g.x-10,365,g.x+10,535))return false;}else if(hits(g.x-10,55,g.x+10,535))return false;}
+    const g=game.gate;if(g){if(g.open){if(hits(g.x-10,55,g.x+10,gateTop())||hits(g.x-10,gateBottom(),g.x+10,worldBottom()))return false;}else if(hits(g.x-10,55,g.x+10,worldBottom()))return false;}
     for(const q of [bus,barrier])if(hits(q[0],q[1],q[0]+q[2],q[1]+q[3]))return false;
     if(spatialWorld)return !spatialWorld.segmentBlocked(a,b,r);
     for(let t=Math.max(0,Math.floor((Math.min(a.x,b.x)-r)/1100));t<=Math.min(houseTiles.length-1,Math.floor((Math.max(a.x,b.x)+r)/1100));t++){
@@ -2531,7 +2558,7 @@
   }
   function closestNav(p,n,field=null){
     const x=Math.round((p.x-n.left)/NS),y=Math.round((p.y-NY)/NS);let best=-1,score=Infinity;
-    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||xx>=n.w||yy<0||yy>=NH)continue;const i=yy*n.w+xx;if(!n.pass[i]||field&&field[i]<0)continue;const q=navPoint(i,n),d=distance(p,q);if(d<score&&infectedPathClear(p,q,4)){best=i;score=d;}}
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx<0||xx>=n.w||yy<0||yy>=n.h)continue;const i=yy*n.w+xx;if(!n.pass[i]||field&&field[i]<0)continue;const q=navPoint(i,n),d=distance(p,q);if(d<score&&infectedPathClear(p,q,4)){best=i;score=d;}}
     return best;
   }
   function navField(n,target){
@@ -2542,10 +2569,10 @@
     n.fields.set(target,dist);while(n.fields.size>6)n.fields.delete(n.fields.keys().next().value);return dist;
   }
   function refreshNavigation(dt){
-    const p=game.player,left=Math.max(24,Math.floor((p.x-1400)/480)*480+24),gateOpen=game.gate.open;
+    const p=game.player,left=wideMission()?24:Math.max(24,Math.floor((p.x-1400)/480)*480+24),gateOpen=game.gate.open;
     if(!game.nav||game.nav.left!==left||game.nav.gateOpen!==gateOpen){
       let n=game.navBuild;
-      if(!n||n.left!==left||n.gateOpen!==gateOpen){const w=Math.max(1,Math.min(185,Math.ceil((exit.x+115-left)/NS))),size=w*NH;n=game.navBuild={left,w,size,pass:new Uint8Array(size),dist:new Int32Array(size),links:[],fields:new Map(),target:-1,gateOpen,phase:0,cursor:0};}
+      if(!n||n.left!==left||n.gateOpen!==gateOpen){const w=Math.max(1,Math.min(185,Math.ceil((exit.x+115-left)/NS))),h=navRows(),size=w*h;n=game.navBuild={left,w,h,size,pass:new Uint8Array(size),dist:new Int32Array(size),links:[],fields:new Map(),target:-1,gateOpen,phase:0,cursor:0};}
       const deadline=performance.now()+3;let quota=260;
       while(quota-->0&&performance.now()<deadline){const i=n.cursor++;if(n.phase===0){const q=navPoint(i,n);n.pass[i]=openAt(q.x,q.y,6)?1:0;}else n.links[i]=n.pass[i]?navNeighbors(i,n).filter(j=>n.pass[j]&&infectedPathClear(navPoint(i,n),navPoint(j,n),4)):[];
         if(n.cursor>=n.size){if(n.phase===0){n.phase=1;n.cursor=0;}else{game.nav=n;game.navBuild=null;game.navTimer=0;break;}}}
@@ -2580,7 +2607,7 @@
     else{e.stuckFor=(e.stuckFor||0)+dt;e.route=null;e.routeRetry=0;}
   }
   function infectedView(){
-    const p=game.player,view=width/Math.max(.01,scale),left=clamp(p.x-view*.46,-46,Math.max(-46,exit.x+150-view)),top=clamp(height*.52-p.y*scale,Math.min(0,height-565*scale),Math.max(0,(height-565*scale)*.5));
+    const p=game.player,view=width/Math.max(.01,scale),left=clamp(p.x-view*.46,-46,Math.max(-46,exit.x+150-view)),top=clamp(height*.52-p.y*scale,Math.min(0,height-worldHeight*scale),Math.max(0,(height-worldHeight*scale)*.5));
     return {left,right:left+view,top:-top/scale,bottom:(height-top)/scale};
   }
   function outsideInfectedView(a,v=infectedView()){
@@ -2602,6 +2629,7 @@
       for(const c of st.connectors)for(const dx of [0,-c.width*.24,c.width*.24])for(const y of [c.from,c.to,c.from+18,c.to-18])add(base+c.x+dx,y,0);
       for(const lane of st.lanes)for(let x=Math.max(lo,base+25);x<Math.min(hi,base+1075);x+=32)add(x,lane.y,85);
     }
+    if(wideMission()){for(const [x,y] of mission01.spawn)add(x,y,0);if(!spots.length)for(let x=lo;x<=hi;x+=64)for(let y=100;y<worldBottom()-30;y+=64)add(x,y,160);}
     // On unusual map layouts use a connected side-street cell, never a visible road cell.
     if(!spots.length)for(let x=lo;x<=hi;x+=32)for(const y of [105,145,180,405,445,485])add(x,y,150);
     spots.sort((a,b)=>a.score-b.score);
@@ -2663,7 +2691,7 @@
   function updateGate(){
     const g=game.gate,p=game.player,c=cfg();
     if(game.stage!==2||g.open)return;
-    if(!g.active&&p.x>g.x-300){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit('Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
+    if(!g.active&&(wideMission()?distance(p,{x:g.x-40,y:gateY()})<280:p.x>g.x-300)){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit('Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
     if(!g.active)return;
     if(g.active&&game.people.length){const far=game.people.filter(e=>!e.boss&&Math.abs(e.x-p.x)>Math.max(1250,width/scale*.75+200)&&outsideInfectedView(e));if(far.length){game.people=game.people.filter(e=>!far.includes(e));g.remaining+=far.length;}for(const e of game.people)e.aiForced=true;}
     if((g.reinforcements||0)>0&&game.people.length<c.cap&&game.time>=(g.nextArrival||0)&&gateSpawn()){g.reinforcements--;g.nextArrival=game.time+.7;}
@@ -2811,16 +2839,16 @@
     if(eventMode&&game.spawned>=cfg().limit&&!game.people.length)game.spawned=0;
     updateFieldEvent();
     if(game.stage>=1){
-      refreshNavigation(dt);game.spawn-=dt;game.furthest=Math.max(game.furthest,p.x);
-      const c=cfg(),progress=clamp((game.furthest-105)/Math.max(1,game.gate.x-405),0,1);
+      refreshNavigation(dt);game.spawn-=dt;game.furthest=Math.max(game.furthest,p.x);if(wideMission()){game.visitedCells??=new Set();game.visitedCells.add(Math.floor(p.x/110)+':'+Math.floor(p.y/110));}
+      const c=cfg(),progress=wideMission()?clamp((game.visitedCells?.size||0)/22,0,1):clamp((game.furthest-105)/Math.max(1,game.gate.x-405),0,1);
       const objectiveDemand=!eventMode&&game.stage===1&&['clear','samples'].includes(game.task)&&!game.taskPoints.length;
       const quota=eventMode||objectiveDemand?c.limit:Math.min(c.limit,Math.ceil(c.limit*(.15+.85*progress)));
       // Progress, gunfire, explicit combat objectives and event waves justify new encounters.
-      const newArea=game.encounterX===undefined||game.furthest-game.encounterX>=Math.max(95,210-c.wave*18);
+      const newArea=wideMission()?(game.visitedCells?.size||0)>(game.encounterCells||0)+1:game.encounterX===undefined||game.furthest-game.encounterX>=Math.max(95,210-c.wave*18);
       const forced=eventMode||objectiveDemand&&game.people.length<Math.min(c.cap,2);
       if(!game.gate.active&&game.spawn<=0&&game.spawned<quota&&(newArea||game.noiseEncounter||forced||game.encounterPending>0)){
         if(!(game.encounterPending>0))game.encounterPending=Math.min(c.wave,quota-game.spawned);
-        if(spawn()){game.encounterPending--;game.encounterX=game.furthest;game.noiseEncounter=false;game.spawn=game.encounterPending>0?.65+Math.random()*.8:c.interval*(.85+Math.random()*.45);}
+        if(spawn()){game.encounterPending--;game.encounterX=game.furthest;game.encounterCells=game.visitedCells?.size||0;game.noiseEncounter=false;game.spawn=game.encounterPending>0?.65+Math.random()*.8:c.interval*(.85+Math.random()*.45);}
         else game.spawn=.65;
       }
       if(!game.gate.active){
@@ -2846,14 +2874,14 @@
         if(moved<.05)break;if(distance(ally,dest)<.7)trail.shift();else if(step<d)break;
         if(distance(ally,p)<=followGap&&trail.length<12)break;
       }
-      if(!isInteriorDistrict(cfg().district)&&!game.detour && p.x>busX-450){
+      if(!wideMission()&&!isInteriorDistrict(cfg().district)&&!game.detour && p.x>busX-450){
         game.detour=true;transmit('Впереди препятствие. Поблизости остались припасы.');
       }
-      if(!isInteriorDistrict(cfg().district)&&p.x>busX+430 && !game.checkpoint){
+      if(!wideMission()&&!isInteriorDistrict(cfg().district)&&p.x>busX+430 && !game.checkpoint){
         game.checkpoint=1;game.upgraded=true;transmit('Путь свободен. Продолжаем операцию.');
       }
     }
-    const target=game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:290};
+    const target=game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:gateY()};
     directionTo(target);if(game.clip<=2&&game.reserve>0)tutorial('reload','ПЕРЕЗАРЯДКА','Нажми ↻, чтобы сменить магазин.',3.5);
     const meters=Math.ceil(distance(p,target)/10);
     if(!(game.gate.active&&!game.gate.open))hudText(objective,eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?cfg().task.title+(game.task==='clear'?' '+Math.min(cfg().killGoal,game.kills-game.taskBase)+'/'+cfg().killGoal:game.task==='samples'?' '+game.taskCount+'/'+Math.min(6,2+Math.floor(game.missionLevel/15)):game.task==='loot'?' '+game.taskCount+'/'+Math.min(2,game.lootIds.size):''):'Эвакуация')+' · Ур. '+game.missionLevel+' · '+meters+' м '+(target.x>=p.x?'→':'←'));
@@ -3183,18 +3211,27 @@
     ctx.restore();
   }
   function paintMission01(tile){
-    const base=tile*1100;ctx.save();ctx.beginPath();ctx.rect(0,0,1100,570);ctx.clip();
-    ctx.translate(-base,0);ctx.fillStyle='#545950';ctx.fillRect(base,0,1100,570);texture('concrete',base,0,1100,570,.4);
-    for(const [x,y,w,h,c] of mission01.surfaces){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);texture(c==='#4c5947'||c==='#4d5d4a'?'lab-earth':'concrete',x,y,w,h,.5);}
-    const trace=(r,main)=>{ctx.beginPath();if(main){ctx.moveTo(0,authoredStreetY(0));for(let x=5;x<=2480;x+=5)ctx.lineTo(x,authoredStreetY(x));}else{ctx.moveTo(...r.pts[0]);for(const p of r.pts.slice(1))ctx.lineTo(...p);}};
-    const main={w:76};ctx.lineCap='round';ctx.lineJoin='round';
-    for(const [extra,c] of [[24,'#72766c'],[18,'#5e655e'],[0,'#313b40']]){ctx.strokeStyle=c;for(const r of [main,...mission01.sideRoads]){ctx.lineWidth=r.w+extra;trace(r,r===main);ctx.stroke();}}
-    ctx.strokeStyle='#b8ab7c80';ctx.lineWidth=1.4;ctx.setLineDash([22,27]);trace(main,true);ctx.stroke();ctx.setLineDash([]);
-    ctx.strokeStyle='#b2b4a066';ctx.lineWidth=1.5;for(const x of [1120,1175,1230,1285,1340,1395]){ctx.beginPath();ctx.moveTo(x,370);ctx.lineTo(x,401);ctx.stroke();}
-    ctx.fillStyle='#6c7656';ctx.fillRect(486,347,194,40);ctx.strokeStyle='#929682';ctx.strokeRect(486,347,194,40);
-    for(const [x,y] of [[513,363],[655,371],[1478,388],[1608,458]]){oval(x,y,14,7,'#283c31');oval(x-2,y-9,12,10,'#56694b');ctx.fillStyle='#514b3d';ctx.fillRect(x-2,y-4,4,11);}
-    ctx.strokeStyle='#898e83';ctx.lineWidth=2;ctx.strokeRect(2085,218,335,165);ctx.setLineDash([7,7]);ctx.strokeRect(2100,233,305,135);ctx.setLineDash([]);
-    for(const [x,y] of [[344,238],[745,337],[1055,240],[1465,228],[1690,340],[2060,205]]){ctx.strokeStyle='#303a39';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-31);ctx.lineTo(x+8,y-35);ctx.stroke();ctx.fillStyle='#c4b68a';ctx.fillRect(x+6,y-36,8,3);}
+    const base=tile*1100;ctx.save();ctx.beginPath();ctx.rect(0,0,1100,worldHeight);ctx.clip();
+    ctx.translate(-base,0);ctx.fillStyle='#515b50';ctx.fillRect(base,0,1100,worldHeight);texture('lab-earth',base,0,1100,worldHeight,.50);
+    for(const [x,y,w,h,col] of mission01.surfaces){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);texture(col==='#52634c'?'lab-earth':'concrete',x,y,w,h,.45);}
+    const trace=r=>{ctx.beginPath();ctx.moveTo(...r.pts[0]);for(const pt of r.pts.slice(1))ctx.lineTo(...pt);};
+    ctx.lineCap='round';ctx.lineJoin='round';
+    for(const [extra,col] of [[28,'#777c70'],[20,'#646d64'],[0,'#333e42']]){ctx.strokeStyle=col;for(const r of mission01.roads){ctx.lineWidth=r.w+extra;trace(r);ctx.stroke();}}
+    for(const r of mission01.roads){
+      ctx.save();trace(r);ctx.strokeStyle='#313b40';ctx.lineWidth=r.w-6;ctx.stroke();ctx.strokeStyle='#58605c70';ctx.lineWidth=r.w-16;ctx.stroke();ctx.restore();
+      for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d;
+        for(let t=36;t<d-24;t+=49){const k=hash(Math.floor(a[0]+a[1]*3+t*37)),off=(k%29)-14,x=a[0]+ux*t-uy*off,y=a[1]+uy*t+ux*off;labPuddle(x,y,5+k%12,2+k%4,k);if(k%4===0){ctx.strokeStyle='#141f245a';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-5,y-2);ctx.lineTo(x+3,y+2);ctx.lineTo(x+8,y-3);ctx.stroke();}}
+      }
+    }
+    for(const [x,y] of mission01.crossings){ctx.fillStyle='#b8b8a76b';for(let j=-3;j<=3;j++)ctx.fillRect(x-37,y+j*9-2,14,4);}
+    // Central courtyard: pedestrian paths, playground and planted garden.
+    ctx.fillStyle='#747a6b';ctx.fillRect(530,650,365,16);ctx.fillRect(700,550,16,345);ctx.fillStyle='#8c8068';ctx.fillRect(585,565,100,75);ctx.strokeStyle='#b2a58b70';ctx.strokeRect(585,565,100,75);
+    for(const [x,y] of [[610,586],[650,610],[820,750],[590,790]]){oval(x,y,13,5,'#1c2b2555');ctx.fillStyle='#554f43';ctx.fillRect(x-9,y-2,18,4);ctx.strokeStyle='#858679';ctx.strokeRect(x-10,y-4,20,6);}
+    for(const [x,y] of mission01.trees){const k=hash(x+y*37);oval(x+4,y+6,18,9,'#15231b70');ctx.fillStyle='#554d3a';ctx.fillRect(x-2,y-10,4,13);for(let j=0;j<5;j++){const q=hash(k+j*19);oval(x+(q%19)-9,y-10-((q>>>8)%10),9+q%6,7+q%4,['#3d5139','#596d49','#6b7652'][j%3]);}}
+    for(const [x,y] of mission01.lamps){ctx.strokeStyle='#323b3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.lineTo(x+9,y-41);ctx.stroke();ctx.fillStyle='#c6b586';ctx.fillRect(x+5,y-43,10,4);if(profile.graphics!=='low'){ctx.save();ctx.globalCompositeOperation='screen';globalThis.VarsRoomLighting?.streetLamp(ctx,x+10,y-41,y,1);ctx.restore();}}
+    for(const [x,y,w,h] of [[115,1015,175,23],[775,1020,160,25],[1330,900,175,25]]){ctx.strokeStyle='#b5b4a26b';ctx.lineWidth=1;for(let j=0;j<=w;j+=25){ctx.beginPath();ctx.moveTo(x+j,y);ctx.lineTo(x+j,y+h);ctx.stroke();}}
+    // Eastern rescue compound. Ground markings are aligned with the actual exit.
+    ctx.strokeStyle='#a9b1a57a';ctx.lineWidth=2;ctx.strokeRect(1910,875,255,350);ctx.setLineDash([9,7]);ctx.strokeRect(1925,890,225,320);ctx.setLineDash([]);
     ctx.restore();
   }
   function paintStaticTile(tile,district,theme,chapter,p,cached){
@@ -3269,9 +3306,9 @@
     }
 
   }
-  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,key=tile+':'+mode+':'+district+':'+game.gate.open+':'+k;const overlap=!isInteriorDistrict(district)&&playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3);
+  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,key=tile+':'+mode+':'+district+':'+worldHeight+':'+game.gate.open+':'+k;const overlap=!isInteriorDistrict(district)&&playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3);
     if(overlap){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
-    else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil(650*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,650);}
+    else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil((worldHeight+80)*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,worldHeight+80);}
     if(isInteriorDistrict(district)||streetTiles[tile]?.authored)return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
   }
   function render(){
@@ -3285,7 +3322,7 @@
     const view=width/scale;
     const follow=playing?p.x:493+Math.sin(lookTime*.19)*83;
     camera=clamp(follow-view*.46,-46,Math.max(-46,exit.x+150-view));
-    cameraY=clamp(height*.52-p.y*scale,Math.min(0,height-565*scale),Math.max(0,(height-565*scale)*.5));
+    cameraY=clamp(height*.52-p.y*scale,Math.min(0,height-worldHeight*scale),Math.max(0,(height-worldHeight*scale)*.5));
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.fillStyle='#161a1b'; ctx.fillRect(0,0,width,height);
     ctx.translate(-camera*scale,cameraY); ctx.scale(scale,scale);
@@ -3312,11 +3349,11 @@
       }
     if(playing&&!game.stock&&supply.x>camera-60&&supply.x<camera+view+60){if(enhancedVisuals())labLoot(supply.x,supply.y,'ammo',22,13);else{block(supply.x-10,supply.y-6,20,12,8,'#b6a16c','#75613f','#463d2a');ctx.fillStyle='#d4b978';ctx.fillRect(supply.x-7,supply.y-10,14,3);}}
     if(playing&&game.gate.x>camera-80&&game.gate.x<camera+view+80){
-      const g=game.gate,x=g.x;ctx.fillStyle='#444b49';ctx.fillRect(x-13,55,26,480);
-      ctx.fillStyle='#252b2b';ctx.fillRect(x-12,225,24,145);
-      if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,231,16,136);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=235;y<364;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
-      else {ctx.fillStyle='#303638';ctx.fillRect(x-13,230,26,135);ctx.fillStyle='#799d73';ctx.fillRect(x-10,215,20,15);ctx.fillRect(x-10,365,20,15);}
-      marker(x,225,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':'ЗАЧИСТИ ЗОНУ');
+      const g=game.gate,x=g.x;ctx.fillStyle='#444b49';ctx.fillRect(x-13,55,26,worldBottom()-55);
+      ctx.fillStyle='#252b2b';ctx.fillRect(x-12,gateTop()-5,24,gateBottom()-gateTop()+10);
+      if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,gateTop()+1,16,gateBottom()-gateTop()-2);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=gateTop()+5;y<gateBottom()-5;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
+      else {ctx.fillStyle='#303638';ctx.fillRect(x-13,gateTop(),26,gateBottom()-gateTop());ctx.fillStyle='#799d73';ctx.fillRect(x-10,gateTop()-15,20,15);ctx.fillRect(x-10,gateBottom(),20,15);}
+      marker(x,gateTop()-5,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':'ЗАЧИСТИ ЗОНУ');
       ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText(isInteriorDistrict(district)?'↪':'H',exit.x,exit.y+10);
     }
     if(playing){
@@ -3330,7 +3367,7 @@
     }else{
       if(game.stage===0){ marker(crate.x,crate.y,'#dfae65','ПРИПАСЫ'); if(enhancedVisuals())labLoot(crate.x,crate.y,'ammo',20,13);else block(crate.x-7,crate.y-4,14,9,10,'#be9a5c','#55462e','#3f382c'); }
       if(game.stage===1&&!eventMode){if(game.task==='rescue'){marker(survivor.x,survivor.y,'#dfae65','СИГНАЛ');actor(survivor.x,survivor.y,1,'ally');}else {for(const [i,t] of game.taskPoints.entries()){marker(t.x,t.y,'#dfae65',i?'СЛЕДУЮЩАЯ ТОЧКА':cfg().task.title.toUpperCase());if(enhancedVisuals())labLoot(t.x,t.y,game.task==='intel'?'intel':game.task==='loot'?'med':'supply',17,12);else block(t.x-6,t.y-5,12,10,9,'#ac9867','#5c523e','#3d382f');}for(const t of game.samples){if(enhancedVisuals())labLoot(t.x,t.y,'sample',9,7);else oval(t.x,t.y,5,4,'#a4d49b');marker(t.x,t.y,'#a4d49b','ОБРАЗЕЦ');}}}
-      if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:290,game.gate.open?'#90d5a6':'#df996d',game.gate.open?'ЭВАКУАЦИЯ':'ВОРОТА');
+      if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:gateY(),game.gate.open?'#90d5a6':'#df996d',game.gate.open?'ЭВАКУАЦИЯ':'ВОРОТА');
        for(const l of game.eliteDrops){if(enhancedVisuals())labLoot(l.x,l.y,'elite',15,10);else block(l.x-5,l.y-4,10,8,6,'#a39464','#68563c','#453b2c');marker(l.x,l.y,'#e1c17d','ТРОФЕЙ');}
        if(game.bossLoot){const l=game.bossLoot;if(enhancedVisuals())labLoot(l.x,l.y,'boss',25,15);else block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Мини-зомби'){drawInfected({x:px,y:py,angle:p.angle,walk:p.walk||0,motion:p.gait||0,visualSeed:4,companion:true,enemySkin:'Обычный'});}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
@@ -3479,7 +3516,7 @@
     ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
     // Broad color grading and soft light pools. No grain or pixel postprocessing.
     ctx.fillStyle=labNight?'#07142137':'#2839440a';ctx.fillRect(0,0,width,height);
-    if(labNight){
+    if(labNight&&!wideMission()){
       const vx=(game.player.x-camera)*scale,vy=game.player.y*scale+cameraY;
       const v=ctx.createRadialGradient(vx,vy,Math.min(width,height)*.13,vx,vy,Math.max(width,height)*.64);v.addColorStop(0,'#080e1900');v.addColorStop(.5,'#080e1913');v.addColorStop(1,'#03091082');ctx.fillStyle=v;ctx.fillRect(0,0,width,height);
       ctx.globalCompositeOperation='screen';
