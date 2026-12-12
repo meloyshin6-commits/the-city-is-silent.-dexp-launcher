@@ -1298,8 +1298,9 @@
   profile.gearOwned=Array.isArray(profile.gearOwned)?profile.gearOwned:[];profile.equipped=profile.equipped||{};profile.resources={metal:0,electronics:0,medicine:0,parts:0,fuel:0,...profile.resources};profile.mods=profile.mods||{};profile.crates=profile.crates||{};profile.chestPity=profile.chestPity||0;profile.chestHistory=Array.isArray(profile.chestHistory)?profile.chestHistory:[];profile.petLevels=profile.petLevels||{};profile.stats={kills:0,extractions:0,rooms:0,...profile.stats};profile.contracts=profile.contracts||{};profile.achievements=profile.achievements||[];profile.consumables={medkit:1,grenade:0,stim:0,...profile.consumables};profile.reputation=Number(profile.reputation)||0;profile.records=profile.records||{};profile.prestige=Number(profile.prestige)||0;profile.secondary=profile.guns.find(n=>n===profile.secondary&&n!==profile.gun)||'';
   const tierOf=slot=>{const t=Number(profile.equipped[slot])||0;return t>=1&&t<=5&&profile.gearOwned.includes(slot+':'+t)?t:0;};
   const gearBonus=slot=>tierOf(slot)*gearSlots[slot][2];
-  const modLevel=k=>Math.max(0,Math.min(modInfo[k][2],Number(profile.mods[profile.gun]?.[k])||0));
-  const gun=()=>{const w=weapons[profile.guns.includes(profile.gun)?profile.gun:'Пистолет']||weapons['Пистолет'];return [Math.round(w[0]*(1+.12*modLevel('mag'))),w[1]/(1+.05*modLevel('grip')),w[2]*(1+.06*modLevel('barrel'))*(1+.03*skillRank('damage')),w[3]*(1+.05*modLevel('stock'))];};
+  const modLevel=(k,name=profile.gun)=>Math.max(0,Math.min(modInfo[k][2],Number(profile.mods[name]?.[k])||0));
+  const weaponStats=name=>{const w=weapons[name]||weapons['Пистолет'];return [Math.round(w[0]*(1+.12*modLevel('mag',name))),w[1]/(1+.05*modLevel('grip',name)),w[2]*(1+.06*modLevel('barrel',name))*(1+.03*skillRank('damage')),w[3]*(1+.05*modLevel('stock',name))];};
+  const gun=()=>weaponStats(profile.guns.includes(profile.gun)?profile.gun:'Пистолет');
   function resourceAdd(k,n){profile.resources[k]=(profile.resources[k]||0)+n;}
   function repeatRewardFactor(){return game?.repeatRun?[.35,.45,.55,.65][game.difficulty||0]:1;}
   function fieldResource(k,n){if(playing){const factor=repeatRewardFactor();if(game.repeatRun){const scaled=n*factor,whole=Math.floor(scaled);n=whole+(Math.random()<scaled-whole?1:0);}if(n>0)game.fieldResources[k]=(game.fieldResources[k]||0)+n;return n;}resourceAdd(k,n);save();return n;}
@@ -1704,7 +1705,8 @@
     if(activeTab==='Оружие'||activeTab==='Магазин')for(const [name,w] of Object.entries(weapons)){
       const own=profile.guns.includes(name),info=weaponInfo[name],price=Math.round(info.price*(1-Math.min(.15,profile.reputation*.005))),unlock=info.unlock,locked=info.effect?!profile.cleared.includes(unlock):profile.unlocked<unlock;
       if(activeTab==='Оружие'&&!own||activeTab==='Магазин'&&own)continue;
-      const desc='Магазин '+w[0]+' · Урон '+Math.round(w[2]*10)+' · Интервал '+w[1]+' с · Дальность '+w[3]+(info.effect?' · '+effectLabels[info.effect]:'');
+      const stats=own?weaponStats(name):w;
+      const desc='Магазин '+stats[0]+' · Урон '+Math.round(stats[2]*10)+' · Интервал '+Number(stats[1].toFixed(3))+' с · Дальность '+Math.round(stats[3])+(info.effect?' · '+effectLabels[info.effect]:'');
       if(own)gear('gun','guns',name,price,desc,1);
       else item(name,desc,info.effect?'Трофей босса '+unlock:locked?'Операция '+unlock:'Купить · '+price+' денег',()=>{if(info.effect||locked||profile.guns.includes(name)){notice=info.effect?'Награда за главного босса операции '+unlock:'Открой операцию '+unlock;armory();return;}buy(price,()=>{profile.guns.push(name);notice='Куплено: '+name;activeTab='Оружие';});});
     }
@@ -2686,7 +2688,7 @@
         if(distance(ally,p)<=followGap&&trail.length<12)break;
       }
       if(!game.detour && p.x>busX-450){
-        game.detour=true;transmit('Автобус перевёрнут. Внизу остался проход и припасы.');
+        game.detour=true;transmit('Впереди автобус. Внизу остался проход и припасы.');
       }
       if(p.x>busX+430 && !game.checkpoint){
         game.checkpoint=1;game.upgraded=true;transmit('Прошли автобус. Вижу зелёный свет в конце улицы.');
