@@ -1,7 +1,7 @@
 name: Test experimental physics
 on:
   push:
-    branches: [physics-engine-lab, mission01-free-roam-lab]
+    branches: [physics-engine-lab, mission01-free-roam-lab, mission01-environment-polish]
   workflow_dispatch:
 permissions:
   contents: read
