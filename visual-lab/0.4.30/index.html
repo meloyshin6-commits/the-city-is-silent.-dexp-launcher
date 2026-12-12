@@ -1078,7 +1078,7 @@
   const bus=[busX,273,86,24];
   const roadCars=[],houses=[],houseTiles=[],carTiles=[],streetTiles=[];
   let spatialWorld=null;
-  function refreshWorldIndex(){spatialWorld=globalThis.VarsWorld?.fromLegacy(houseTiles,carTiles)||null;}
+  function refreshWorldIndex(){const api=globalThis.VarsWorld;if(!api){spatialWorld=null;return;}spatialWorld=api.fromLegacy(houseTiles,carTiles);if(wideMission())spatialWorld.load([...spatialWorld.items.map(({shape,points,...o})=>o),...missionTrees.map(([x,y])=>({x:x-6,y:y-5,w:12,h:10,legacy:true,kind:'tree-trunk'}))]);}
   const barrier=[busX+90,273,10,24];
   function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
   function streetCenter(st,x){
@@ -2394,7 +2394,7 @@
   }
   let game, playing=false, lastTime=0, lookTime=0, width=0, height=0, scale=1, camera=0, cameraY=0, ratio=1, firing=null, drag=null, axis={x:0,y:0};
 
-  function reset(){lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
+  function reset(){lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
     game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:selectedLevel===1?'evening':null,weather:selectedLevel===1?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health'),player:{x:wideMission()?mission01.start.x:105,y:wideMission()?mission01.start.y:300,angle:0,hp:100+profile.level*10+(profile.base?.medbay||0)*5+5*skillRank('health')},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
@@ -2553,6 +2553,7 @@
     if(playing&&game&&game.gate&&Math.abs(x-game.gate.x)<10+r&&(!game.gate.open||y<gateTop()+r||y>gateBottom()-r))return false;
     for(const a of [bus,barrier])if(x>a[0]-r&&x<a[0]+a[2]+r&&y>a[1]-r&&y<a[1]+a[3]+r)return false;
     if(spatialWorld)return !spatialWorld.blocked(x,y,r);
+    if(wideMission()&&missionTrees.some(([tx,ty])=>Math.abs(x-tx)<6+r&&Math.abs(y-ty)<5+r))return false;
     const i=Math.floor(x/1100),local=x%1100,lo=local<48?i-1:i,hi=local>1052?i+1:i;
     for(let j=lo;j<=hi;j++){const hs=houseTiles[j];if(hs)for(const b of hs)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-(b.i>=6?b.z*.56:0)-r&&y<b.y+b.h+r)return false;const cs=carTiles[j];if(cs)for(const a of cs)if(x>a[0]-r&&x<a[0]+a[2]+r&&y>a[1]-r&&y<a[1]+a[3]+r)return false;}
     return true;
@@ -2581,6 +2582,7 @@
     const g=game.gate;if(g){if(g.open){if(hits(g.x-10,55,g.x+10,gateTop())||hits(g.x-10,gateBottom(),g.x+10,worldBottom()))return false;}else if(hits(g.x-10,55,g.x+10,worldBottom()))return false;}
     for(const q of [bus,barrier])if(hits(q[0],q[1],q[0]+q[2],q[1]+q[3]))return false;
     if(spatialWorld)return !spatialWorld.segmentBlocked(a,b,r);
+    if(wideMission()&&missionTrees.some(([x,y])=>hits(x-6,y-5,x+6,y+5)))return false;
     for(let t=Math.max(0,Math.floor((Math.min(a.x,b.x)-r)/1100));t<=Math.min(houseTiles.length-1,Math.floor((Math.max(a.x,b.x)+r)/1100));t++){
       for(const h of houseTiles[t]||[])if(hits(h.x,h.y-(h.i>=6?h.z*.56:0),h.x+h.w,h.y+h.h))return false;
       for(const q of carTiles[t]||[])if(hits(q[0],q[1],q[0]+q[2],q[1]+q[3]))return false;
@@ -2681,13 +2683,13 @@
     e.aiMemory=Math.max(0,e.aiMemory-dt);e.aiSense-=dt;
     if(e.aiSense<=0){
       e.aiSense=.19+(hash(e.visualSeed||0)%7)*.018;
-      const sight=game.weather==='night'?150:game.weather==='fog'?145:195;
+      const resident=e.resident&&wideMission(),sight=resident?(game.weather==='fog'?220:255):game.weather==='night'?150:game.weather==='fog'?145:195;
       const visible=d<sight&&straight(e,p);
       const noise=game.infectedNoise,heard=noise&&game.time-noise.time<2&&distance(e,noise)<noise.range;
       const close=d<55&&visible,hit=e.flash>0;
-      if(e.aiForced||visible||close||hit){e.aiState='chase';e.aiLast={x:p.x,y:p.y};e.aiMemory=7;}
-      else if(heard){e.aiState='search';e.aiLast={x:noise.x,y:noise.y};e.aiMemory=8;}
-      else if(e.aiState==='chase'){e.aiState='search';}
+      if(e.aiForced||visible||close||hit){e.aiState='chase';e.aiLast={x:p.x,y:p.y};e.aiMemory=resident?18:7;e.aiSearchPoint=null;e.aiSearchAnchor=null;}
+      else if(heard&&(!resident||e.aiState!=='chase'&&e.aiMemory<=0)){e.aiState='search';e.aiLast={x:noise.x,y:noise.y};e.aiMemory=8;}
+      else if(e.aiState==='chase'){e.aiState='search';e.aiSearchAnchor={...e.aiLast};e.aiSearchPoint=null;}
       else if(e.aiState==='approach'&&d<175){e.aiState='search';}
       if(!e.aiForced&&e.aiMemory<=0&&(e.aiState==='search'||e.aiState==='approach')){e.aiState='patrol';e.aiPatrol=null;}
     }
@@ -2696,7 +2698,7 @@
       if(d>stop)steer(e,p,dt,true,e.aiState==='approach'?.84:1);
     }else if(e.aiState==='search'){
       if(distance(e,e.aiLast)>10)steer(e,e.aiLast,dt,false,.82);
-      else {e.aiState='patrol';e.aiPatrol=null;e.aiPause=.6+Math.random();}
+      else if(e.resident&&wideMission()&&e.aiMemory>0){const anchor=e.aiSearchAnchor||(e.aiSearchAnchor={...e.aiLast});let next=null;for(let i=0;i<12;i++){const a=(hash((e.visualSeed||0)+Math.floor(game.time*3)*31+i*97)%628)/100,r=32+i*6,q={x:anchor.x+Math.cos(a)*r,y:anchor.y+Math.sin(a)*r};if(openAt(q.x,q.y,6)&&infectedPathClear(e,q,4)){next=q;break;}}if(next){e.aiLast=next;e.route=null;}}else {e.aiState='patrol';e.aiPatrol=null;e.aiPause=.6+Math.random();}
     }else{
       e.aiPause=Math.max(0,e.aiPause-dt);
       if(e.aiPause>0)return;
@@ -2725,13 +2727,13 @@
     const candidates=points.filter(q=>distance(q,start)>155&&distance(q,bossSite)>55);
     function add(q,boss=false){const i=game.people.length,life=boss?b.hp:c.hp,e={...q,resident:true,residentId:i,boss,type:'normal',life,maxLife:life,speed:boss?b.speed:42+hash(i*71)%15,angle:(hash(i*101)%628)/100,walk:0,visualSeed:hash(701+i*113),arrive:0};initInfectedAI(e,false);e.aiState='patrol';e.aiMemory=0;e.aiLast={...q};e.aiHome={...q};game.people.push(e);}
     add(bossSite,true);game.gate.bossSpawned=true;
-    for(let i=0;i<60;i++){const anchor=sites[i%sites.length];const ordered=candidates.filter(q=>placed.every(p=>distance(p,q)>=31)).map(q=>({q,score:distance(q,{x:anchor[0],y:anchor[1]})+hash(q.x*71+q.y*13+i*37)%92})).sort((a,b)=>a.score-b.score);if(!ordered.length)break;const q=ordered[0].q;placed.push(q);add(q);}
+    for(let i=0;i<78;i++){const anchors=[[340,1220],[395,1150],[220,970],...sites],anchor=anchors[i%anchors.length];const ordered=candidates.filter(q=>placed.every(p=>distance(p,q)>=31)).map(q=>({q,score:distance(q,{x:anchor[0],y:anchor[1]})+hash(q.x*71+q.y*13+i*37)%92})).sort((a,b)=>a.score-b.score);if(!ordered.length)break;const q=ordered[0].q;placed.push(q);add(q);}
     game.populationSize=game.people.length;game.gate.remaining=0;game.gate.reinforcements=0;
   }
   function residentTier(e,p,projection=infectedView()){
     const d=distance(e,p),visible=!outsideInfectedView(e,projection);
-    if(visible||d<265||e.boss&&game.gate.active)return 2;
-    if(d<560)return 1;return 0;
+    if(visible||d<265||e.boss&&game.gate.active||e.aiMemory>0&&(e.aiState==='chase'||e.aiState==='search')&&d<430)return 2;
+    if(d<560||e.aiMemory>0&&(e.aiState==='chase'||e.aiState==='search'))return 1;return 0;
   }
   function residentGateReady(g,stage){return stage===2&&g.bossDead;}
   function spawn(){
@@ -2990,7 +2992,7 @@
   }
   const materials=new Map(),tileCache=new Map(),carArtCache=new Map(),roomArtCache=new Map();
   // Bounded world-only sprite caches. Each entry holds a canvas, not a second simulation.
-  const missionPoseCache=new Map(),missionLootArt=new Map(),missionReflectionArt=new Map();
+  const missionPoseCache=new Map(),missionLootArt=new Map(),missionReflectionArt=new Map(),missionBuildingArt=new Map();
   let missionPoseHits=0,missionPoseMisses=0,missionPoseBuilds=0,missionPoseBudget=2,missionPoseEnabled=false,missionBenchmarkActive=false;
   const missionPoseLimit=192;
   function missionSprite(cache,key,w,h,ox,oy,paint,limit,q=3){
@@ -3000,7 +3002,7 @@
     cache.set(key,c);while(cache.size>limit)cache.delete(cache.keys().next().value);return c;
   }
   function missionCacheStats(){
-    const groups={terrain:tileCache,vehicles:carArtCache,rooms:roomArtCache,exterior:missionExteriorCache,fences:missionFenceCache,trees:missionTreeTextures,effects:missionEffectCache,poses:missionPoseCache,loot:missionLootArt,reflections:missionReflectionArt};
+    const groups={terrain:tileCache,vehicles:carArtCache,rooms:roomArtCache,exterior:missionExteriorCache,fences:missionFenceCache,trees:missionTreeTextures,effects:missionEffectCache,poses:missionPoseCache,loot:missionLootArt,reflections:missionReflectionArt,buildings:missionBuildingArt};
     const bytes=Object.fromEntries(Object.entries(groups).map(([k,m])=>[k,[...m.values()].reduce((n,c)=>n+c.width*c.height*4,0)]));
     return {bytes,totalBytes:Object.values(bytes).reduce((a,b)=>a+b,0),poseEntries:missionPoseCache.size,poseHits:missionPoseHits,poseMisses:missionPoseMisses,poseBuilds:missionPoseBuilds,poseLimit:missionPoseLimit};
   }
@@ -3306,7 +3308,7 @@
   const missionTreeTextures=new Map();
   function missionTreeTexture(seed){
     const key=seed%12;if(missionTreeTextures.has(key))return missionTreeTextures.get(key);
-    const c=document.createElement('canvas');c.width=144;c.height=176;const g=c.getContext('2d');
+    const c=document.createElement('canvas');c.width=288;c.height=352;const g=c.getContext('2d');g.scale(2,2);
     let n=hash(key*731+17);const rnd=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};
     const dry=key===2||key===9, sparse=key===5||key===11;
     const bark=g.createLinearGradient(62,0,83,0);bark.addColorStop(0,'#302d28');bark.addColorStop(.38,'#81705b');bark.addColorStop(.65,'#524839');bark.addColorStop(1,'#302f29');
@@ -3314,13 +3316,13 @@
     const branches=[];for(let i=0;i<9;i++){const a=(i*2.399+key*.3),x=72+Math.cos(a)*(24+rnd()*29),y=52+Math.sin(a)*30+rnd()*10;branches.push([x,y]);g.strokeStyle=i%2?'#4d4436':'#625543';g.lineWidth=3+rnd()*3;g.lineCap='round';g.beginPath();g.moveTo(74,112-i*3);g.quadraticCurveTo(74+(x-74)*.55,76,x,y);g.stroke();for(let j=0;j<3;j++){g.lineWidth=1+rnd();g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*23-11,y-9-rnd()*16);g.stroke();}}
     for(let i=0;i<50;i++){const x=69+rnd()*10,y=75+rnd()*86;g.strokeStyle=i%2?'#b19b6c50':'#1b201e70';g.lineWidth=.65;g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*2-1,y+3+rnd()*7);g.stroke();}
     if(!dry){for(let i=0;i<branches.length;i++){const [x,y]=branches[i],r=15+rnd()*12;const grad=g.createRadialGradient(x-5,y-7,2,x,y,r);grad.addColorStop(0,sparse?'#93845b':'#7e8051');grad.addColorStop(.48,'#515b39');grad.addColorStop(.83,'#333d2e');grad.addColorStop(1,'#303a2700');g.fillStyle=grad;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
-      for(let j=0;j<(sparse?95:230);j++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*r,xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d*.86;g.fillStyle=['#28372fbb','#49543bbd','#68704aa8','#96916ac2','#7c764bb7','#b0a47779'][Math.floor(rnd()*6)];g.save();g.translate(xx,yy);g.rotate(a);g.fillRect(-1.4,-.7,2.8+rnd()*2,1.2+rnd()*2);g.restore();}
+      for(let j=0;j<(sparse?260:650);j++){const a=rnd()*Math.PI*2,d=Math.sqrt(rnd())*r,xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d*.86;g.fillStyle=['#28372fbb','#49543bbd','#68704aa8','#96916ac2','#7c764bb7','#b0a47779'][Math.floor(rnd()*6)];g.save();g.translate(xx,yy);g.rotate(a);const leaf=1+rnd()*1.8;g.beginPath();g.ellipse(0,0,leaf,.45+rnd()*.65,0,0,Math.PI*2);g.fill();g.restore();}
     }}
     missionTreeTextures.set(key,c);return c;
   }
-  function missionTree(x,y,seed,sz=1){
-    const r=36*sz;ctx.save();ctx.translate(x,y);const shadow=ctx.createRadialGradient(9*sz,5*sz,1,9*sz,5*sz,r);shadow.addColorStop(0,'#1017138f');shadow.addColorStop(1,'#10171300');ctx.scale(1,.43);ctx.fillStyle=shadow;ctx.fillRect(-r,-r,r*2.5,r*2);ctx.restore();
-    const sprite=missionTreeTexture(seed);ctx.drawImage(sprite,x-36*sz,y-83*sz,72*sz,88*sz);
+  function missionTree(x,y,seed,sz=1,part='all'){
+    if(part!=='crown'){const r=36*sz;ctx.save();ctx.translate(x,y);const shadow=ctx.createRadialGradient(9*sz,5*sz,1,9*sz,5*sz,r);shadow.addColorStop(0,'#1017138f');shadow.addColorStop(1,'#10171300');ctx.scale(1,.43);ctx.fillStyle=shadow;ctx.fillRect(-r,-r,r*2.5,r*2);ctx.restore();}
+    if(part!=='shadow'){const sprite=missionTreeTexture(seed);ctx.drawImage(sprite,x-36*sz,y-83*sz,72*sz,88*sz);}
   }
   function paintMissionFence(x1,y1,x2,y2){
     const length=Math.hypot(x2-x1,y2-y1);if(length<1)return;
@@ -3446,7 +3448,7 @@
     // Central courtyard: pedestrian paths, playground and planted garden.
     ctx.fillStyle='#989184';ctx.fillRect(530,650,365,16);ctx.fillRect(700,550,16,345);ctx.fillStyle='#8c8068';ctx.fillRect(585,565,100,75);ctx.strokeStyle='#b2a58b70';ctx.strokeRect(585,565,100,75);
     for(const [x,y] of [[610,586],[650,610],[820,750],[590,790]]){oval(x,y,13,5,'#1c2b2555');ctx.fillStyle='#554f43';ctx.fillRect(x-9,y-2,18,4);ctx.strokeStyle='#858679';ctx.strokeRect(x-10,y-4,20,6);}
-    for(const [x,y] of missionTrees){const k=hash(x+y*37);missionTree(x,y,k,.84+(k%7)*.065);}
+    for(const [x,y] of missionTrees){const k=hash(x+y*37);missionTree(x,y,k,.84+(k%7)*.065,'shadow');}
     for(const [x,y] of missionLamps){oval(x,y,4,2,'#4a4842');ctx.strokeStyle='#323b3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.lineTo(x+9,y-41);ctx.stroke();ctx.fillStyle='#c6b586';ctx.fillRect(x+5,y-43,10,4);if(profile.graphics!=='low'){ctx.fillStyle='#efc887';if(hash(x+y)%5!==0)oval(x+10,y-41,4,1.5,'#efc887');}}
     for(const [x,y,w,h] of [[115,1015,175,23],[775,1020,160,25],[1330,900,175,25]]){ctx.strokeStyle='#b5b4a26b';ctx.lineWidth=1;for(let j=0;j<=w;j+=25){if([0,h/2,h].some(v=>roadEdge(x+j,y+v)<16)||!missionLotFree(x+j,y+h/2,8))continue;ctx.beginPath();ctx.moveTo(x+j,y);ctx.lineTo(x+j,y+h);ctx.stroke();}}
     // Authored aftermath clusters: abandoned belongings at the shelter, pharmacy and courtyards.
@@ -3469,9 +3471,9 @@
     ctx.strokeStyle='#bcb6a16a';ctx.lineWidth=2;ctx.setLineDash([9,7]);ctx.beginPath();ctx.moveTo(1925,890);ctx.lineTo(2150,890);ctx.moveTo(1925,1210);ctx.lineTo(2150,1210);ctx.stroke();ctx.setLineDash([]);
     ctx.restore();
   }
-  function paintStaticTile(tile,district,theme,chapter,p,cached){
+  function paintStaticTile(tile,district,theme,chapter,p,cached,onlyHouse=null){
     if(isInteriorDistrict(district)){paintInteriorTile(tile,district);return;}
-    const zone=SECTORS[district],authored=!!streetTiles[tile]?.authored;if(authored){paintMission01(tile);}else{ctx.fillStyle=district===0?'#555954':zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
+    const zone=SECTORS[district],authored=!!streetTiles[tile]?.authored;if(onlyHouse){}else if(authored){paintMission01(tile);return;}else{ctx.fillStyle=district===0?'#555954':zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
     const street=streetTiles[tile];if(street){
       // Opaque road geometry: avoid CanvasPattern strokes, including on iOS.
       ctx.save();
@@ -3514,7 +3516,7 @@
       if(!roadside(street,x,y,2)||!openAt(tile*1100+x,y,8)||street.alleys.some(a=>a.side===Number(lower)&&Math.abs(a.x-x)<a.width/2+20))continue;oval(x,y+2,5,3,'#222927');ctx.strokeStyle='#252e30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.quadraticCurveTo(x,y-43,x+10,y-43);ctx.stroke();ctx.strokeStyle='#93938a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-1,y-2);ctx.lineTo(x-1,y-36);ctx.stroke();ctx.fillStyle='#374247';ctx.fillRect(x+6,y-45,13,5);oval(x+12,y-41,6,2,'#e2c285');if(!enhancedVisuals()&&hash(street.seed+x)%4!==0){const g=ctx.createRadialGradient(x+12,y-39,1,x+12,y-39,23);g.addColorStop(0,'#e5bf7439');g.addColorStop(1,'#e5bf7400');ctx.fillStyle=g;ctx.fillRect(x-11,y-62,46,46);}
     }
     }
-    for(const original of houseTiles[tile]||[]){
+    for(const original of onlyHouse?[onlyHouse]:(houseTiles[tile]||[])){
       const b={...original,z:buildingVisualHeight(original,district)};
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
       // Draw a compact foundation entirely under the building footprint, not over the road.
@@ -3541,10 +3543,19 @@
     }
 
   }
-  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,baseKey=tile+':'+mode+':'+district+':'+worldHeight+':'+game.gate.open+':'+k;const overlapped=!isInteriorDistrict(district)&&playing?(houseTiles[tile]||[]).filter(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3).map(b=>b.id):[];const overlap=overlapped.length>0,key=baseKey+(wideMission()&&overlap?':'+overlapped.join(','):'');
+  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,baseKey=tile+':'+mode+':'+district+':'+worldHeight+':'+game.gate.open+':'+k;const overlapped=!isInteriorDistrict(district)&&playing?(houseTiles[tile]||[]).filter(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3).map(b=>b.id):[];const overlap=!wideMission()&&overlapped.length>0,key=baseKey;
     if(overlap&&!wideMission()){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
     else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil((worldHeight+80)*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,!overlap);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}if(wideMission()){const x=tile*1100,y=-70,sx=Math.max(0,camera-x-2),sy=Math.max(0,-cameraY/scale-y-2),ex=Math.min(1160,camera+width/scale-x+2),ey=Math.min(worldHeight+80,(height-cameraY)/scale-y+2);if(ex>sx&&ey>sy)ctx.drawImage(c,sx*k,sy*k,(ex-sx)*k,(ey-sy)*k,x+sx,y+sy,ex-sx,ey-sy);}else ctx.drawImage(c,tile*1100,-70,1160,worldHeight+80);}
     if(isInteriorDistrict(district)||streetTiles[tile]?.authored)return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
+  }
+  function missionHouseFade(b,p){
+    const z=buildingVisualHeight(b,0),l=z*.56,o=z*.2;
+    return playing&&!game.flight&&p.y<b.y+b.h-1&&p.x+9>b.x&&p.x-9<b.x+b.w+o&&p.y+3>b.y-l&&p.y-24<b.y+b.h;
+  }
+  function missionHouseSprite(b,theme,chapter,p){
+    const z=buildingVisualHeight(b,0),tile=Math.floor(b.x/1100),pad=48,x=b.x-pad,y=b.y-z*.56-pad,w=b.w+z*.2+pad*2,h=b.h+z*.56+pad*2,k=profile.graphics==='high'?2:1.5,key=b.id+':'+profile.graphics;
+    const c=missionSprite(missionBuildingArt,key,w,h,pad-b.x+tile*1100,pad+z*.56-b.y,()=>paintStaticTile(tile,0,theme,chapter,p,true,b),28,k);
+    ctx.save();ctx.globalAlpha*=missionHouseFade(b,p)?.47:1;ctx.drawImage(c,x,y,w,h);ctx.restore();
   }
   function render(){
     if(!playing||game.room||isInteriorDistrict(cfg().district)||!enhancedVisuals())globalThis.VarsPixiEffects?.hide();
@@ -3565,15 +3576,18 @@
     if(playing&&wideMission())missionOuterWorld();
     for(let tile=first;tile<=last;tile++)drawCachedTile(tile,district,theme,chapter,p);
     if(playing&&wideMission()){missionFence(19,55,2180,55);missionFence(19,worldBottom(),2180,worldBottom());missionFence(19,55,19,worldBottom());missionFence(2180,55,2180,worldBottom());}
+    const depth=[];const worldDepth=wideMission();
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x+w<camera-80||x>camera+view+80||(wideMission()&&(y+h)*scale+cameraY<-80)||(wideMission()&&y*scale+cameraY>height+100))continue;
-      if(kind==='blockade'){
+      const draw=()=>{if(kind==='blockade'){
         // This footprint is a barricade, not a stretched vehicle model.
         block(x,y,w,h,7,'#686964','#434846','#303637');
         const count=Math.max(1,Math.ceil(h/27));
         for(let i=0;i<count;i++){const yy=y+i*h/count,hh=h/count;block(x+2,yy+2,w-4,Math.max(4,hh-4),5,color,'#454943','#323735');ctx.fillStyle='#baab78';ctx.fillRect(x+4,yy+hh/2-1,w-8,2);}
-      }else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
+      }else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}};
+      if(worldDepth)depth.push({y:y+h,draw});else draw();
     }
+    if(worldDepth){for(const b of houses){const z=buildingVisualHeight(b,0);if(b.x+b.w+z*.2<camera-50||b.x>camera+view+50||(b.y+b.h)*scale+cameraY<-60||(b.y-z*.56)*scale+cameraY>height+60)continue;depth.push({y:b.y+b.h,draw:()=>missionHouseSprite(b,theme,chapter,p)});}for(const [x,y] of missionTrees){if(x<camera-60||x>camera+view+60||y*scale+cameraY<-30||(y-110)*scale+cameraY>height+30)continue;const k=hash(x+y*37);depth.push({y,draw:()=>missionTree(x,y,k,.84+(k%7)*.065,'crown')});}}
     if(bus[0]<camera+view+200 && bus[0]>camera-450){
       block(...barrier,8,'#676760','#494840','#373936');
       const [bx,by,bw,bh]=bus;
@@ -3600,7 +3614,7 @@
     if(!playing){
       for(const [x,y] of [[498,259],[545,315],[674,267],[736,252],[824,304],[859,240]]) actor(x,y,2,'infected');
       marker(602,258,'#dc9a5d','СИГНАЛ');
-      actor(517,294,-.7,'player');
+      actor(517,294,-.7,'player');if(worldDepth)depth.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
     }else{
       if(game.stage===0){ marker(crate.x,crate.y,'#dfae65','ПРИПАСЫ'); if(enhancedVisuals())labLoot(crate.x,crate.y,'ammo',20,13);else block(crate.x-7,crate.y-4,14,9,10,'#be9a5c','#55462e','#3f382c'); }
       if(game.stage===1&&!eventMode){if(game.task==='rescue'){marker(survivor.x,survivor.y,'#dfae65','СИГНАЛ');actor(survivor.x,survivor.y,1,'ally');}else {for(const [i,t] of game.taskPoints.entries()){marker(t.x,t.y,'#dfae65',i?'СЛЕДУЮЩАЯ ТОЧКА':cfg().task.title.toUpperCase());if(enhancedVisuals())labLoot(t.x,t.y,game.task==='intel'?'intel':game.task==='loot'?'med':'supply',17,12);else block(t.x-6,t.y-5,12,10,9,'#ac9867','#5c523e','#3d382f');}for(const t of game.samples){if(enhancedVisuals())labLoot(t.x,t.y,'sample',9,7);else oval(t.x,t.y,5,4,'#a4d49b');marker(t.x,t.y,'#a4d49b','ОБРАЗЕЦ');}}}
@@ -3614,8 +3628,8 @@
       const actors=game.people.filter(e=>e.x>camera-60&&e.x<camera+view+60&&e.y*scale+cameraY>-45&&e.y*scale+cameraY<height+65).map(e=>({...e,kind:'infected'}));
       if(!game.evacuating&&(!game.boarding||!game.boarding.playerInside)&&!game.flight)actors.push({...p,kind:'player'});
       if(game.ally&&!game.evacuating&&(!game.boarding||!game.boarding.allyInside)) actors.push({...game.ally,kind:'ally'});
-      for(const e of game.fallen)if(e.roomId===null&&e.x>camera-70&&e.x<camera+view+70&&(!wideMission()||e.y*scale+cameraY>-65&&e.y*scale+cameraY<height+80))drawFallen(e);
-      actors.sort((a,b)=>a.y-b.y).forEach(a=>{const draw=()=>{if(a.kind==='infected')drawInfected(a);else actor(a.x,a.y,a.angle,a.kind,a.walk,a.gait,a.recoil);};if(wideMission()&&a.kind==='infected')missionActorOcclusion(a,draw);else draw();});
+      for(const e of game.fallen)if(e.roomId===null&&e.x>camera-70&&e.x<camera+view+70&&(!wideMission()||e.y*scale+cameraY>-65&&e.y*scale+cameraY<height+80)){if(worldDepth)depth.push({y:e.y,draw:()=>drawFallen(e)});else drawFallen(e);}
+      actors.sort((a,b)=>a.y-b.y).forEach(a=>{const draw=()=>{if(a.kind==='infected')drawInfected(a);else actor(a.x,a.y,a.angle,a.kind,a.walk,a.gait,a.recoil);};if(worldDepth)depth.push({y:a.y,draw});else draw();});if(worldDepth)depth.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
       for(const s of game.shots)if(Math.max(s.x,s.xx)>camera-30&&Math.min(s.x,s.xx)<camera+view+30)renderPlayerShot(s);
       for(const b of game.helperShots){ctx.globalAlpha=b.ttl/.32;ctx.strokeStyle='#9debf1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.xx,b.yy);ctx.stroke();oval(b.xx,b.yy,5,3,'#c7fcff');}ctx.globalAlpha=1;
       for(const s of game.particles){ctx.globalAlpha=Math.min(1,s.ttl/.55);oval(s.x,s.y,11,4,'#703c35');for(let j=0;j<5;j++){const a=j*2.39,d=(.55-s.ttl)*27;oval(s.x+Math.cos(a)*d,s.y+Math.sin(a)*d*.6,1.5,1,'#97584a');}ctx.globalAlpha=1;}
