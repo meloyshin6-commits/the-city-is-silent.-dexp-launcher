@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../..'),engine=process.argv[2]||'chromium'
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.zip':'application/zip','.mp3':'audio/mpeg','.mp4':'video/mp4','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');const f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!f.startsWith(root+path.sep))throw Error('bad path');const data=await fs.readFile(f);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404);res.end();}});
 (async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await ({chromium,webkit}[engine]).launch({headless:true,...(pixi&&engine==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});const dir=path.resolve('engine-smoke-'+engine+(pixi?'-pixi':''));await fs.mkdir(dir,{recursive:true});
-const report=[];for(const level of (pixi?[1,11,21,31,41,51,61,71,81,91]:[1,11,21,31,41,51,61,71,81,91])){
+const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,11,21,31,41,51,61,71,81,91])){
  // Isolate WebKit WASM heaps by process so sequential missions cannot retain prior allocations.
  if(engine==='webkit'&&process.env.VARS_TEST_PHYSICS==='1'&&level!==1){await browser.close();browser=await webkit.launch({headless:true});}
  const context=await browser.newContext({viewport:{width:932,height:430},deviceScaleFactor:2,hasTouch:true,isMobile:true,locale:'ru-RU'});const page=await context.newPage();const errors=[];
@@ -42,6 +42,12 @@ const report=[];for(const level of (pixi?[1,11,21,31,41,51,61,71,81,91]:[1,11,21
  for(const name of ['north','park','east','south']){assert.equal(await page.evaluate(n=>window.VarsMission01QA.view(n),name),true);await page.waitForTimeout(400);await page.screenshot({path:path.join(dir,'mission01-'+name+'.png')});}
  const ab=await page.evaluate(()=>window.VarsMission01QA.comparePoseCache());console.log('MISSION01 POSE AB',JSON.stringify(ab));assert.equal(ab.blocks.length,4);assert.ok(ab.visibleOrdinary>0);assert.ok(ab.blocks.every(b=>b.frames===24&&b.rafFps>0&&Number.isFinite(b.warmMeanMs)));assert.equal(ab.off.hits,0);assert.equal(ab.off.poseBytes,0);assert.ok(ab.on.hits>0&&ab.on.poseBytes>0);d.mission01PoseAB=ab;
  assert.deepEqual(errors,[]);d.mission01Audit=audit;
+ }
+ if(level===2&&process.env.VARS_TEST_MISSION01==='1'){
+   const audit=await page.evaluate(()=>window.VarsMission01QA.audit());console.log('MISSION02 AUDIT',JSON.stringify(audit));assert.equal(audit.worldHeight,1540);assert.equal(audit.width,2460);assert.equal(audit.buildings,33);assert.ok(audit.legs.every(x=>Number.isFinite(x)&&x>0)&&audit.doors.length===3&&audit.doors.every(x=>x.reachable)&&audit.locked&&audit.exitLeg>0);
+   const population=await page.evaluate(()=>window.VarsMission01QA.populationAudit());console.log('MISSION02 POPULATION',JSON.stringify(population));assert.equal(population.total,87);assert.equal(population.live,87);assert.equal(population.bosses,1);assert.ok(population.valid&&population.gateAllowsSurvivors&&population.gateRequiresBoss);
+   const rooms=await page.evaluate(()=>window.VarsMission01QA.roomStoryAudit());console.log('MISSION02 ROOMS',JSON.stringify(rooms));assert.equal(rooms.length,3);assert.ok(rooms.every(r=>r.story==='repair'&&r.painted&&r.layoutUnchanged&&r.lootUnchanged&&r.pickupClear&&r.exitClear));
+   assert.deepEqual(errors,[]);d.mission02Audit=audit;
  }report.push({level,...d,errors});console.log(JSON.stringify(report.at(-1)));}catch(e){console.error('LEVEL',level,errors,await page.evaluate(()=>window.VarsEngineDiagnostics?.()).catch(()=>null));await page.screenshot({path:path.join(dir,'failure-'+level+'.png')}).catch(()=>{});throw e;}finally{await context.close();}
  }
  if(pixi)assert.ok(report.some(d=>d.pixiWeatherExpected&&d.pixi.frames>=30),'No outdoor map exercised Pixi weather');
