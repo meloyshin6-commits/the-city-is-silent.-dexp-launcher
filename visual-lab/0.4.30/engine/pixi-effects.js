@@ -3,10 +3,11 @@
   'use strict';
   const enabled = new URLSearchParams(location.search).get('renderer') === 'pixi';
   let status = enabled ? 'loading' : 'disabled', frames = 0, reason = '', app = null, drops = [], w = 0, h = 0;
-  const stats = () => ({enabled,status,frames,reason,version:globalThis.PIXI?.VERSION ?? null});
+  const stats = () => ({enabled,status,frames,reason,version:globalThis.PIXI?.VERSION ?? null,visible:!!app?.canvas?.isConnected&&app.canvas.style.display!=='none',mode:'direct-overlay'});
+  function hide(){if(app?.canvas&&app.canvas.style.display!=='none')app.canvas.style.display='none';}
   function fail(error) {
     status = 'fallback'; reason = String(error?.message || error);
-    try { app?.destroy({removeView:true},{children:true}); } catch {}
+    try { hide(); app?.canvas?.remove(); app?.destroy({removeView:true},{children:true}); } catch {}
     app = null; drops = [];
   }
   async function init() {
@@ -20,9 +21,15 @@
       const P = globalThis.PIXI;
       if (P.VERSION !== '8.16.0') throw new Error('Unexpected PixiJS version');
       app = new P.Application();
-      await app.init({width:1,height:1,preference:'webgl',autoStart:false,sharedTicker:false,backgroundAlpha:0,antialias:true,preserveDrawingBuffer:true,resolution:1});
+      await app.init({width:1,height:1,preference:'webgl',autoStart:false,sharedTicker:false,backgroundAlpha:0,antialias:true,preserveDrawingBuffer:false,resolution:1});
       app.stop();
       if (!(app.renderer instanceof P.WebGLRenderer)) throw new Error('WebGL unavailable');
+      const host = document.querySelector('#gorod-molchit .gm-screen>canvas');
+      if(!host)throw new Error('Game surface unavailable');
+      app.canvas.className='vars-pixi-effects';
+      app.canvas.setAttribute('aria-hidden','true');
+      Object.assign(app.canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',display:'none'});
+      host.after(app.canvas);
       app.canvas.addEventListener('webglcontextlost', () => fail('WebGL context lost'), {once:true});
       for (let i=0;i<42;i++) {
         const s = new P.Sprite(P.Texture.WHITE);
@@ -42,10 +49,10 @@
         s.tint=0xa6bbc7; s.alpha=night?42/255:25/255;
       }
       app.render();
-      ctx.drawImage(app.canvas,0,0,width,height);
+      if(app.canvas.style.display==='none')app.canvas.style.display='block';
       frames++; return true;
     } catch(e) { fail(e); return false; }
   }
-  globalThis.VarsPixiEffects = Object.freeze({rain,stats});
+  globalThis.VarsPixiEffects = Object.freeze({rain,stats,hide});
   if(enabled) void init();
 })();
