@@ -1,7 +1,7 @@
 name: Test experimental physics
 on:
   push:
-    branches: [physics-engine-lab]
+    branches: [physics-engine-lab, mission01-free-roam-lab]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,7 @@ jobs:
     env:
       VARS_TEST_ROOM_NAV: '1'
       VARS_TEST_PHYSICS: '1'
+      VARS_TEST_MISSION01: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
