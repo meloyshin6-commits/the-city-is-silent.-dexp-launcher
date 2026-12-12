@@ -2416,7 +2416,7 @@
     screen.dataset.scene='playing';
     loading.hidden=true;
     if(!prepared)reset(); release();
-    playing=true;syncContract(false);syncContract(true);save();
+    playing=true;if(wideMission()&&!eventMode)seedMissionPopulation();syncContract(false);syncContract(true);save();
     menu.hidden=true; hud.hidden=false;refreshAd();updateActionBar();
     get('[data-weapon-icon]').innerHTML=art(profile.gun);get('[data-weapon-name]').textContent=profile.gun.toUpperCase();hudText(hp,String(game.maxHp));hudText(ammo,game.clip+' / '+game.reserve);refreshWallet();panel.hidden=true;interact.hidden=true;
     for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;updateMissionUI(0);if(eventMode){game.stage=1;game.spawn=.2;game.reserve+=120;setMission('Событие · Уровень 1','Продержись против волн заражённых.');}else{setMission(isInteriorDistrict(cfg().district)?'Припасы':'Высадка',game.missionLevel===1?'Борт 07: Напарник на базе. Спаси выжившего в жилом квартале.':SECTORS[cfg().chapter].goal);chapterCard('ОПЕРАЦИЯ '+String(game.missionLevel).padStart(3,'0'),game.missionLevel===1?'СИГНАЛ':cfg().task.title.toUpperCase(),game.missionLevel===1?'Жилой квартал · 19:42 · Карантинная зона':SECTORS[cfg().chapter].goal,3.8);}
@@ -2707,6 +2707,32 @@
       steer(e,e.aiPatrol,dt,false,.38);
     }
   }
+  // Finite population: deterministic positions on the connected walkable part of the district.
+  function seedMissionPopulation(){
+    if(!wideMission()||eventMode)return;
+    const step=26,left=34,top=72,right=game.gate.x-25,bottom=worldBottom()-15,w=Math.floor((right-left)/step)+1,h=Math.floor((bottom-top)/step)+1;
+    const pt=i=>({x:left+(i%w)*step,y:top+Math.floor(i/w)*step});
+    const start=game.player;let seed=-1,best=Infinity;
+    for(let i=0;i<w*h;i++){const q=pt(i),d=distance(start,q);if(d<best&&openAt(q.x,q.y,8)&&pathClear(start,q,8)){seed=i;best=d;}}
+    if(seed<0)return;
+    const seen=new Uint8Array(w*h),queue=[seed];seen[seed]=1;
+    for(let j=0;j<queue.length;j++){const i=queue[j],x=i%w,y=Math.floor(i/w),p=pt(i);for(const k of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1])if(k>=0&&!seen[k]){seen[k]=1;const q=pt(k);if(openAt(q.x,q.y,8)&&pathClear(p,q,8))queue.push(k);}}
+    const points=queue.map(pt).filter(q=>[start,crate,survivor,supply].every(p=>distance(p,q)>75));
+    const c=cfg(),b=bossCfg(),bossSite=points.slice().sort((a,b)=>distance(a,{x:game.gate.x-115,y:gateY()})-distance(b,{x:game.gate.x-115,y:gateY()}))[0];
+    if(!bossSite)return;
+    const placed=[bossSite],sites=mission01.spawn;
+    const candidates=points.filter(q=>distance(q,start)>155&&distance(q,bossSite)>55);
+    function add(q,boss=false){const i=game.people.length,life=boss?b.hp:c.hp,e={...q,resident:true,residentId:i,boss,type:'normal',life,maxLife:life,speed:boss?b.speed:42+hash(i*71)%15,angle:(hash(i*101)%628)/100,walk:0,visualSeed:hash(701+i*113),arrive:0};initInfectedAI(e,false);e.aiState='patrol';e.aiMemory=0;e.aiLast={...q};e.aiHome={...q};game.people.push(e);}
+    add(bossSite,true);game.gate.bossSpawned=true;
+    for(let i=0;i<60;i++){const anchor=sites[i%sites.length];const ordered=candidates.filter(q=>placed.every(p=>distance(p,q)>=31)).map(q=>({q,score:distance(q,{x:anchor[0],y:anchor[1]})+hash(q.x*71+q.y*13+i*37)%92})).sort((a,b)=>a.score-b.score);if(!ordered.length)break;const q=ordered[0].q;placed.push(q);add(q);}
+    game.populationSize=game.people.length;game.gate.remaining=0;game.gate.reinforcements=0;
+  }
+  function residentTier(e,p){
+    const d=distance(e,p),visible=!outsideInfectedView(e);
+    if(visible||d<265||e.boss&&game.gate.active)return 2;
+    if(d<560)return 1;return 0;
+  }
+  function residentGateReady(g,stage){return stage===2&&g.bossDead;}
   function spawn(){
     const p=game.player,c=cfg();if(game.people.length>=c.cap||game.spawned>=c.limit)return false;
     const a=infectedSite();if(!a||!outsideInfectedView(a))return false;
@@ -2724,6 +2750,11 @@
   function updateGate(){
     const g=game.gate,p=game.player,c=cfg();
     if(game.stage!==2||g.open)return;
+    if(wideMission()&&!eventMode){
+      if(!g.active&&distance(p,{x:g.x-40,y:gateY()})<280){g.active=true;game.reserve+=Math.ceil(bossCfg().hp/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;tutorial('gate','БЛОКПОСТ','Уничтожь босса. Остальных заражённых можно обходить.');transmit('Задание выполнено. Уничтожь босса у ворот.');}
+      if(g.active){const boss=game.people.find(e=>e.boss);if(boss)boss.aiForced=true;if(residentGateReady(g,game.stage)){g.open=true;feedback('ВОРОТА ОТКРЫТЫ');transmit('Босс уничтожен. К вертолёту!');}}
+      return;
+    }
     if(!g.active&&(wideMission()?distance(p,{x:g.x-40,y:gateY()})<280:p.x>g.x-300)){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit('Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
     if(!g.active)return;
     if(g.active&&game.people.length){const far=game.people.filter(e=>!e.boss&&Math.abs(e.x-p.x)>Math.max(1250,width/scale*.75+200)&&outsideInfectedView(e));if(far.length){game.people=game.people.filter(e=>!far.includes(e));g.remaining+=far.length;}for(const e of game.people)e.aiForced=true;}
@@ -2879,12 +2910,12 @@
       // Progress, gunfire, explicit combat objectives and event waves justify new encounters.
       const newArea=wideMission()?(game.visitedCells?.size||0)>(game.encounterCells||0)+1:game.encounterX===undefined||game.furthest-game.encounterX>=Math.max(95,210-c.wave*18);
       const forced=eventMode||objectiveDemand&&game.people.length<Math.min(c.cap,2);
-      if(!game.gate.active&&game.spawn<=0&&game.spawned<quota&&(newArea||game.noiseEncounter||forced||game.encounterPending>0)){
+      if(!(wideMission()&&!eventMode)&&!game.gate.active&&game.spawn<=0&&game.spawned<quota&&(newArea||game.noiseEncounter||forced||game.encounterPending>0)){
         if(!(game.encounterPending>0))game.encounterPending=Math.min(c.wave,quota-game.spawned);
         if(spawn()){game.encounterPending--;game.encounterX=game.furthest;game.encounterCells=game.visitedCells?.size||0;game.noiseEncounter=false;game.spawn=game.encounterPending>0?.65+Math.random()*.8:c.interval*(.85+Math.random()*.45);}
         else game.spawn=.65;
       }
-      if(!game.gate.active){
+      if(!game.gate.active&&!(wideMission()&&!eventMode)){
         // Recycle enemies left far behind rather than silently counting them as cleared.
         const before=game.people.length;game.people=game.people.filter(e=>Math.abs(e.x-p.x)<Math.max(1250,width/scale*.75+200)||!outsideInfectedView(e));
         game.spawned=Math.max(0,game.spawned-(before-game.people.length));
@@ -2914,7 +2945,8 @@
         game.checkpoint=1;game.upgraded=true;transmit('Путь свободен. Продолжаем операцию.');
       }
     }
-    const target=game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:gateY()};
+    const activeBoss=wideMission()&&game.gate.active&&!game.gate.open?game.people.find(e=>e.boss):null;
+    const target=activeBoss|| (game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:gateY()});
     directionTo(target);if(game.clip<=2&&game.reserve>0)tutorial('reload','ПЕРЕЗАРЯДКА','Нажми ↻, чтобы сменить магазин.',3.5);
     const meters=Math.ceil(distance(p,target)/10);
     if(!(game.gate.active&&!game.gate.open))hudText(objective,eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?cfg().task.title+(game.task==='clear'?' '+Math.min(cfg().killGoal,game.kills-game.taskBase)+'/'+cfg().killGoal:game.task==='samples'?' '+game.taskCount+'/'+Math.min(6,2+Math.floor(game.missionLevel/15)):game.task==='loot'?' '+game.taskCount+'/'+Math.min(2,game.lootIds.size):''):'Эвакуация')+' · Ур. '+game.missionLevel+' · '+meters+' м '+(target.x>=p.x?'→':'←'));
@@ -2923,10 +2955,11 @@
     game.growl=Math.max(0,(game.growl||0)-dt);
     if(game.growl<=0){const e=game.people.filter(e=>distance(e,p)<240).sort((a,b)=>distance(a,p)-distance(b,p))[0];if(e){const vol=Math.max(.027,.095*(1-distance(e,p)/300));zombieVoice(e,vol);game.growl=e.boss?1.5:e.elite?2.1:2.7+Math.random()*1.7;}else game.growl=.25;}
     for(const e of game.people){
-      tickInfected(e,dt);
+      let aiDt=dt;if(e.resident){const tier=residentTier(e,p);if(tier===0){e.residentClock=0;continue;}if(tier===1){e.residentClock=(e.residentClock||0)+dt;if(e.residentClock<.18)continue;aiDt=Math.min(.24,e.residentClock);e.residentClock=0;}else e.residentClock=0;}
+      tickInfected(e,aiDt);
       const d=distance(e,p);
       if(e.boss&&game.missionLevel%10===0){const phase=e.life/e.maxLife<.33?3:e.life/e.maxLife<.67?2:1;if(phase>(e.phase||1)){e.phase=phase;e.speed*=1.16;feedback('БОСС · ФАЗА '+phase,2);if(phase===2)game.gate.reinforcements=(game.gate.reinforcements||0)+1;if(phase===3)game.gate.reinforcements=(game.gate.reinforcements||0)+2;}}
-      infectedAI(e,p,dt,d);
+      infectedAI(e,p,aiDt,d);
       if((e.aiState==='chase'||d<24)&&d<(e.boss?19+bossCfg().size*6:e.elite?25:21) && !game.hit&&pathClear(e,p,0)){e.attack=.38;e.angle=Math.atan2(p.y-e.y,p.x-e.x);zombieVoice(e,.09);
         hitPlayer(e.boss?Math.round(bossCfg().damage*(1+.18*((e.phase||1)-1))):e.elite?Math.min(25,cfg().damage+3):Math.round(cfg().damage*(e.type==='brute'?1.5:e.type==='toxic'?1.25:1)));
         game.hit=e.boss?.95:e.elite?.8:.60;buzz(35);
@@ -3475,7 +3508,7 @@
       ctx.fillStyle='#252b2b';ctx.fillRect(x-12,gateTop()-5,24,gateBottom()-gateTop()+10);
       if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,gateTop()+1,16,gateBottom()-gateTop()-2);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=gateTop()+5;y<gateBottom()-5;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
       else {ctx.fillStyle='#303638';ctx.fillRect(x-13,gateTop(),26,gateBottom()-gateTop());ctx.fillStyle='#799d73';ctx.fillRect(x-10,gateTop()-15,20,15);ctx.fillRect(x-10,gateBottom(),20,15);}
-      marker(x,gateTop()-5,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':'ЗАЧИСТИ ЗОНУ');
+      marker(x,gateTop()-5,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':wideMission()?'УНИЧТОЖЬ БОССА':'ЗАЧИСТИ ЗОНУ');
       ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText(isInteriorDistrict(district)?'↪':'H',exit.x,exit.y+10);
     }
     if(playing){
@@ -4021,6 +4054,7 @@
         }
         try{g.open=false;const gate={x:g.x-35,y:gateY()},points=[mission01.start,crate,survivor,supply,gate],legs=points.slice(1).map((p,i)=>route(points[i],p)),doors=houses.filter(b=>b.enterable).map(b=>({name:b.name,reachable:route(mission01.start,b.door)!==null})),locked=route(gate,exit)===null;g.open=true;return {worldHeight,width:exit.x+140,legs,doors,locked,exitLeg:route(gate,exit),northSouth:Math.abs(crate.y-survivor.y),buildings:houses.length,roads:mission01.roads.length};}finally{g.open=previous;}
       },
+      populationAudit(){const p=game.player,people=game.people.filter(e=>e.resident);return {total:game.populationSize,live:people.length,bosses:people.filter(e=>e.boss).length,valid:people.every(e=>openAt(e.x,e.y,7)),tiers:[0,1,2].map(t=>people.filter(e=>residentTier(e,p)===t).length),gateAllowsSurvivors:residentGateReady({bossDead:true},2),gateRequiresBoss:!residentGateReady({bossDead:false},2),gateRequiresObjective:!residentGateReady({bossDead:true},1)};},
       position:()=>({x:game.player.x,y:game.player.y,cameraY,flight:game.flight,landing:!!game.landing,stage:game.stage}),
       artAudit(){
         const old=playing,can=document.createElement('canvas');can.width=160;can.height=150;
