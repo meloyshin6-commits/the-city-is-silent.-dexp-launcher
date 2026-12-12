@@ -119,6 +119,7 @@
 #gorod-molchit .gm-name-card button:disabled{opacity:.45}
 @media(max-height:350px){#gorod-molchit .gm-name-card{gap:5px;padding:9px 12px}#gorod-molchit .gm-name-card header{padding-bottom:5px}#gorod-molchit .gm-name-card .gm-name-avatar{width:36px;height:33px;flex-basis:36px}}
 </style>
+<style>#gorod-molchit .gm-screen[data-scene="title"] .gm-menu-text>.gm-menu-status{display:none!important}</style>
 </head>
 <body>
 <main>
@@ -1217,8 +1218,10 @@
  }
   const defaultControls={stick:{x:12,y:77,size:90,opacity:85,deadzone:12,float:0},fire:{x:89,y:76,size:90,opacity:92,deadzone:55,float:30},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,musicStyle:'dynamic',sfx:true,vibration:true};
-  const nativeAds=typeof window.CityAds?.showRewarded==='function';
-  const saveKey='vars-city-preview-040';
+  const nativeAds=false; // Test campaign does not request real rewarded ads.
+  const saveKey='vars-city-campaign-test-0430';
+  const developerCampaignAccess=true;
+  const campaignAccessLimit=()=>developerCampaignAccess?100:profile.unlocked;
   let profile={...defaults,adViews:{}};
   try{const v=JSON.parse(localStorage.getItem(saveKey)||'null');if(v)profile={...defaults,...v};}catch{}
   let profileRefreshPending=false;
@@ -1409,12 +1412,12 @@
   }
   function rotated(){return !!window.matchMedia?.('(orientation:portrait) and (pointer:coarse)').matches;}
   function showLevels(initial=profile.unlocked){
-    initial=clamp(initial,1,profile.unlocked);openPanel('КАМПАНИЯ · ПУТЬ К ЛАБОРАТОРИИ');panel.classList.add('gm-sector-picker');const heading=document.createElement('p');heading.className='gm-sector-intro';heading.textContent='Десять зон. Один шанс спасти напарника. Выбери район операции.';panel.append(heading);const grid=document.createElement('div');grid.className='gm-sector-grid';panel.append(grid);
-    for(const [i,z] of SECTORS.entries()){const first=i*10+1,done=profile.cleared.filter(n=>n>=first&&n<first+10).length,card=document.createElement('button');card.className='gm-sector-card'+(initial>=first&&initial<first+10?' current':'')+(profile.unlocked<first?' locked':'');card.type='button';const art=document.createElement('div');art.className='gm-sector-art';art.innerHTML=sectorArt(i);const num=document.createElement('small');num.textContent=String(i+1).padStart(2,'0')+' / '+(profile.unlocked<first?'ЗАКРЫТО':done+' ИЗ 10');const name=document.createElement('strong');name.textContent=z.name;const range=document.createElement('span');range.textContent=first+'–'+(first+9)+' · '+z.place;card.append(art,num,name,range);card.onclick=()=>showSector(i,initial>=first&&initial<first+10?initial:Math.min(first+9,Math.max(first,profile.unlocked)));grid.append(card);}
+    initial=clamp(initial,1,campaignAccessLimit());openPanel('КАМПАНИЯ · ПУТЬ К ЛАБОРАТОРИИ');panel.classList.add('gm-sector-picker');const heading=document.createElement('p');heading.className='gm-sector-intro';heading.textContent='Десять зон. Один шанс спасти напарника. Выбери район операции.';panel.append(heading);const grid=document.createElement('div');grid.className='gm-sector-grid';panel.append(grid);
+    for(const [i,z] of SECTORS.entries()){const first=i*10+1,done=profile.cleared.filter(n=>n>=first&&n<first+10).length,card=document.createElement('button');card.className='gm-sector-card'+(initial>=first&&initial<first+10?' current':'')+(campaignAccessLimit()<first?' locked':'');card.type='button';const art=document.createElement('div');art.className='gm-sector-art';art.innerHTML=sectorArt(i);const num=document.createElement('small');num.textContent=String(i+1).padStart(2,'0')+' / '+(campaignAccessLimit()<first?'ЗАКРЫТО':done+' ИЗ 10');const name=document.createElement('strong');name.textContent=z.name;const range=document.createElement('span');range.textContent=first+'–'+(first+9)+' · '+z.place;card.append(art,num,name,range);card.onclick=()=>showSector(i,initial>=first&&initial<first+10?initial:Math.min(first+9,Math.max(first,profile.unlocked)));grid.append(card);}
   }
   function sectorArt(i){const z=SECTORS[i],color=['#899c89','#859878','#a7b8b2','#71818c','#b3a78a','#829ba3','#a7a29b','#d5dfe0','#9caa85','#8eb1b0'][i%10];let a='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 72"><rect width="180" height="72" fill="'+z.ground+'"/><path d="M0 25H180M0 53H180M40 0V72M118 0V72" stroke="'+z.road+'" stroke-width="10"/>';for(let j=0;j<12;j++){const h=hash(i*991+j*117),x=h%165,y=(h>>>10)%60;if(Math.abs(x-40)<12||Math.abs(x-118)<12||Math.abs(y-25)<9||Math.abs(y-53)<9)continue;a+='<rect x="'+x+'" y="'+y+'" width="'+(10+h%18)+'" height="'+(8+h%10)+'" fill="'+color+'" stroke="#233437" stroke-width="1"/>';}if(i===5)a+='<path d="M0 0H180V9H0Z M0 64H180V72H0Z" fill="#233f4b"/>';if(i===3)a+='<path d="M0 20H180M0 30H180" stroke="#c2c1ae" stroke-width="1"/>';a+='<path d="M9 53H40V25H118V53H172" stroke="#dfc293" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/></svg>';return a;}
   function showSector(zoneIndex,initial){
-    initial=clamp(initial,zoneIndex*10+1,zoneIndex*10+10);openPanel('КАРТА · '+SECTORS[zoneIndex].name.toUpperCase());panel.querySelector('button').onclick=()=>showLevels(Math.min(initial,profile.unlocked));panel.classList.add('gm-campaign');
+    initial=clamp(initial,zoneIndex*10+1,zoneIndex*10+10);openPanel('КАРТА · '+SECTORS[zoneIndex].name.toUpperCase());panel.querySelector('button').onclick=()=>showLevels(Math.min(initial,campaignAccessLimit()));panel.classList.add('gm-campaign');
     const bar=document.createElement('div');bar.className='gm-sector-bar';panel.append(bar);
     const map=document.createElement('div');map.className='gm-map-viewport';panel.append(map);
     const world=document.createElement('div');world.className='gm-map-world';map.append(world);
@@ -1424,7 +1427,7 @@
     const previous=document.createElement('button'),next=document.createElement('button'),sector=document.createElement('strong'),home=document.createElement('button');
     previous.textContent='‹';next.textContent='›';home.textContent='К текущей миссии';bar.append(previous,sector,next,home);
     function draw(){const w=map.clientWidth||680,h=map.clientHeight||200;fit=Math.min(w/W,h/H);const z=fit*zoom,ww=W*z,hh=H*z;offset.x=ww>w?clamp(offset.x,w-ww,0):(w-ww)/2;offset.y=hh>h?clamp(offset.y,h-hh,0):(h-hh)/2;world.style.transform='translate('+offset.x+'px,'+offset.y+'px) scale('+z+')';}
-    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Спаси человека по радиосигналу. Напарник остаётся под наблюдением на базе.':c.description)+' '+SECTORS[c.chapter].goal+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>profile.unlocked?'Закрыто':'Начать миссию';launch.disabled=n>profile.unlocked;}
+    function choose(n){selectedLevel=n;const c=LEVELS[n-1];nodes.forEach((v)=>v.el.classList.toggle('chosen',v.n===n));title.textContent=n===1?'01 · Сигнал':'Уровень '+n+' · '+c.task.title;description.textContent=(n===1?'Спаси человека по радиосигналу. Напарник остаётся под наблюдением на базе.':c.description)+' '+SECTORS[c.chapter].goal+' · '+Math.round(c.end/10)+' м'+(n%10===0?' · Главный босс':'');launch.textContent=n>campaignAccessLimit()?'Закрыто':'Начать миссию';launch.disabled=n>campaignAccessLimit();}
     function sectorMap(ch,n){
       chapter=clamp(ch,0,9);sector.textContent=String(chapter+1).padStart(2,'0')+' · '+SECTORS[chapter].name;previous.disabled=chapter===0;next.disabled=chapter===9;zoom=1;offset={x:0,y:0};
       pts=Array.from({length:10},(_,i)=>({x:88+(i%5)*185,y:i<5?105+Math.sin(i*2.2+chapter)*25:285+Math.cos(i*1.9+chapter)*23}));for(let i=5;i<10;i++)pts[i].x=828-(i-5)*185;
@@ -1433,7 +1436,7 @@
       const path='M'+pts.map(p=>p.x+' '+p.y).join(' L');svg+='<path d="'+path+'" stroke="#182521" stroke-width="25" fill="none" stroke-linejoin="round"/><path d="'+path+'" stroke="#84968a" stroke-width="3" stroke-dasharray="9 7" fill="none"/>';
       const done=Math.max(0,Math.min(10,profile.unlocked-chapter*10));if(done>1)svg+='<path d="M'+pts.slice(0,done).map(p=>p.x+' '+p.y).join(' L')+'" stroke="#b7d59b" stroke-width="5" fill="none"/>';
       world.innerHTML=svg+'</svg>';nodes=[];
-      for(let i=0;i<10;i++){const num=chapter*10+i+1,p=pts[i],el=document.createElement('button');el.className='gm-map-node '+(num===profile.unlocked?'next-mission ':'')+(profile.cleared.includes(num)?'cleared ':'')+(num%10===0?'major ':'')+(num>profile.unlocked?'locked ':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.textContent=num;el.onclick=()=>{if(!swiped)choose(num);};world.append(el);nodes.push({n:num,el});}
+      for(let i=0;i<10;i++){const num=chapter*10+i+1,p=pts[i],el=document.createElement('button');el.className='gm-map-node '+(num===profile.unlocked?'next-mission ':'')+(profile.cleared.includes(num)?'cleared ':'')+(num%10===0?'major ':'')+(num>campaignAccessLimit()?'locked ':'');el.style.left=p.x+'px';el.style.top=p.y+'px';el.textContent=num;el.onclick=()=>{if(!swiped)choose(num);};world.append(el);nodes.push({n:num,el});}
       choose(n||chapter*10+1);draw();
     }
     previous.onclick=()=>sectorMap(chapter-1);next.onclick=()=>sectorMap(chapter+1);home.onclick=()=>sectorMap(Math.floor((profile.unlocked-1)/10),profile.unlocked);
@@ -1442,7 +1445,7 @@
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])map.addEventListener(ev,()=>{dragMap=null;});
     const tools=document.createElement('div');tools.className='gm-map-tools';
     for(const [label,f] of [['−',()=>{zoom=Math.max(1,zoom-.4);draw();}],['+',()=>{zoom=Math.min(3,zoom+.4);draw();}],['Вся карта',()=>{zoom=1;draw();}]]){const e=document.createElement('button');e.textContent=label;e.onclick=f;tools.append(e);}map.append(tools);
-    launch.onclick=()=>{if(selectedLevel<=profile.unlocked){if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;eventMode=false;loadoutPanel();}};
+    launch.onclick=()=>{if(selectedLevel<=campaignAccessLimit()){if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;eventMode=false;loadoutPanel();}};
     sectorMap(chapter,initial);if(typeof ResizeObserver!=='undefined'){mapResize=new ResizeObserver(()=>{if(!panel.hidden&&panel.classList.contains('gm-campaign'))draw();});mapResize.observe(map);}
   }
   function btn(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;panel.append(b);}
@@ -1827,7 +1830,7 @@
   // Cloud backup preview. Set public URL/key only after backend and privacy review.
   const CLOUD_CONFIG={url:'https://xvbwidnnbwvngvnzxbko.supabase.co',publishableKey:'sb_publishable_FZ9DImwUg7r8fZE1Zp7kzg_qZkQiu70'};
   const cloud={session:null,revision:null,remote:null,baseline:null,busy:false,auto:false,timer:0,note:'',conflict:false,ready:false};
-  const cloudSessionKey='vars-cloud-session-v1:'+CLOUD_CONFIG.url;
+  const cloudSessionKey='vars-city-campaign-test-cloud-disabled';
   let paidWallet={uid:null,amount:0},paidWalletFlight=null,paidWalletLast=0;
   function totalCrystals(){return profile.crystals+(cloud.session&&paidWallet.uid===cloud.session.id?paidWallet.amount:0);}
   function setPaidWallet(uid,amount){if(cloud.session?.id!==uid||!Number.isSafeInteger(amount)||amount<0)return;paidWallet={uid,amount};refreshWallet();}
@@ -1870,7 +1873,7 @@
   }
   if(/(?:^#|&)access_token=/.test(location.hash)){try{history.replaceState(null,'',location.pathname+location.search);}catch{}}
   const cloudDeviceFields=new Set(['controls','language','graphics','music','musicStyle','sfx','vibration','adsAllowed']);
-  function cloudConfigured(){return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(CLOUD_CONFIG.url)&&/^sb_publishable_/.test(CLOUD_CONFIG.publishableKey);}
+  function cloudConfigured(){return false;} // Isolated campaign testing: no production account writes or purchases.
   function cloudSnapshot(){const progress={};for(const [k,v] of Object.entries(profile))if(!cloudDeviceFields.has(k))progress[k]=v;return JSON.parse(JSON.stringify({schema:1,progress}));}
   function cloudCanonical(v){if(Array.isArray(v))return '['+v.map(cloudCanonical).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+cloudCanonical(v[k])).join(',')+'}';return JSON.stringify(v);}
   function cloudValid(s){const p=s?.progress;return s?.schema===1&&p&&typeof p==='object'&&!Array.isArray(p)&&['coins','crystals','xp','totalXp','unlocked'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&p.unlocked>=1&&p.unlocked<=100&&['guns','cleared','pets','skins','enemies','gearOwned'].every(k=>Array.isArray(p[k]))&&new TextEncoder().encode(JSON.stringify(s)).length<=120000;}
