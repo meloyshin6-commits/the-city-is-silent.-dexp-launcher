@@ -23,7 +23,7 @@ const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,1
  await page.locator('.gm-campaign').getByRole('button',{name:'Назад',exact:true}).click();
  await page.locator('.gm-sector-picker').getByRole('button',{name:'Назад',exact:true}).click();
  }
- await page.getByRole('button',{name:'Режим разработчика',exact:true}).first().click({timeout:10000});
+ await page.getByRole('button',{name:'Инструменты разработчика',exact:true}).click({timeout:10000});
  if(level===1){await page.getByRole('button',{name:'VΛRS DevKit: включить диагностику',exact:true}).click();await page.getByRole('button',{name:'Проверить механику атак',exact:true}).click();assert.ok(await page.getByText('Атаки: OK',{exact:false}).isVisible());}
  await page.getByLabel('Выбрать тестовый уровень').selectOption(String(level));await page.getByRole('button',{name:'Запустить выбранный уровень',exact:true}).click();
  await page.waitForFunction(n=>{const d=window.VarsEngineDiagnostics?.();return d?.playing&&d.level===n&&d.renderedFrames>=40;},level,{timeout:20000});
