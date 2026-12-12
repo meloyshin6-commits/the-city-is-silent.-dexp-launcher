@@ -2238,7 +2238,7 @@
     btn('Карта кампании',()=>showLevels(Number(select.value)));
     btn('VΛRS DevKit: '+(devOverlayEnabled?'скрыть':'включить')+' диагностику',()=>{devOverlayEnabled=!devOverlayEnabled;developerPanel();});
     btn('Скачать технический отчёт',exportDevReport);
-    btn('Проверить механику атак',()=>{const result=combatTimingAudit();msg('Атаки: '+(result.every(t=>t.ok)?'OK':'ОШИБКА')+' · '+result.map(t=>t.name+': '+(t.ok?'OK':'FAIL')).join(' · '));});
+    btn('Проверить механику атак',()=>{const result=[...combatTimingAudit(),...aimAssistAudit()];msg('Атаки: '+(result.every(t=>t.ok)?'OK':'ОШИБКА')+' · '+result.map(t=>t.name+': '+(t.ok?'OK':'FAIL')).join(' · '));});
     const diagnostic=document.createElement('p');diagnostic.textContent='Движок: '+(globalThis.VarsWorld?.version||'legacy-fallback')+' · FPS предыдущего запуска: '+(perfSummary().fps?.toFixed(1)??'нет замера')+' · кадры: '+renderPerf.frames;panel.append(diagnostic);
   }
   const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);if(developerCampaignAccess){const dev=document.createElement('button');dev.type='button';dev.textContent='Режим разработчика';dev.onclick=developerPanel;uiActions.append(dev);}
@@ -2841,8 +2841,21 @@
     game.reload=Math.max(.2,(.7-profile.reloadLevel*.07)*(1-gearBonus('gloves'))*(1-.03*skillRank('reload')));game.reloadDuration=game.reload;foley('reload',.17);
   }
   function manualTarget(angle){const p=game.room?{x:game.rx,y:game.ry}:game.player,targets=game.room?(game.roomEnemies.get(game.room.id)||[]):game.people,ax=Math.cos(angle),ay=Math.sin(angle),reach=gun()[3];let best=null,dist=Infinity;for(const e of targets){const dx=e.x-p.x,dy=e.y-p.y,t=dx*ax+dy*ay,side=Math.abs(-dx*ay+dy*ax),d=dx*dx+dy*dy;if(t>0&&t<reach&&side<(e.boss?15:9)&&d<dist&&(game.room?roomClear(p,e):straight(p,e))){best=e;dist=d;}}return best;}
+  // Assistance is constrained to the manually selected direction; it cannot aim through walls.
+  function assistedAngle(angle,p,targets,reach,clear){
+    let best=null,cost=Infinity;for(const e of targets){const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);if(d<.01||d>=reach||e.life<=0)continue;const delta=Math.atan2(Math.sin(Math.atan2(dy,dx)-angle),Math.cos(Math.atan2(dy,dx)-angle));if(Math.abs(delta)>.105||!clear(p,e))continue;const score=Math.abs(delta)+d/reach*.024;if(score<cost){cost=score;best=delta;}}
+    return best===null?angle:angle+Math.max(-.065,Math.min(.065,best*.66));
+  }
+  function aimAssistAudit(){const p={x:0,y:0},t=(a)=>({x:100*Math.cos(a),y:100*Math.sin(a),life:1}),clear=()=>true;return [{name:'мягкая коррекция',ok:assistedAngle(0,p,[t(.09)],200,clear)>.01&&assistedAngle(0,p,[t(.09)],200,clear)<.065},{name:'вне сектора',ok:assistedAngle(0,p,[t(.3)],200,clear)===0},{name:'стена',ok:assistedAngle(0,p,[t(.07)],200,()=>false)===0},{name:'дальность',ok:assistedAngle(0,p,[t(.07)],50,clear)===0}];}
+  function manualShot(angle){
+    const p=game.room?{x:game.rx,y:game.ry}:game.player,targets=game.room?(game.roomEnemies.get(game.room.id)||[]):game.people;
+    const corrected=manualTarget(angle)?angle:assistedAngle(angle,p,targets,gun()[3],game.room?roomClear:straight);
+    const burst=Math.max(0,(game.aimHeat||0)),moving=game.player.gait||0,spread=.007+moving*.022+burst*.033+(game.hit>0?.009:0);
+    const actual=corrected+(Math.random()-Math.random())*spread;
+    shoot(manualTarget(actual),actual);game.aimHeat=Math.min(1,burst+.20);
+  }
   let aimAxis={x:0,y:0};
-  function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y,aimAxis.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)shoot(manualTarget(a),a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){shoot(manualTarget(game.player.angle),game.player.angle);}}
+  function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y,aimAxis.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
   function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
@@ -2944,7 +2957,7 @@
     if(game.landing){const l=game.landing;l.remaining-=dt;if(l.remaining>LIFT_TIME){const ox=p.x;move(p,dt*58,0,8);p.angle=0;p.walk=(p.walk||0)+Math.abs(p.x-ox)*.25;p.gait=1;}if(l.remaining<=0){game.landing=null;release();setMission('Припасы →',game.firstRun?'Борт 07: Ты на месте. Возьми боеприпасы в ящике впереди.':'Высадка завершена.');tutorial('move','ДВИЖЕНИЕ','Двигай джойстик. Дойди до отмеченного ящика.');}return;}
     get('.gm-reload').classList.toggle('empty',game.clip===0);
     get('.gm-reload').classList.toggle('reloading',game.reload>0);
-    game.cooldown=Math.max(0,game.cooldown-dt);
+    game.cooldown=Math.max(0,game.cooldown-dt);game.aimHeat=Math.max(0,(game.aimHeat||0)-dt*.70);
     game.hit=Math.max(0,game.hit-dt);
     if(game.reload){
       game.reload=Math.max(0,game.reload-dt);
@@ -4380,6 +4393,7 @@
   if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
     Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
       combatTimingAudit,
+      aimAssistAudit,
       devSnapshot:()=>devSnapshot(false),
       audit(){
         if(!playing||!wideMission())throw Error('Start mission 01');
