@@ -38,3 +38,30 @@ jobs:
         with:
           name: engine-smoke-${{ matrix.browser }}
           path: engine-smoke-${{ matrix.browser }}/
+
+  pixi-weather:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts playwright@1.57.0 pixi.js@8.16.0
+      - name: Prepare local PixiJS bundle
+        run: |
+          cp node_modules/pixi.js/dist/pixi.min.js visual-lab/0.4.30/engine/pixi.min.js
+          cp node_modules/pixi.js/LICENSE visual-lab/0.4.30/engine/pixi-LICENSE.txt
+      - run: npx playwright install --with-deps chromium
+      - run: node visual-lab/0.4.30/engine/browser-smoke.cjs chromium pixi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-smoke-chromium-pixi
+          path: engine-smoke-chromium-pixi/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixi-local-bundle
+          path: |
+            visual-lab/0.4.30/engine/pixi.min.js
+            visual-lab/0.4.30/engine/pixi-LICENSE.txt
