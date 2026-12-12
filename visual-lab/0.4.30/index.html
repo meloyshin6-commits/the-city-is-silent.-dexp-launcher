@@ -2107,7 +2107,7 @@
     const select=document.createElement('select');select.setAttribute('aria-label','Выбрать тестовый уровень');select.style.cssText='width:100%;min-height:42px;padding:8px;background:#233233;color:#fff;border:1px solid #657b74;border-radius:5px';
     for(const c of LEVELS){const option=document.createElement('option');option.value=c.n;option.textContent=c.n+' · '+SECTORS[c.chapter].name+' · '+c.task.title+(c.n===1?' [ручная карта]':'');select.append(option);}select.value=String(selectedLevel);panel.append(select);
     btn('Запустить выбранный уровень',()=>{selectedLevel=Number(select.value);chosenDifficulty=0;eventMode=false;panel.hidden=true;start();});
-    btn('Карта кампании',()=>showLevels(Number(select.value)));
+    btn('Карта кампании',()=>showLevels(Number(select.value)));const diagnostic=document.createElement('p');diagnostic.textContent='Движок: '+(globalThis.VarsWorld?.version||'legacy-fallback')+' · FPS предыдущего запуска: '+(perfSummary().fps?.toFixed(1)??'нет замера')+' · кадры: '+renderPerf.frames;panel.append(diagnostic);
   }
   const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);if(developerCampaignAccess){const dev=document.createElement('button');dev.type='button';dev.textContent='Режим разработчика';dev.onclick=developerPanel;uiActions.append(dev);}
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{uiHead.hidden=!panel.hidden;if(panel.hidden){uiSelectNav('home');refreshUiHead();}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
@@ -2344,6 +2344,7 @@
   function releasePointer(id){if(id===drag){drag=null;axis={x:0,y:0};clearJoystick('stick',stick,knob);try{if(stick.hasPointerCapture?.(id))stick.releasePointerCapture(id);}catch{}}if(id===firing){firing=null;aimAxis={x:0,y:0};aimActive=false;clearJoystick('fire',fire,fire.querySelector('i'));try{if(fire.hasPointerCapture?.(id))fire.releasePointerCapture(id);}catch{}}}
   function release(){const ids=[drag,firing].filter(id=>id!==null);for(const id of ids)releasePointer(id);keys.clear(); firing=null; drag=null; axis={x:0,y:0};aimAxis={x:0,y:0};aimActive=false;knob.style.transform='';}
   function finishStart(prepared=false){
+    resetRenderPerf();
     clearTimeout(introTimeout);introTimeout=null;intro.hidden=true;
     screen.dataset.scene='playing';
     loading.hidden=true;
@@ -3777,6 +3778,11 @@
   window.addEventListener('keyup',e=>keys.delete(e.code));
   window.addEventListener('blur',release);
   let lastRender=0;
+  const renderPerf={frames:0,ms:[],intervals:[],previous:0};
+  function resetRenderPerf(){renderPerf.frames=0;renderPerf.ms.length=0;renderPerf.intervals.length=0;renderPerf.previous=0;}
+  function recordRenderPerf(now,cost){renderPerf.frames++;renderPerf.ms.push(cost);if(renderPerf.previous&&now-renderPerf.previous<500)renderPerf.intervals.push(now-renderPerf.previous);renderPerf.previous=now;if(renderPerf.ms.length>180)renderPerf.ms.shift();if(renderPerf.intervals.length>180)renderPerf.intervals.shift();}
+  function perfSummary(){const a=renderPerf.ms,b=renderPerf.intervals,sorted=[...a].sort((x,y)=>x-y);return {renderedFrames:renderPerf.frames,sampleCount:a.length,averageRenderMs:a.length?a.reduce((n,v)=>n+v,0)/a.length:null,p95RenderMs:a.length?sorted[Math.ceil(a.length*.95)-1]:null,fps:b.length?1000*b.length/b.reduce((n,v)=>n+v,0):null};}
+  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size, ...perfSummary()}),configurable:false,writable:false});
   let frameRequest=null;
   function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
   function stopFrameLoop(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}lastTime=0;}
@@ -3787,7 +3793,7 @@
     if(cinematic){ostStopMusic();tickCinematic(dt);startFrameLoop();return;}
     if(adPaused)return;
     if(playing){let remaining=dt;while(remaining>0.000001&&playing&&!adPaused&&!cinematic){const step=Math.min(remaining,1/30);update(step);remaining-=step;}}
-    const interval=profile.graphics==='low'?1000/30:1000/60;if(playing&&now-lastRender>=interval-1){lastRender=now;render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
+    const interval=profile.graphics==='low'?1000/30:1000/60;if(playing&&now-lastRender>=interval-1){lastRender=now;if(developerCampaignAccess){const started=performance.now();render();recordRenderPerf(now,performance.now()-started);}else render();}if(armoryPreview&&!panel.hidden&&armoryPreview.canvas.isConnected&&now-previewFrame>50){previewFrame=now;paintModelPreview(armoryPreview.canvas,armoryPreview.name,false,lookTime);}musicTick();ambience();
     startFrameLoop();
   }
   reset(); new ResizeObserver(layout).observe(screen); layout(); document.documentElement.lang=profile.language;localeSetup();startFrameLoop(); refreshMenuStatus();refreshPlayerProfile();refreshUiHead();showIntro();if(cloudConfigured()&&cloudLoadSession()){cloudResume();if(new URLSearchParams(location.search).has('purchase'))queueMicrotask(()=>{if(!playing)crystalStore();});}
