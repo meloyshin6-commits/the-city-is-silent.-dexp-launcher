@@ -18,3 +18,10 @@ for(const plan of plans)for(const mirror of [false,true])for(const extra of [fal
  for(const a of points)for(const b of [p(0,49),p(0,-45),p(0,0)]){const path=nav.route(a,b);assert.ok(path,'Room path unexpectedly disconnected');let prev=a;for(const q of path){assert.ok(nav.clear(prev,q));prev=q;}assert.deepEqual(prev,b);checks++;}
 }
 console.log('Indoor navigation routes checked:',checks);
+
+let pursuitChecks=0;
+for(const [a,b] of [[p(-60,0),p(60,0)],[p(60,0),p(-60,0)],[p(-60,45),p(60,45)]]){
+ const agent={...a};for(let i=0;i<600;i++){const before={...agent};n.pursue(agent,b,1/30);assert.ok(n.open(agent));assert.ok(n.clear(before,agent));assert.ok(Math.hypot(agent.x-before.x,agent.y-before.y)<=38/30+1e-7);pursuitChecks++;}assert.ok(Math.hypot(agent.x-b.x,agent.y-b.y)<=13.001);
+}
+const blocked=create([{x:-8,y:-70,w:16,h:150}]),agent=p(-60,0);for(let i=0;i<120;i++){blocked.pursue(agent,p(60,0),1/30);assert.deepEqual(agent,p(-60,0));}
+console.log('Indoor pursuit steps checked:',pursuitChecks);
