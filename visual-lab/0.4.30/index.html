@@ -1206,7 +1206,7 @@
   // Independent garage cooperative with authored footprints and service lanes.
   const mission02={
     secrets:[{id:'nw',x:150,y:78,kind:'ammo',name:'Спрятанный боезапас',bullets:24,cash:0},{id:'ne',x:2070,y:270,kind:'intel',name:'Заначка сторожа',bullets:0,cash:18,resource:'electronics',amount:2},{id:'sw',x:350,y:1480,kind:'med',name:'Запас первой помощи',bullets:0,cash:0,heal:30},{id:'se',x:2075,y:1440,kind:'supply',name:'Брошенный запас деталей',bullets:8,cash:8,resource:'metal',amount:3}],
-    height:1540,end:2320,start:{x:110,y:1300},crate:{x:460,y:1300},rescue:{x:1200,y:300},supply:{x:1880,y:800},exit:{x:2320,y:1300},population:86,
+    height:1540,end:2320,start:{x:190,y:1300},crate:{x:460,y:1300},rescue:{x:1200,y:300},supply:{x:1880,y:800},exit:{x:2320,y:1300},population:86,
     roads:[
       {w:86,pts:[[20,1300],[400,1300],[1200,1300],[1920,1300],[2460,1300]]},
       {w:82,pts:[[400,110],[400,300],[400,800],[400,1300],[400,1450]]},
@@ -1237,7 +1237,7 @@
       [520,1380,240,100,14,2,false,'Гаражи'],[865,1380,235,100,14,2,false,'Гаражи'],
       [1330,1380,460,100,16,2,false,'Гаражный ряд Ф']
     ],
-    cars:[[130,1270,42,17,'#66544b'],[590,565,42,17,'#536269'],[930,540,42,17,'#77705e'],[360,680,18,42,'#62675f'],[970,790,42,17,'#725e50'],[1245,650,18,42,'#49585b'],[1480,580,42,17,'#68514c'],[1735,565,40,17,'#626d6b'],[1970,1160,42,17,'#5b6362'],[680,1080,42,17,'#566267'],[1460,1100,42,17,'#756658'],[1880,1180,18,41,'#4e575a'],[320,1335,42,17,'#76634c'],[1080,1350,42,17,'#4d5b61']],
+    cars:[[345,1235,42,17,'#66544b'],[590,565,42,17,'#536269'],[930,540,42,17,'#77705e'],[360,680,18,42,'#62675f'],[970,790,42,17,'#725e50'],[1245,650,18,42,'#49585b'],[1480,580,42,17,'#68514c'],[1735,565,40,17,'#626d6b'],[1970,1160,42,17,'#5b6362'],[680,1080,42,17,'#566267'],[1460,1100,42,17,'#756658'],[1880,1180,18,41,'#4e575a'],[320,1335,42,17,'#76634c'],[1080,1350,42,17,'#4d5b61']],
     surfaces:[[60,80,275,650,'#77716a'],[475,75,650,665,'#706f67'],[1275,75,590,650,'#77736a'],[1970,80,160,670,'#6a6961'],[60,870,275,360,'#79736a'],[480,870,650,360,'#6c6860'],[1285,870,580,360,'#746e62'],[1970,875,155,330,'#666661'],[60,1370,1800,130,'#716e64'],[2190,1120,260,360,'#666963']],
     trees:[[62,260],[350,180],[470,200],[1130,200],[1580,195],[1860,180],[55,560],[345,580],[1100,550],[1570,570],[1850,565],[55,1040],[350,1040],[800,1060],[1130,1040],[1560,1010],[1860,1080],[2110,1140],[350,1420],[815,1420],[1850,1430],[2270,1460]],
     lamps:[[400,250],[750,300],[1180,400],[1580,300],[1910,560],[400,700],[820,800],[1250,800],[1700,800],[1900,1050],[400,1180],[780,1300],[1200,1180],[1550,1300],[2000,1300]],
@@ -2270,7 +2270,7 @@
       [[-111,-58,42,37,'bed'],[73,-58,39,37,'bed'],[-109,24,28,30,'cabinet'],[81,29,26,27,'cabinet']],
       [[-111,-60,38,45,'crate'],[75,-60,35,45,'shelf'],[-110,20,40,38,'crate'],[77,25,32,29,'desk']]
     ];
-    const selectedPlan=authoredMap===mission02?([[[-109,-61,34,46,'shelf'],[70,-60,40,29,'desk'],[-107,24,35,34,'crate'],[78,17,31,38,'cabinet']],[[-110,-60,44,35,'desk'],[75,-61,35,49,'shelf'],[-110,20,38,32,'crate'],[75,29,32,24,'table']],[],[[-111,-60,42,31,'desk'],[73,-60,36,47,'shelf'],[-110,22,34,33,'cabinet'],[76,20,33,38,'crate']]][type]):plans[type];const items=selectedPlan.map(([x,y,w,h,k])=>({x:mirror?-x-w:x,y,w,h,k}));if(hash(b.id+game.lootSeed)%3===0)items.push({x:mirror?35:-56,y:-6,w:21,h:15,k:'cabinet'});
+    const selectedPlan=authoredMap===mission02?([[[-110,-60,30,31,'tires'],[76,-61,30,36,'tireMachine'],[-107,15,35,28,'compressor'],[72,22,37,30,'workbench']],[[-110,-60,40,27,'workbench'],[76,-60,31,31,'toolbox'],[-108,-15,42,57,'engine'],[72,24,36,30,'shelf']],[],[[-110,-60,45,25,'workbench'],[74,-60,34,36,'toolbox'],[-108,-17,56,23,'garageCar'],[72,20,35,30,'compressor']]][type]):plans[type];const items=selectedPlan.map(([x,y,w,h,k])=>({x:mirror?-x-w:x,y,w,h,k}));if(authoredMap!==mission02&&hash(b.id+game.lootSeed)%3===0)items.push({x:mirror?35:-56,y:-6,w:21,h:15,k:'cabinet'});
     const room={type,items};roomLayoutCache.set(b.id,room);return room;
   }
   function roomOpen(x,y,r=5){return x>=-115+r&&x<=115-r&&y>=-70+r&&y<=80-r&&!roomLayout(game.room).items.some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r);}
@@ -2280,7 +2280,7 @@
   function roomClear(a,b){const d=distance(a,b),n=Math.max(1,Math.ceil(d/4));for(let i=1;i<n;i++)if(!roomOpen(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,0))return false;return true;}
   function nearDoor(p){return houses.find(b=>game.lootIds.has(b.id)&&distance(p,b.door)<15);}
   function nearFurniture(o,r=18){return Math.hypot(game.rx-clamp(game.rx,o.x,o.x+o.w),game.ry-clamp(game.ry,o.y,o.y+o.h))<r;}
-  function enterBuilding(b){if(!b||!playing||game.room||eventMode||game.flight||game.boarding||game.landing)return false;release();game.room=b;game.rx=0;game.ry=49;game.roomShots=[];game.doorCooldown=.5;game.lastDoor=b.id;if(!game.roomEnemies.has(b.id)){const count=game.missionLevel===1?0:hash(b.id+game.missionLevel*121)%Math.min(4,2+Math.floor(game.missionLevel/25));const spots=[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10]].filter(([x,y])=>roomOpen(x,y,7));game.roomEnemies.set(b.id,spots.slice(0,count).map(([x,y],i)=>({x,y,life:cfg().hp,maxLife:cfg().hp,angle:0,visualSeed:hash(b.id+i*67)})));}interact.hidden=true;transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');return true;}
+  function enterBuilding(b){if(!b||!playing||game.room||eventMode||game.flight||game.boarding||game.landing)return false;release();game.room=b;game.rx=0;game.ry=49;game.roomShots=[];game.doorCooldown=.5;game.lastDoor=b.id;if(!game.roomEnemies.has(b.id)){const count=authoredMap===mission02?(roomLayout(b).type===1?3:2):game.missionLevel===1?0:hash(b.id+game.missionLevel*121)%Math.min(4,2+Math.floor(game.missionLevel/25));const spots=(authoredMap===mission02?[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10],[0,10]]:[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10]]).filter(([x,y])=>roomOpen(x,y,7));game.roomEnemies.set(b.id,spots.slice(0,count).map(([x,y],i)=>({x,y,life:cfg().hp,maxLife:cfg().hp,angle:0,visualSeed:hash(b.id+i*67)})));}interact.hidden=true;transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');return true;}
   function exitBuilding(){const b=game.room;if(!b)return false;release();game.room=null;game.roomShots=[];game.lastDoor=b.id;game.doorCooldown=.6;const p=game.player,away=b.door.y>b.y+b.h/2?1:-1;let found=false;for(const d of [24,18,12,6,0]){for(const dx of [0,-12,12,-24,24])if(openAt(b.door.x+dx,b.door.y+away*d,8)){p.x=b.door.x+dx;p.y=b.door.y+away*d;found=true;break;}if(found)break;}p.angle=away>0?Math.PI/2:-Math.PI/2;p.visualAngle=p.angle;interact.hidden=true;transmit('Возвращаюсь на улицу.');return true;}
   function useDoor(){if(!playing||!game.room||game.flight||game.boarding||game.landing||eventMode)return;const room=roomLayout(game.room),near=room.items.find((o,i)=>!game.roomSearches.has(game.room.id+':'+i)&&nearFurniture(o,18));if(near){const i=room.items.indexOf(near);game.roomSearches.add(game.room.id+':'+i);const k=Object.keys(resourceNames)[hash(game.room.id*17+i+game.lootSeed)%5],n=1+(profile.pet==='Крыса-мародёр'?1:0);const received=fieldResource(k,n);addXP(5);feedback(received?resourceNames[k]+' +'+received:'ТАЙНИК ПУСТ');}}
   function autoEnterDoor(p,moving){if(isInteriorDistrict(cfg().district)||eventMode||!moving||game.doorCooldown>0)return false;const b=nearDoor(p);return !!b&&b.id!==game.lastDoor&&enterBuilding(b);}
@@ -3726,7 +3726,7 @@
        if(game.bossLoot){const l=game.bossLoot;if(enhancedVisuals())labLoot(l.x,l.y,'boss',25,15);else block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Мини-зомби'){drawInfected({x:px,y:py,angle:p.angle,walk:p.walk||0,motion:p.gait||0,visualSeed:4,companion:true,enemySkin:'Обычный'});}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.drone){const hx=p.x+20,hy=p.y-24+Math.sin(lookTime*5)*2;oval(hx,hy,12,4,'#727b7e');oval(hx,hy,4,4,'#d6ecec');for(const j of [-10,10])oval(hx+j,hy-3,6,1.5+Math.abs(Math.sin(lookTime*30))*2,'#a8b5b5');if(game.helperShots.length)oval(hx,hy,5,4,'#ffe6a3');}
-      if(game.boarding||game.evacuating&&game.flight){drawHelicopter(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME);if(game.boarding)marker(exit.x,exit.y,'#a5dac1','ПОСАДКА');}else if(game.flight){drawHelicopter(p.x,p.y,game.flight/FLIGHT_TIME);marker(p.x,p.y+22,'#a5dac1','ВЫСАДКА');}else if(game.landing){drawHelicopter(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME));}
+      const heliLayer=(x,y,alt,label)=>{const draw=()=>{drawHelicopter(x,y,alt);if(label)marker(x,y+(label==='ВЫСАДКА'?22:0),'#a5dac1',label);};if(authoredMap===mission02&&worldDepth)depth.push({y:y+2+alt*1500,draw});else draw();};if(game.boarding||game.evacuating&&game.flight){heliLayer(exit.x,exit.y,game.boarding?0:1-game.flight/FLIGHT_TIME,game.boarding?'ПОСАДКА':null);}else if(game.flight){heliLayer(p.x,p.y,game.flight/FLIGHT_TIME,'ВЫСАДКА');}else if(game.landing){heliLayer(game.landing.x,game.landing.y,Math.max(0,1-game.landing.remaining/LIFT_TIME),null);}
       if(game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;if(e.kind==='Сигнал SOS'&&e.x>camera-60&&e.x<camera+view+60)labSurvivor(e.x,e.y,1,0,true);marker(e.x,e.y,'#e8c77b',e.kind.toUpperCase()+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с');}
       const actors=game.people.filter(e=>e.x>camera-60&&e.x<camera+view+60&&e.y*scale+cameraY>-45&&e.y*scale+cameraY<height+65).map(e=>({...e,kind:'infected'}));
       if(!game.evacuating&&(!game.boarding||!game.boarding.playerInside)&&!game.flight)actors.push({...p,kind:'player'});
@@ -3795,7 +3795,19 @@
     ctx.fillStyle='#263438';ctx.fillRect(-22,-94,44,5);ctx.fillStyle=t.light;ctx.fillRect(-19,-93,38,2.4);
     ctx.fillStyle='#4b4c42';ctx.fillRect(-18,77,36,7);labRoomLine(-17,77,17,77,'#b8aa80',1.1);
   }
+  function garageFixture(o){
+    const {x,y,w,h,k}=o;if(!['garageCar','tires','tireMachine','compressor','engine','toolbox','workbench'].includes(k))return false;
+    ctx.save();if(k==='garageCar'){drawCar(x,y,w,h,'#666f66');ctx.strokeStyle='#30352f';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,w-6,h-6);}
+    else if(k==='tires'){for(let j=0;j<3;j++){const yy=y+7+j*8;oval(x+w/2,yy,w*.43,7,'#1c2526');oval(x+w/2,yy-2,w*.29,4,'#3c4442');oval(x+w/2,yy-2,w*.14,2.5,'#151c1e');}}
+    else if(k==='compressor'){block(x+2,y+h*.38,w-4,h*.45,7,'#7b6251','#4a3d35','#303633');oval(x+w*.5,y+h*.57,w*.42,h*.22,'#8b7360');block(x+w*.35,y+2,w*.4,10,8,'#515c58','#363e3c','#232c2c');oval(x+w*.65,y+4,3,3,'#c2bda8');}
+    else if(k==='tireMachine'){block(x+3,y+4,w-6,h-7,10,'#8d6951','#554438','#383c36');oval(x+w*.5,y+h*.48,w*.35,h*.25,'#202829');oval(x+w*.5,y+h*.48,w*.17,h*.12,'#69706a');block(x+w-8,y+2,5,h*.55,16,'#818d85','#424b49','#343c3b');}
+    else if(k==='engine'){block(x+4,y+10,w-8,h-16,7,'#8b8170','#49453c','#303734');block(x+7,y+13,w-14,h*.48,12,'#656e68','#3e4846','#2d3535');for(let j=0;j<4;j++){oval(x+10+j*(w-20)/3,y+17,3,3,'#252e2e');}ctx.strokeStyle='#a18862';ctx.lineWidth=1.5;ctx.strokeRect(x+3,y+5,w-6,h-10);}
+    else if(k==='toolbox'){block(x,y,w,h,13,'#8e5446','#563c34','#353735');for(let j=1;j<=4;j++){ctx.fillStyle='#b7aca0';ctx.fillRect(x+5,y+j*(h-4)/5-5,w-10,1.5);}}
+    else{block(x,y,w,h,10,'#85745c','#4d4940','#343a37');ctx.fillStyle='#596360';ctx.fillRect(x+3,y-3,9,8);for(let j=0;j<4;j++){labRoomLine(x+15+j*5,y+3,x+19+j*5,y+9,'#b8b9ad',1.2);}ctx.fillStyle='#935f44';ctx.fillRect(x+w-10,y-2,6,8);}
+    ctx.restore();return true;
+  }
   function labRoomFurniture(o,key,id,i){
+    if(garageFixture(o))return;
     const {x,y,w,h,k}=o,z=k==='shelf'||k==='cabinet'?15:k==='bed'?7:9;
     const px=x+z*.2,py=y-z*.56,base=y+h;
     const palettes={shelf:['#777d73','#414b49','#303b3d'],crate:['#897854','#5e513a','#3e392d'],desk:['#8e8067','#554b3c','#3b3830'],sofa:['#637169','#3d504a','#303e3b'],table:['#8c7d64','#544c3e','#3b362e'],bed:['#a4aaa2','#747e79','#46534f'],cabinet:['#8d9c97','#647570','#425753']};
@@ -3825,6 +3837,7 @@
     const room=roomLayout(game.room),id=game.room.id,key=labRoomTheme(room,id),t=labRoomThemes[key];
     labRoomFloor(t,id);labRoomWalls(t,key,id);
     for(const [i,o] of room.items.entries())labRoomFurniture(o,key,id,i);
+    if(authoredMap===mission02){ctx.save();for(const x of [-46,38]){ctx.fillStyle='#b6a16c55';ctx.fillRect(x,-65,2,122);}for(let j=0;j<5;j++){oval(-45+j*17,10+j%2*8,9,3,'#23292555');}ctx.fillStyle='#343d3d';ctx.fillRect(-46,-97,92,13);for(let j=0;j<4;j++)labRoomLine(-44,-95+j*3,44,-95+j*3,'#777b70',.8);ctx.restore();}
     // Flat loading/search station at the existing automatic pickup point (0,-35).
     ctx.fillStyle='#292e2d55';ctx.fillRect(-16,-42,32,14);ctx.strokeStyle='#c2ab724f';ctx.lineWidth=.7;ctx.setLineDash([3,3]);ctx.strokeRect(-15,-41,30,12);ctx.setLineDash([]);
     // Exit indicator is drawn dynamically using the shared street marker.
@@ -3842,11 +3855,11 @@
     ctx.save();ctx.fillStyle='#0d171ce8';ctx.fillRect(-77,-108,154,12);ctx.font='600 8px system-ui';ctx.textAlign='center';ctx.fillStyle=t.light;ctx.fillText(t.name.toUpperCase(),0,-99,148);ctx.restore();
   }
   function paintRoomBase(){if(enhancedVisuals()&&profile.graphics!=='low'){labPaintRoom();return;}        const room=roomLayout(game.room);ctx.fillStyle=['#494b46','#575044','#626b68','#454640'][room.type];ctx.fillRect(-125,-80,250,165);
-        texture(room.type===1?'wood':'concrete',-125,-80,250,165,.85);
+        texture(room.type===1&&authoredMap!==mission02?'wood':'concrete',-125,-80,250,165,.85);
         if(profile.graphics!=='low'){const wall='#74746a';block(-125,-80,250,6,29,wall,'#4b4c47','#333d3d');block(-125,-74,6,159,22,wall,'#4b4c47','#333d3d');block(119,-74,6,159,22,wall,'#4b4c47','#333d3d');block(-125,79,107,6,7,wall,'#4b4c47','#333d3d');block(18,79,107,6,7,wall,'#4b4c47','#333d3d');for(const x of [-78,58]){ctx.fillStyle='#1e3037';ctx.fillRect(x,-93,24,12);ctx.fillStyle='#94acaa';ctx.fillRect(x+2,-92,9,9);ctx.fillStyle='#596e74';ctx.fillRect(x+13,-92,9,9);polygon([[x,-78],[x+24,-78],[x+43,-42],[x+9,-42]],'#d8c79c16');}}
         ctx.strokeStyle='#77756a';ctx.lineWidth=6;ctx.strokeRect(-125,-80,250,165);
         if(room.type===2){ctx.strokeStyle='#333e3e55';ctx.lineWidth=.8;for(let a=-120;a<125;a+=20){ctx.beginPath();ctx.moveTo(a,-77);ctx.lineTo(a,80);ctx.stroke();}for(let a=-70;a<80;a+=20){ctx.beginPath();ctx.moveTo(-120,a);ctx.lineTo(120,a);ctx.stroke();}}
-        for(const o of room.items){const {x,y,w,h,k}=o;const palettes={shelf:['#7c8073','#414947','#343d3c'],crate:['#89714d','#5f4c38','#40392f'],desk:['#9c8565','#5f5140','#413b33'],sofa:['#53665c','#384940','#303a35'],table:['#8e7c61','#524a3d','#39352c'],bed:['#a4aaa2','#717c77','#414c49'],cabinet:['#9ba6a2','#65736f','#45524f']};block(x,y,w,h,k==='shelf'?17:9,...palettes[k]);texture(k==='crate'||k==='desk'?'wood':'concrete',x+2,y-5,w-4,h-4,.45);
+        for(const o of room.items){if(garageFixture(o))continue;const {x,y,w,h,k}=o;const palettes={shelf:['#7c8073','#414947','#343d3c'],crate:['#89714d','#5f4c38','#40392f'],desk:['#9c8565','#5f5140','#413b33'],sofa:['#53665c','#384940','#303a35'],table:['#8e7c61','#524a3d','#39352c'],bed:['#a4aaa2','#717c77','#414c49'],cabinet:['#9ba6a2','#65736f','#45524f']};block(x,y,w,h,k==='shelf'?17:9,...palettes[k]);texture(k==='crate'||k==='desk'?'wood':'concrete',x+2,y-5,w-4,h-4,.45);
           if(profile.graphics!=='low'&&k==='sofa'){block(x+2,y-3,w-4,7,9,'#6b8273','#3c5049','#303b35');block(x+1,y+2,5,h-6,6,'#708378','#3f534c','#344740');block(x+w-6,y+2,5,h-6,6,'#708378','#3f534c','#344740');}if(profile.graphics!=='low'&&k==='table'){block(x+w*.62,y+3,5,5,6,'#b29b70','#5e513d','#413c31');}if(k==='bed'){ctx.fillStyle='#c8ccc1';ctx.fillRect(x+4,y-4,w-8,9);ctx.fillStyle='#849a91';ctx.fillRect(x+3,y+10,w-6,h-15);}
           if(k==='shelf'){for(let a=5;a<h-4;a+=12){ctx.fillStyle='#222b2a';ctx.fillRect(x+4,y+a-8,w-8,4);for(let j=0;j<3;j++){ctx.fillStyle=['#857a55','#a3a99b','#556861'][j];ctx.fillRect(x+5+j*(w-10)/3,y+a-11,6,5);}}}
           if(k==='desk'){ctx.fillStyle='#273437';ctx.fillRect(x+7,y-4,14,9);ctx.fillStyle='#b8baa4';ctx.fillRect(x+25,y+3,8,6);}
@@ -4394,6 +4407,8 @@
           return{buildingOverlaps,vehicleOverlaps,roadClearance,seams,beyondBoundaryAlpha:beyond,lamps:missionLamps.length,lampsClear:missionLamps.every(([x,y])=>missionRoadEdge(x,y)>=8&&missionRoadEdge(x,y)<=12&&missionLotFree(x,y,12)),treeClear:missionTrees.every(([x,y])=>missionRoadEdge(x,y)>24&&missionLotFree(x,y,17))};
         }finally{ctx=previous;}
       },
+      garageRoomView(index){if(authoredMap!==mission02||!playing)return false;if(game.room)exitBuilding();const b=houses.filter(b=>game.lootIds.has(b.id))[index];if(!b)return false;game.flight=0;game.landing=null;Object.assign(game.player,b.door);const entered=enterBuilding(b);render();return entered;},
+      garageRoomExit(){return exitBuilding();},
       garagePlayAudit(){
         if(authoredMap!==mission02||!playing||game.room)throw Error('Start mission 02');
         // This test runs only on localhost with mapQA, in an isolated browser profile.
@@ -4403,11 +4418,11 @@
         // Verify the secrets are reachable before the gate is opened, grant rewards once, and never change the mission objective.
         const start=authoredMap.start,step=12,seen=new Set(),queue=[],key=(x,y)=>x+','+y;const add=(x,y)=>{const k=key(x,y);if(!seen.has(k)&&x<game.gate.x-18&&openAt(x,y,8)){seen.add(k);queue.push({x,y});}};add(start.x,start.y);for(let i=0;i<queue.length;i++){const q=queue[i];for(const [dx,dy] of [[step,0],[-step,0],[0,step],[0,-step]])if(pathClear(q,{x:q.x+dx,y:q.y+dy},8))add(q.x+dx,q.y+dy);}
         const savedSecrets={reserve:game.reserve,hp:p.hp,fieldCoins:game.fieldCoins,fieldXP:game.fieldXP,fieldResources:{...game.fieldResources},stage:game.stage};const secrets=[];for(const a of authoredMap.secrets){const reachable=queue.some(q=>distance(q,a)<18&&pathClear(q,a,8));if(!reachable||!openAt(a.x,a.y,8))throw Error('Unreachable secret '+a.id);moveTo(a);p.hp=Math.max(1,game.maxHp-35);const before=game.reserve,once=collectMapSecret(p),received=game.reserve===before+a.bullets&&game.secretTaken.has(a.id),duplicate=collectMapSecret(p);if(!once||!received||duplicate||game.stage!==savedSecrets.stage)throw Error('Secret reward or stage failure '+a.id);secrets.push({id:a.id,reachable,once,received,duplicate});}game.secretTaken.clear();game.reserve=savedSecrets.reserve;p.hp=savedSecrets.hp;game.fieldCoins=savedSecrets.fieldCoins;game.fieldXP=savedSecrets.fieldXP;game.fieldResources=savedSecrets.fieldResources;
-        const initial=game.people.length,boss=game.people.find(e=>e.boss),normal=game.people.find(e=>!e.boss),bStats={hp:boss.maxLife,damage:bossCfg().damage},baseHP=normal.maxLife;
+        if(game.bossLoot)throw Error('Premature boss trophy');const initial=game.people.length,boss=game.people.find(e=>e.boss),normal=game.people.find(e=>!e.boss),bStats={hp:boss.maxLife,damage:bossCfg().damage},baseHP=normal.maxLife;
         const rooms=[];
         for(const b of houses.filter(b=>game.lootIds.has(b.id))){
           moveTo(b.door);const entered=enterBuilding(b);if(!entered)throw Error('Cannot enter '+b.name);
-          const count=game.roomEnemies.get(b.id).length,pre=game.reserve;collectSearchLoot(b.id);const post=game.reserve;collectSearchLoot(b.id);const once=game.reserve===post;
+          const count=game.roomEnemies.get(b.id).length;if(count<(roomLayout(b).type===1?3:2))throw Error('Not enough garage infected '+b.name);const pre=game.reserve;collectSearchLoot(b.id);const post=game.reserve;collectSearchLoot(b.id);const once=game.reserve===post;
           exitBuilding();rooms.push({name:b.name,entered,exited:!game.room,exitOpen:openAt(p.x,p.y,8),once,received:post>pre,indoorEnemies:count});
         }
         game.stage=0;moveTo(crate);update(1/60);const supplyCollected=game.stage===1,task={...game.taskPoints[0]};
@@ -4415,7 +4430,7 @@
         moveTo({x:game.gate.x-40,y:gateY()});updateGate();const bossRequired=game.gate.active&&!game.gate.open;
         // Exercise the actual damage, death, reward and gate functions, without changing the boss health.
         let shotCount=0;while(game.people.includes(boss)&&shotCount<200){if(!game.clip){game.clip=Math.min(gun()[0],game.reserve);game.reserve-=game.clip;}if(!game.clip)break;game.cooldown=0;game.reload=0;shoot(boss);shotCount++;}
-        updateGate();const gateOpened=game.gate.open,remaining=game.people.filter(e=>!e.boss).length;
+        if(!game.bossLoot)throw Error('Missing boss trophy after kill');updateGate();const gateOpened=game.gate.open,remaining=game.people.filter(e=>!e.boss).length;
         moveTo(exit);update(1/60);const boarding=!!game.boarding;for(let i=0;i<720&&playing;i++)update(1/60);
         return{initial,baseHP,boss:bStats,rooms,secrets,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:game.gate.bossDead,gateOpened,remaining,boarding,won:game.lastResult===true,unlocked:profile.unlocked};
       },
