@@ -1318,6 +1318,7 @@
     });
     for(const c of authoredMap.cars){const [x,y,w,h,col]=c,k=1.22,a=[x-(k-1)*w/2,y-(k-1)*h/2,w*k,h*k,col];roadCars.push(a);carTiles[Math.floor(a[0]/1100)].push(a);}
     for(const [x,y,w,h] of authoredMap.barricades){if(!missionLotFree(x+w/2,y+h/2,Math.hypot(w,h)/2+3))continue;const a=[x,y,w,h,'#847b67','blockade'];roadCars.push(a);carTiles[Math.floor(x/1100)].push(a);}
+    for(const [x,y,w,h,kind] of authoredMap.props||[]){const a=[x,y,w,h,'#626964','prop:'+kind];roadCars.push(a);carTiles[Math.floor(x/1100)].push(a);}
     planMissionScenery();
   }
   function buildDistrict(level){
@@ -3621,11 +3622,26 @@
   }
   function missionLampPower(x,y,t=lookTime){const seed=hash(x+y),first=x===missionLamps[0]?.[0]&&y===missionLamps[0]?.[1];if(seed%5===0&&!first)return 0;const faulty=first||seed%3===1,u=(t+seed%17*.19)%6;return faulty?(u<.12||u>.29&&u<.46||u>3.7&&u<4.1?.08:u<.7?.5:1):1;}
   function drawMissionPole(x,y){ctx.save();ctx.fillStyle='#605e56';ctx.fillRect(x-4,y-3,8,5);const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-37,4,37);ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-36);ctx.quadraticCurveTo(x,y-42,x+9,y-41);ctx.stroke();ctx.fillStyle='#333b3c';ctx.fillRect(x+5,y-44,11,4);ctx.fillStyle='#85867b';ctx.fillRect(x+6,y-40,9,2);const power=missionLampPower(x,y);if(power>0){ctx.globalAlpha=power;if(profile.graphics!=='low'&&power>.1){ctx.globalCompositeOperation='screen';globalThis.VarsRoomLighting?.streetLamp(ctx,x+9,y-41,y,1);}ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(x+10,y-40,4,1.4,0,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  function drawDistrictProp(x,y,w,h,kind){
+    ctx.save();oval(x+w*.52,y+h,w*.57,Math.max(3,h*.25),'#121b1e68');
+    if(kind==='ambulance'||kind==='military'){drawCar(x,y,w,h,kind==='ambulance'?'#b2b5aa':'#626952');if(kind==='ambulance'){ctx.fillStyle='#934a43';ctx.fillRect(x+w*.47,y-3,w*.11,h*.8);ctx.fillRect(x+w*.37,y+h*.15,w*.31,3);ctx.fillStyle='#536d83';ctx.fillRect(x+w*.28,y-8,w*.18,3);}else{ctx.fillStyle='#353c34';ctx.fillRect(x+w*.13,y-3,w*.35,h*.65);ctx.strokeStyle='#9b9b7a';ctx.strokeRect(x+w*.13,y-3,w*.35,h*.65);}}
+    else if(kind==='container'||kind==='wagon'){const z=kind==='wagon'?20:17;block(x,y,w,h,z,kind==='wagon'?'#62554b':'#766252','#484b44','#2b3536');const yy=y+h-z*.56;ctx.strokeStyle='#a6a08a55';ctx.lineWidth=.9;for(let i=5;i<w-4;i+=6){ctx.beginPath();ctx.moveTo(x+i,yy);ctx.lineTo(x+i,y+h-1);ctx.stroke();}if(kind==='wagon')for(const i of [.14,.85])oval(x+w*i,y+h+1,6,3,'#1b2529');}
+    else if(kind==='medicalTent'){const z=15;polygon([[x,y+h],[x+w,y+h],[x+w,y+h-z],[x+w*.5,y+h-z-8],[x,y+h-z]],'#7d8778');polygon([[x,y-z],[x+w*.5,y-z-8],[x+w*.5,y+h-z-8],[x,y+h-z]],'#a3aa91');polygon([[x+w*.5,y-z-8],[x+w,y-z],[x+w,y+h-z],[x+w*.5,y+h-z-8]],'#626e63');ctx.fillStyle='#302f2c';ctx.fillRect(x+w*.44,y+h-10,w*.12,10);ctx.fillStyle='#963f39';ctx.fillRect(x+w*.22,y+h-10,3,8);ctx.fillRect(x+w*.22-3,y+h-8,9,3);}
+    else if(kind==='crane'){block(x,y,w,h,7,'#797263','#4f544d','#353b38');ctx.strokeStyle='#b2a16c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+w*.5,y+h*.55);ctx.lineTo(x+w*.5,y-28);ctx.lineTo(x+w+25,y-35);ctx.stroke();ctx.strokeStyle='#2e3838';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+w+25,y-35);ctx.lineTo(x+w+25,y-7);ctx.stroke();}
+    else if(kind==='playset'){ctx.strokeStyle='#868b78';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+4,y-12);ctx.lineTo(x+w-4,y-12);ctx.lineTo(x+w,y+h);ctx.stroke();ctx.strokeStyle='#555b50';ctx.lineWidth=1.2;for(const dx of [w*.35,w*.65]){ctx.beginPath();ctx.moveTo(x+dx,y-12);ctx.lineTo(x+dx,y+h-6);ctx.stroke();}ctx.fillStyle='#65594c';ctx.fillRect(x+w*.30,y+h-6,w*.4,5);}
+    else{block(x,y,w,h,kind==='kiosk'?20:kind==='blockade'?9:13,kind==='kiosk'?'#7d7566':'#858276','#4b5350','#303a3a');ctx.strokeStyle='#a6a28c';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,w-6,h-6);if(kind==='kiosk'){ctx.fillStyle='#384b50';ctx.fillRect(x+6,y+h-10,w-12,7);}else if(kind==='blockade'){ctx.fillStyle='#b69f65';for(let i=5;i<w-5;i+=10)ctx.fillRect(x+i,y+h-4,4,3);}else{ctx.fillStyle='#323d3c';ctx.fillRect(x+w*.25,y+h*.3,w*.5,5);}}
+    ctx.restore();
+  }
+  function paintDistrictGround(left,right){
+    const n=levelIdForMap();if(n===6){ctx.fillStyle='#344d57';ctx.fillRect(left,0,right-left,48);ctx.fillStyle='#777e76';ctx.fillRect(left,48,right-left,7);ctx.strokeStyle='#687d7b80';ctx.lineWidth=1;for(let y=8;y<45;y+=9){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}}
+    if(n===7){const y=1474,a=60,b=1690;ctx.fillStyle='#5c574d';ctx.fillRect(a,y-23,b-a,46);ctx.strokeStyle='#393c37';ctx.lineWidth=3;for(let x=a;x<b;x+=15){ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();}for(const yy of [y-13,y+13]){ctx.strokeStyle='#8e928c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.stroke();}}
+  }
   function paintMission01(tile){
     const base=tile*1100,left=Math.max(0,base-4),right=Math.min(exit.x+140,base+1104);ctx.save();ctx.translate(-base,0);ctx.beginPath();ctx.rect(left,0,Math.max(0,right-left),worldHeight);ctx.clip();
     ctx.fillStyle='#68645e';ctx.fillRect(left,0,right-left,worldHeight);texture('lab-earth',left,0,right-left,worldHeight,.22);
     for(const [x,y,w,h,col] of authoredMap.surfaces){const park=col==='#52634c';ctx.fillStyle=park?'#626751':(hash(x+y)%2?'#77736c':'#6b6965');ctx.fillRect(x,y,w,h);texture(park?'lab-earth':'concrete',x,y,w,h,park?.34:.23);if(!park){ctx.strokeStyle='#3c3d3c38';ctx.lineWidth=.7;for(let u=x+38;u<x+w;u+=38){ctx.beginPath();ctx.moveTo(u,y);ctx.lineTo(u,y+h);ctx.stroke();}for(let v=y+38;v<y+h;v+=38){ctx.beginPath();ctx.moveTo(x,v);ctx.lineTo(x+w,v);ctx.stroke();}}}
     if(campaignArtActive())paintGarageGroundDetail();
+    paintDistrictGround(left,right);
     const trace=r=>{ctx.beginPath();ctx.moveTo(...r.pts[0]);for(const pt of r.pts.slice(1))ctx.lineTo(...pt);};
     ctx.lineCap='round';ctx.lineJoin='round';
     // Paint each complete network layer before the next; never outline individual asphalt strips.
@@ -3820,7 +3836,7 @@
     const depth=[];const worldDepth=wideMission();if(worldDepth)for(const [x,y] of missionLamps){if(x<camera-55||x>camera+view+55||y*scale+cameraY<-45||(y-48)*scale+cameraY>height+50)continue;depth.push({y,draw:()=>drawMissionPole(x,y)});}
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x+w<camera-80||x>camera+view+80||(wideMission()&&(y+h)*scale+cameraY<-80)||(wideMission()&&y*scale+cameraY>height+100))continue;
-      const draw=()=>{if(kind==='blockade'){
+      const draw=()=>{if(kind?.startsWith('prop:')){drawDistrictProp(x,y,w,h,kind.slice(5));}else if(kind==='blockade'){
         // This footprint is a barricade, not a stretched vehicle model.
         block(x,y,w,h,7,'#686964','#434846','#303637');
         const count=Math.max(1,Math.ceil(h/27));
