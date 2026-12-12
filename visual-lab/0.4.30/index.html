@@ -1149,7 +1149,7 @@
           const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
         }
       }
-      for(let j=0;j<(mode==='cottages'?2:4);j++){const k=hash(seed+j*881),wx=base+95+j*245+k%40,w=32+k%15,h=13+k%6,yy=streetCenter(st,wx-base)+(k%2?1:-1)*(zone.width/2-13)-h/2;
+      for(let j=0;j<(mode==='cottages'?2:4);j++){const k=hash(seed+j*881),wx=base+95+j*245+k%40,w=34+k%11,h=Math.round(w/(2.25+(k%5)*.1)),yy=streetCenter(st,wx-base)+(k%2?1:-1)*(zone.width/2-13)-h/2;
         if(wx<350||wx>exit.x-430||Math.abs(wx-busX)<110||overlaps(wx,yy,w,h,12)||cc.some(c=>wx<c[0]+c[2]+10&&wx+w>c[0]-10&&yy<c[1]+c[3]+10&&yy+h>c[1]-10))continue;
         const car=[wx,yy,w,h,cars[k%cars.length][4]];roadCars.push(car);cc.push(car);
       }
@@ -1199,20 +1199,24 @@
  function configureMap(level){
    const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
    busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);buildDistrict(level);
-   const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return {y:streetCenter(st,wx-i*1100),w:st.width};};
+   const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return st?{y:streetCenter(st,wx-i*1100),w:st.width}:null;};
    const freeRect=(x,y,w,h)=>!houses.some(b=>x<b.x+b.w+3&&x+w>b.x-3&&y<b.y+b.h+3&&y+h>b.y-(b.i>=6?b.z*.56:0)-3)&&!roadCars.some(b=>x<b[0]+b[2]+3&&x+w>b[0]-3&&y<b[1]+b[3]+3&&y+h>b[1]-3);
    let placement=null;
-   for(const dx of [0,-15,15,-30,30,-45,45,-60,60,-90,90,-120,120]){
-     const x=busX+dx,mid=(roadAt(x+4).y+roadAt(x+96).y)/2;
-     for(const dy of [0,-5,5,-10,10,-15,15]){
-       const y=Math.round(mid-12+dy);
-       if([0,15,30,45,60,75,90,100].every(d=>{const a=roadAt(x+d);return Math.abs(y+12-a.y)+12<=a.w/2;})&&freeRect(x,y,100,24)){placement={x,y};break;}
-     }
-     if(placement)break;
-   }
-   if(!placement)placement={x:busX,y:Math.round(roadAt(busX+43).y-12)};
-   bus[0]=placement.x;bus[1]=placement.y;barrier[0]=placement.x+90;barrier[1]=placement.y;
-   function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
+   const offsets=[0];for(let d=10;d<=Math.min(650,Math.floor(c.end*.20));d+=10)offsets.push(-d,d);
+    for(const dx of offsets){
+      const x=busX+dx;if(x<420||x+110>exit.x-430)continue;
+      const first=roadAt(x),last=roadAt(x+100);if(!first||!last)continue;
+      const mid=(first.y+last.y)/2;
+      for(const dy of [0,-4,4,-8,8,-12,12]){
+        const y=Math.round(mid-12+dy);
+        if(Array.from({length:26},(_,i)=>i*4).every(d=>{const a=roadAt(x+d);return a&&y-6>=a.y-a.w/2&&y+27<=a.y+a.w/2;})&&freeRect(x,y,100,24)){placement={x,y};break;}
+      }
+      if(placement)break;
+    }
+    if(placement){busX=placement.x;bus[0]=placement.x;bus[1]=placement.y;barrier[0]=placement.x+90;barrier[1]=placement.y;}
+    else{bus[0]=barrier[0]=-10000;bus[1]=barrier[1]=-10000;}
+    supply.x=busX+110;supply.y=345;
+    function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
  }
@@ -2844,10 +2848,17 @@
   }
   // Check the full decoration footprint, including the visible canopy and shadows.
   function sceneryFits(tile,street,x,y,left=12,right=12,up=16,down=6){
-    for(const dx of [-left,0,right])for(const dy of [-up,0,down]){
-      const xx=x+dx,yy=y+dy;
-      if(xx<0||xx>1100||!roadside(street,xx,yy,3)||!openAt(tile*1100+xx,yy,3))return false;
+    const x0=x-left,x1=x+right,y0=y-up,y1=y+down,base=tile*1100;
+    if(x0<3||x1>1097||y0<58||y1>532)return false;
+    for(let xx=x0;xx<=x1+.001;xx+=Math.min(3,x1-x0||3)){
+      const b=streetBounds(street,xx);if(y1>=b.top-3&&y0<=b.bottom+3)return false;
     }
+    const edge=streetBounds(street,x1);if(y1>=edge.top-3&&y0<=edge.bottom+3)return false;
+    if(street.lanes.some(l=>y1>=l.y-l.width/2-13&&y0<=l.y+l.width/2+13))return false;
+    if(street.connectors.some(c=>x1>=c.x-c.width/2-13&&x0<=c.x+c.width/2+13&&y1>=c.from-3&&y0<=c.to+3))return false;
+    if((houseTiles[tile]||[]).some(b=>{const z=buildingVisualHeight(b,street.kind);return base+x1>=b.x-6&&base+x0<=b.x+b.w+z*.2+8&&y1>=b.y-z*.56-6&&y0<=b.y+b.h+8;}))return false;
+    if((carTiles[tile]||[]).some(a=>base+x1>=a[0]-8&&base+x0<=a[0]+a[2]+8&&y1>=a[1]-10&&y0<=a[1]+a[3]+8))return false;
+    for(const xx of [x0,x,x1])for(const yy of [y0,y,y1])if(!openAt(base+xx,yy,3))return false;
     return true;
   }
   function labVegetation(tile,street,district){
@@ -2993,7 +3004,7 @@
     }
   }
   function paintStaticTile(tile,district,theme,chapter,p,cached){
-    const zone=SECTORS[district];ctx.fillStyle=zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1||district===0?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
+    const zone=SECTORS[district];ctx.fillStyle=district===0?'#555954':zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
     const street=streetTiles[tile];if(street){
       // Opaque road geometry: avoid CanvasPattern strokes, including on iOS.
       ctx.save();
@@ -3038,7 +3049,7 @@
       const b={...original,z:buildingVisualHeight(original,district)};
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
       // Draw a compact foundation entirely under the building footprint, not over the road.
-      ctx.save();ctx.fillStyle=district===7?'#747d7e':'#575c59';ctx.fillRect(x,y,w,h);ctx.restore();
+      ctx.save();ctx.fillStyle=district===7?'#747d7e':'#575c59';ctx.fillRect(x,y,w,h);texture('concrete',x,y,w,h,.48);ctx.restore();
       ctx.save();if(!cached&&playing&&p.x>b.x-12&&p.x<b.x+w+z*.2+12&&p.y>=y-z*.56-12&&p.y<y+3)ctx.globalAlpha=.55;
       if(enhancedVisuals()&&profile.graphics!=='low'){labContact(x,y+h,w,Math.min(11,z*.3+3));const ao=ctx.createLinearGradient(x-5,y,x+2,y);ao.addColorStop(0,'#07121900');ao.addColorStop(1,'#07121966');ctx.fillStyle=ao;ctx.fillRect(x-5,y,7,h);}
       block(x,y,w,h,z,index%3===0?theme[0]:theme[1],'#252827','#1b2021');
@@ -3090,7 +3101,7 @@
         for(let i=0;i<count;i++){const yy=y+i*h/count,hh=h/count;block(x+2,yy+2,w-4,Math.max(4,hh-4),5,color,'#454943','#323735');ctx.fillStyle='#baab78';ctx.fillRect(x+4,yy+hh/2-1,w-8,2);}
       }else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}
     }
-    if(busX<camera+view+200 && busX>camera-450){
+    if(bus[0]<camera+view+200 && bus[0]>camera-450){
       block(...barrier,8,'#676760','#494840','#373936');
       const [bx,by,bw,bh]=bus;
       oval(bx+bw*.5,by+bh, bw*.52,7,'#10171966');
@@ -3099,8 +3110,8 @@
       ctx.fillStyle='#32383a';ctx.fillRect(bx+5,by-2,7,19);ctx.fillRect(bx+bw-10,by-2,5,19);
       ctx.fillStyle='#566468';for(let j=0;j<6;j++){ctx.fillRect(bx+15+j*10,by-2,7,5);ctx.fillRect(bx+15+j*10,by+12,7,5);}
       ctx.fillStyle='#a39a80';ctx.fillRect(bx+15,by+4,bw-30,6);
-      if(playing&&!game.stock){if(enhancedVisuals())labLoot(supply.x,supply.y,'ammo',22,13);else{block(supply.x-10,supply.y-6,20,12,8,'#b6a16c','#75613f','#463d2a');ctx.fillStyle='#d4b978';ctx.fillRect(supply.x-7,supply.y-10,14,3);}}
-    }
+      }
+    if(playing&&!game.stock&&supply.x>camera-60&&supply.x<camera+view+60){if(enhancedVisuals())labLoot(supply.x,supply.y,'ammo',22,13);else{block(supply.x-10,supply.y-6,20,12,8,'#b6a16c','#75613f','#463d2a');ctx.fillStyle='#d4b978';ctx.fillRect(supply.x-7,supply.y-10,14,3);}}
     if(playing&&game.gate.x>camera-80&&game.gate.x<camera+view+80){
       const g=game.gate,x=g.x;ctx.fillStyle='#444b49';ctx.fillRect(x-13,55,26,480);
       ctx.fillStyle='#252b2b';ctx.fillRect(x-12,225,24,145);
