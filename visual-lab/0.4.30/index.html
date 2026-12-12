@@ -1072,6 +1072,7 @@
   const barrier=[busX+90,273,10,24];
   function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
   function streetCenter(st,x){
+    if(st.authored)return authoredStreetY(st.base+x);
     const t=Math.max(0,Math.min(1100,x))/1100*3,i=Math.min(2,Math.floor(t)),u=t-i;
     return st.bends[i]+(st.bends[i+1]-st.bends[i])*(u*u*(3-2*u));
   }
@@ -1151,6 +1152,32 @@
     7:[[210,545,885],[325,760],[140,440,845],[270,610,945],[180,505,800],[350,815],[155,380,680,930],[250,575,870],[200,690],[160,465,740,955]]
   };
   const outdoorBendPatterns=[[0,1,-1,0],[0,-1,-1,0],[0,1,1,0],[0,-1,1,0],[0,.35,-1,0],[0,-.7,.3,0],[0,1,.2,0],[0,-.2,-1,0],[0,.65,-.65,0],[0,-.85,.85,0]];
+  // Mission 01: authored world coordinates. Tiles are only rendering/collision buckets.
+  const mission01={
+    road:[[0,290],[320,290],[480,260],[690,260],[850,300],[1030,300],[1150,265],[1450,265],[1580,295],[1770,295],[1900,290],[2480,290]],
+    sideRoads:[{w:46,pts:[[390,276],[390,130],[720,130]]},{w:46,pts:[[1040,300],[1040,425],[1430,425]]},{w:52,pts:[[1730,295],[1730,150],[2010,150]]}],
+    buildings:[
+      [52,88,235,112,19,0,false,'Жилой дом'],[62,407,188,100,20,1,false,'Жилой дом'],
+      [445,65,116,39,12,2,false,'Гаражи'],[595,65,101,41,10,2,false,'Гаражи'],
+      [480,161,180,38,12,3,true,'Аптека',570,219],
+      [350,405,114,85,14,4,false,'Котельная'],[715,406,210,104,20,0,true,'Дворовый дом',820,365],
+      [895,81,140,112,24,5,false,'Школа'],[1190,83,225,104,21,3,true,'Магазин',1300,212],
+      [1100,476,115,47,10,2,false,'Хозяйственный корпус'],[1270,476,133,45,10,2,false,'Гараж'],
+      [1505,67,137,100,17,1,false,'Мастерская'],[1820,62,175,48,11,2,false,'Склад'],
+      [1775,385,235,125,23,0,false,'Администрация']
+    ],
+    cars:[[312,322,39,16,'#655b4b'],[600,279,40,16,'#43545b'],[952,318,37,15,'#68514a'],[1165,412,41,17,'#596268'],[1510,302,39,16,'#565956'],[1835,264,42,17,'#49565a']],
+    surfaces:[[35,230,250,19,'#686b60'],[480,335,210,63,'#4c5947'],[685,63,165,120,'#62645c'],[1100,365,330,41,'#67665b'],[1455,365,182,125,'#4d5d4a'],[2075,208,365,185,'#686e65']]
+  };
+  function authoredStreetY(x){const pts=mission01.road;let i=1;while(i<pts.length-1&&x>pts[i][0])i++;const a=pts[i-1],b=pts[i],u=Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*u*u*(3-2*u);}
+  function buildMission01(){
+    houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=interiorRooms.length=0;
+    for(let i=0;i<tileCount;i++){houseTiles.push([]);carTiles.push([]);streetTiles.push({authored:true,base:i*1100,bends:[290,290,290,290],width:76,lanes:[],connectors:[],alleys:[],seed:hash(1001+i),kind:0});}
+    mission01.buildings.forEach(([x,y,w,h,z,style,enterable,name,dx,dy],id)=>{
+      const tile=Math.floor(x/1100),i=y>300?6+id%5:id%6,b={id:9000+id,x,y,w,h,z,i,style,detail:id+7,enterable,name,door:{x:dx??x+w/2,y:dy??y+h+18}};houses.push(b);houseTiles[tile].push(b);
+    });
+    for(const c of mission01.cars){const a=[...c];roadCars.push(a);carTiles[Math.floor(a[0]/1100)].push(a);}
+  }
   function buildDistrict(level){
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=interiorRooms.length=0;
     const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter];
@@ -1247,7 +1274,7 @@
  const cfg=()=>{const c=LEVELS[(game?.missionLevel||selectedLevel)-1],d=game?.difficulty||0;if(!d)return c;const factor=difficulties[d][1];return {...c,hp:c.hp*factor,damage:Math.round(c.damage*factor),xp:Math.round(c.xp*difficulties[d][2]),cash:c.cash,interval:c.interval/factor};};
  function configureMap(level){
    const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
-   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}buildDistrict(level);
+   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}if(level===1)buildMission01();else buildDistrict(level);
    const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return st?{y:streetCenter(st,wx-i*1100),w:st.width}:null;};
    const freeRect=(x,y,w,h)=>!houses.some(b=>x<b.x+b.w+3&&x+w>b.x-3&&y<b.y+b.h+3&&y+h>b.y-(b.i>=6?b.z*.56:0)-3)&&!roadCars.some(b=>x<b[0]+b[2]+3&&x+w>b[0]-3&&y<b[1]+b[3]+3&&y+h>b[1]-3);
    let placement=null;
@@ -1903,7 +1930,7 @@
     legalLink('Авторские права · условия использования','purchase-terms.html#copyright',panel);
     btn('Назад к настройкам',settings);
   }
-  function settings(){openPanel('НАСТРОЙКИ');panel.classList.add('gm-settings-panel');armoryItems=null;item('Язык','Язык интерфейса',localeNames[profile.language],languagePanel);item('Графика','Экономия ресурсов / баланс / качество',({low:'Низкая',normal:'Средняя',high:'Высокая'})[profile.graphics||'normal'],()=>{profile.graphics=({low:'normal',normal:'high',high:'low'})[profile.graphics||'normal'];save();layout();settings();});if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});item('Стиль музыки','Только меню: тёмная музыка / оригинальный 8-бит',profile.musicStyle==='retro'?'Ретро':'Динамический',()=>{unlockAudio();profile.musicStyle=profile.musicStyle==='retro'?'dynamic':'retro';save();settings();});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const about=document.createElement('button');about.type='button';about.className='gm-legal';about.textContent='Об игре';about.onclick=aboutGame;panel.append(about);const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · © 2026 VΛRDEN Studio. Все права на оригинальные материалы защищены. Сторонние компоненты используются на условиях соответствующих лицензий.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация не требуется. При добровольном входе в профиль можно отправить резервную копию прогресса в Supabase. Для входа сервис обрабатывает электронную почту и пароль; игровые настройки остаются на устройстве. ЮKassa подключена для ограниченного тестирования покупок. Общедоступный приём платежей пока не открыт. Подтверждённые покупки и купленные кристаллы учитываются сервером. Уведомления об оплате отправляются через Google; налоговый чек формируется отдельно. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');legalLink('Полная политика конфиденциальности','privacy.html',panel);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',panel);legalLink('Реквизиты продавца и контакты','seller.html',panel);btn('Назад к настройкам',settings);};panel.append(legal);}
+  function settings(){openPanel('НАСТРОЙКИ');panel.classList.add('gm-settings-panel');armoryItems=null;if(developerCampaignAccess)btn('Режим разработчика',developerPanel);item('Язык','Язык интерфейса',localeNames[profile.language],languagePanel);item('Графика','Экономия ресурсов / баланс / качество',({low:'Низкая',normal:'Средняя',high:'Высокая'})[profile.graphics||'normal'],()=>{profile.graphics=({low:'normal',normal:'high',high:'low'})[profile.graphics||'normal'];save();layout();settings();});if(nativeAds)btn('Диагностика рекламы',()=>{openPanel('РЕКЛАМА · ДИАГНОСТИКА');msg('Последний результат: '+lastAdStatus);msg('Награда начисляется только после подтверждения SDK. При ошибке сделай скриншот этого экрана.');btn('Назад к настройкам',settings);});btn('Настроить управление',controlEditor);btn('Сюжетные сцены',storyArchive);btn('Проверить звук и вибрацию',()=>{unlockAudio();zombieVoice({elite:true},.12);buzz(100);});item('Стиль музыки','Только меню: тёмная музыка / оригинальный 8-бит',profile.musicStyle==='retro'?'Ретро':'Динамический',()=>{unlockAudio();profile.musicStyle=profile.musicStyle==='retro'?'dynamic':'retro';save();settings();});for(const [k,name] of [['music','Музыка'],['sfx','Звуковые эффекты'],['vibration','Вибрация']])item(name,k==='vibration'?'Зависит от поддержки браузера':'Настройка сохраняется',profile[k]?'Вкл.':'Выкл.',()=>{profile[k]=!profile[k];save();settings();});const about=document.createElement('button');about.type='button';about.className='gm-legal';about.textContent='Об игре';about.onclick=aboutGame;panel.append(about);const legal=document.createElement('button');legal.className='gm-legal';legal.textContent='Конфиденциальность и права';legal.onclick=()=>{openPanel('КОНФИДЕНЦИАЛЬНОСТЬ И ПРАВА');msg('The City Is Silent · © 2026 VΛRDEN Studio. Все права на оригинальные материалы защищены. Сторонние компоненты используются на условиях соответствующих лицензий.');msg('Игровые сохранения, кристаллы, настройки и счётчики рекламы хранятся локально. Регистрация не требуется. При добровольном входе в профиль можно отправить резервную копию прогресса в Supabase. Для входа сервис обрабатывает электронную почту и пароль; игровые настройки остаются на устройстве. ЮKassa подключена для ограниченного тестирования покупок. Общедоступный приём платежей пока не открыт. Подтверждённые покупки и купленные кристаллы учитываются сервером. Уведомления об оплате отправляются через Google; налоговый чек формируется отдельно. Веб-версия размещена на GitHub Pages; хостинг может обрабатывать технические данные соединения.');msg('В Android-версии добровольная реклама с вознаграждением предоставляется Yandex Mobile Ads SDK. При запросе и показе рекламы Яндекс может обрабатывать IP-адрес, сведения об устройстве и приложении, рекламные идентификаторы, технические события показа и взаимодействия для подбора рекламы, измерения и предотвращения мошенничества. Персонализация и отслеживание местоположения отключены.');msg('Рекламные запросы не инициируются до разрешения игрока. Можно отключить дальнейшие запросы в этом разделе; это не мешает прохождению игры. За завершённый просмотр начисляются 3 кристалла, не более 5 раз за непройденный уровень. Сведения о ранее обработанных данных регулируются политикой Яндекса: https://yandex.ru/legal/confidential/');if(nativeAds)btn(profile.adsAllowed===false?'Разрешить добровольную рекламу (подтверждение при просмотре)':'Отключить добровольную рекламу',()=>{profile.adsAllowed=profile.adsAllowed===false?null:false;save();settings();});msg('Удалить локальный прогресс и настройки можно через очистку данных сайта или приложения.');legalLink('Полная политика конфиденциальности','privacy.html',panel);legalLink('Пользовательское соглашение · покупка и возврат','purchase-terms.html',panel);legalLink('Реквизиты продавца и контакты','seller.html',panel);btn('Назад к настройкам',settings);};panel.append(legal);}
 
   // Cloud backup preview. Set public URL/key only after backend and privacy review.
   const CLOUD_CONFIG={url:'https://xvbwidnnbwvngvnzxbko.supabase.co',publishableKey:'sb_publishable_FZ9DImwUg7r8fZE1Zp7kzg_qZkQiu70'};
@@ -2071,7 +2098,14 @@
   function uiSelectNav(id){for(const b of uiNav.querySelectorAll('[data-ui-page]')){const active=b.dataset.uiPage===id;b.classList.toggle('is-current',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}}
   function uiNavButton(label,id,icon,fn,existing=null){const b=existing||document.createElement('button');b.type='button';b.dataset.uiPage=id;b.innerHTML=uiIcon(icon);const t=document.createElement('span');t.textContent=label;b.append(t);if(['skills','armory','shop','base'].includes(id))addNoticeDot(b);b.onclick=()=>{fn();uiSelectNav(id);};uiExtra.append(b);return b;}
   uiNavButton('Главная','home','profile',()=>{if(!panel.hidden){armoryPreview=null;if(mapResize){mapResize.disconnect();mapResize=null;}panel.hidden=true;}});uiNavButton('Кампания','campaign','play',()=>{eventMode=false;showLevels(screen.dataset.scene==='result'&&game.lastResult===false?game.missionLevel:profile.unlocked);});uiNavButton('Арсенал','armory','armory',()=>{activeTab='Оружие';armory();},get('[data-armory]'));uiNavButton('Навыки','skills','skills',skillsPanel);uiNavButton('Магазин','shop','crystal',crystalStore);uiNavButton('База','base','armor',basePanel);uiNavButton('Настройки','settings','settings',settings,get('[data-settings]'));uiSelectNav('home');
-  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);
+  function developerPanel(){
+    if(!developerCampaignAccess)return;openPanel('РЕЖИМ РАЗРАБОТЧИКА');msg('Тестовая версия · прямой запуск любой миссии · отдельное сохранение');
+    const select=document.createElement('select');select.setAttribute('aria-label','Выбрать тестовый уровень');select.style.cssText='width:100%;min-height:42px;padding:8px;background:#233233;color:#fff;border:1px solid #657b74;border-radius:5px';
+    for(const c of LEVELS){const option=document.createElement('option');option.value=c.n;option.textContent=c.n+' · '+SECTORS[c.chapter].name+' · '+c.task.title+(c.n===1?' [ручная карта]':'');select.append(option);}select.value=String(selectedLevel);panel.append(select);
+    btn('Запустить выбранный уровень',()=>{selectedLevel=Number(select.value);chosenDifficulty=0;eventMode=false;panel.hidden=true;start();});
+    btn('Карта кампании',()=>showLevels(Number(select.value)));
+  }
+  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);if(developerCampaignAccess){const dev=document.createElement('button');dev.type='button';dev.textContent='Режим разработчика';dev.onclick=developerPanel;uiActions.append(dev);}
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{uiHead.hidden=!panel.hidden;if(panel.hidden){uiSelectNav('home');refreshUiHead();}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
   function addNoticeDot(b){const d=document.createElement('i');d.className='gm-skill-notice';d.hidden=true;d.setAttribute('aria-hidden','true');b.append(d);}
   function menuNoticeState(){
@@ -2334,7 +2368,7 @@
   }
   function start(){
     if(screen.dataset.scene==='loading'||playing||cinematic||!get('.gm-name-gate').hidden) return;
-    if(!eventMode&&!storySeen(0)){playCinematic(0,start);return;}
+    if(!developerCampaignAccess&&!eventMode&&!storySeen(0)){playCinematic(0,start);return;}
     try{
       const Audio=window.AudioContext||window.webkitAudioContext;
       if(Audio && !sound)sound=new Audio();
@@ -3100,9 +3134,24 @@
     if(profile.graphics!=='low'){for(let x=90;x<right;x+=180){const y=295,g=ctx.createRadialGradient(x,y,4,x,y,100);g.addColorStop(0,plan.trim+'30');g.addColorStop(1,plan.trim+'00');ctx.fillStyle=g;ctx.fillRect(x-100,y-100,200,200);ctx.fillStyle=plan.trim+'88';ctx.fillRect(x-12,y-2,24,3);}}
     ctx.restore();
   }
+  function paintMission01(tile){
+    const base=tile*1100;ctx.save();ctx.beginPath();ctx.rect(0,0,1100,570);ctx.clip();
+    ctx.translate(-base,0);ctx.fillStyle='#545950';ctx.fillRect(base,0,1100,570);texture('concrete',base,0,1100,570,.4);
+    for(const [x,y,w,h,c] of mission01.surfaces){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);texture(c==='#4c5947'||c==='#4d5d4a'?'lab-earth':'concrete',x,y,w,h,.5);}
+    const trace=(r,main)=>{ctx.beginPath();if(main){ctx.moveTo(0,authoredStreetY(0));for(let x=5;x<=2480;x+=5)ctx.lineTo(x,authoredStreetY(x));}else{ctx.moveTo(...r.pts[0]);for(const p of r.pts.slice(1))ctx.lineTo(...p);}};
+    const main={w:76};ctx.lineCap='round';ctx.lineJoin='round';
+    for(const [extra,c] of [[24,'#72766c'],[18,'#5e655e'],[0,'#313b40']]){ctx.strokeStyle=c;for(const r of [main,...mission01.sideRoads]){ctx.lineWidth=r.w+extra;trace(r,r===main);ctx.stroke();}}
+    ctx.strokeStyle='#b8ab7c80';ctx.lineWidth=1.4;ctx.setLineDash([22,27]);trace(main,true);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#b2b4a066';ctx.lineWidth=1.5;for(const x of [1120,1175,1230,1285,1340,1395]){ctx.beginPath();ctx.moveTo(x,370);ctx.lineTo(x,401);ctx.stroke();}
+    ctx.fillStyle='#6c7656';ctx.fillRect(486,347,194,40);ctx.strokeStyle='#929682';ctx.strokeRect(486,347,194,40);
+    for(const [x,y] of [[513,363],[655,371],[1478,388],[1608,458]]){oval(x,y,14,7,'#283c31');oval(x-2,y-9,12,10,'#56694b');ctx.fillStyle='#514b3d';ctx.fillRect(x-2,y-4,4,11);}
+    ctx.strokeStyle='#898e83';ctx.lineWidth=2;ctx.strokeRect(2085,218,335,165);ctx.setLineDash([7,7]);ctx.strokeRect(2100,233,305,135);ctx.setLineDash([]);
+    for(const [x,y] of [[344,238],[745,337],[1055,240],[1465,228],[1690,340],[2060,205]]){ctx.strokeStyle='#303a39';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-31);ctx.lineTo(x+8,y-35);ctx.stroke();ctx.fillStyle='#c4b68a';ctx.fillRect(x+6,y-36,8,3);}
+    ctx.restore();
+  }
   function paintStaticTile(tile,district,theme,chapter,p,cached){
     if(isInteriorDistrict(district)){paintInteriorTile(tile,district);return;}
-    const zone=SECTORS[district];ctx.fillStyle=district===0?'#555954':zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
+    const zone=SECTORS[district],authored=!!streetTiles[tile]?.authored;if(authored){paintMission01(tile);}else{ctx.fillStyle=district===0?'#555954':zone.ground;ctx.fillRect(0,0,1100,570);texture(district===1?(enhancedVisuals()?'lab-earth':'grass'):'concrete',0,0,1100,570,enhancedVisuals()?.48:.75);
     const street=streetTiles[tile];if(street){
       // Opaque road geometry: avoid CanvasPattern strokes, including on iOS.
       ctx.save();
@@ -3143,6 +3192,7 @@
       const lower=oldY>285,edge=streetBounds(street,x),y=lower?edge.bottom+7:edge.top-7;
       if(!roadside(street,x,y,2)||!openAt(tile*1100+x,y,8)||street.alleys.some(a=>a.side===Number(lower)&&Math.abs(a.x-x)<a.width/2+20))continue;oval(x,y+2,5,3,'#222927');ctx.strokeStyle='#252e30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-37);ctx.quadraticCurveTo(x,y-43,x+10,y-43);ctx.stroke();ctx.strokeStyle='#93938a';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-1,y-2);ctx.lineTo(x-1,y-36);ctx.stroke();ctx.fillStyle='#374247';ctx.fillRect(x+6,y-45,13,5);oval(x+12,y-41,6,2,'#e2c285');if(!enhancedVisuals()&&hash(street.seed+x)%4!==0){const g=ctx.createRadialGradient(x+12,y-39,1,x+12,y-39,23);g.addColorStop(0,'#e5bf7439');g.addColorStop(1,'#e5bf7400');ctx.fillStyle=g;ctx.fillRect(x-11,y-62,46,46);}
     }
+    }
     for(const original of houseTiles[tile]||[]){
       const b={...original,z:buildingVisualHeight(original,district)};
       const {i:index,y,w,h,z}=b,x=b.x-tile*1100;
@@ -3172,7 +3222,7 @@
   function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,key=tile+':'+mode+':'+district+':'+game.gate.open+':'+k;const overlap=!isInteriorDistrict(district)&&playing&&(houseTiles[tile]||[]).some(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3);
     if(overlap){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
     else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil(650*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,0,70*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}ctx.drawImage(c,tile*1100,-70,1160,650);}
-    if(isInteriorDistrict(district))return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
+    if(isInteriorDistrict(district)||streetTiles[tile]?.authored)return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
   }
   function render(){
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
@@ -3245,7 +3295,7 @@
       for(const b of game.helperShots){ctx.globalAlpha=b.ttl/.32;ctx.strokeStyle='#9debf1';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.xx,b.yy);ctx.stroke();oval(b.xx,b.yy,5,3,'#c7fcff');}ctx.globalAlpha=1;
       for(const s of game.particles){ctx.globalAlpha=Math.min(1,s.ttl/.55);oval(s.x,s.y,11,4,'#703c35');for(let j=0;j<5;j++){const a=j*2.39,d=(.55-s.ttl)*27;oval(s.x+Math.cos(a)*d,s.y+Math.sin(a)*d*.6,1.5,1,'#97584a');}ctx.globalAlpha=1;}
 
-      if(playing&&!isInteriorDistrict(district))drawAtmosphere();
+      if(playing&&!isInteriorDistrict(district)&&!streetTiles[0]?.authored)drawAtmosphere();
     }
   }
   // Interior themes are visual only. Existing furniture rectangles and loot pickup stay intact.
