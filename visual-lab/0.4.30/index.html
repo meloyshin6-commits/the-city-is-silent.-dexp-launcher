@@ -1031,6 +1031,8 @@
 
 
 
+<script src="visual-lab/0.4.30/engine/vendor.js?v=1"></script>
+<script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -1069,6 +1071,8 @@
   let busX=3650;
   const bus=[busX,273,86,24];
   const roadCars=[],houses=[],houseTiles=[],carTiles=[],streetTiles=[];
+  let spatialWorld=null;
+  function refreshWorldIndex(){spatialWorld=globalThis.VarsWorld?.fromLegacy(houseTiles,carTiles)||null;}
   const barrier=[busX+90,273,10,24];
   function hash(n){n=Math.imul(n^(n>>>16),0x45d9f3b);n=Math.imul(n^(n>>>16),0x45d9f3b);return (n^(n>>>16))>>>0;}
   function streetCenter(st,x){
@@ -1116,7 +1120,7 @@
     const d=Math.floor((level-1)/10),stage=(level-1)%10,plan=interiorPlans[d];
     for(let tile=0;tile<tileCount;tile++){
       const base=tile*1100,seed=hash(level*571+tile*971),walls=[],rooms=[];
-      houseTiles.push(walls);carTiles.push([]);streetTiles.push({seed,kind:d});interiorRooms.push(rooms);
+      houseTiles.push(walls);carTiles.push([]);streetTiles.push({seed,kind:d,lanes:[],connectors:[],alleys:[]});interiorRooms.push(rooms);
       const add=(x,y,w,h,kind='wall')=>{if(w<1||h<1)return;walls.push({x:base+x,y,w,h,z:0,i:0,kind,id:tile*1000+walls.length,detail:0,enterable:false});};
       const right=Math.min(1100,exit.x+140-base);if(right<=0)continue;
       add(0,55,right,25);add(0,510,right,25);
@@ -1273,8 +1277,8 @@
  let selectedLevel=1;
  const cfg=()=>{const c=LEVELS[(game?.missionLevel||selectedLevel)-1],d=game?.difficulty||0;if(!d)return c;const factor=difficulties[d][1];return {...c,hp:c.hp*factor,damage:Math.round(c.damage*factor),xp:Math.round(c.xp*difficulties[d][2]),cash:c.cash,interval:c.interval/factor};};
  function configureMap(level){
-   const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
-   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}if(level===1)buildMission01();else buildDistrict(level);
+   spatialWorld=null;const c=LEVELS[level-1];exit.x=c.end;survivor.x=c.rescue;survivor.y=300;exit.y=290;crate.x=274;crate.y=288;
+   busX=Math.floor(c.end*.58/10)*10;bus[0]=busX;barrier[0]=busX+90;supply.x=busX+110;supply.y=345;tileCount=Math.ceil((exit.x+180)/1100);if(isInteriorDistrict(c.district)){buildInterior(level);refreshWorldIndex();bus[0]=bus[1]=barrier[0]=barrier[1]=-10000;survivor.y=290;crate.y=288;supply.y=300;const available=houses.filter(b=>openAt(b.door.x,b.door.y,8));const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++)chosen.push(available[Math.floor(i*available.length/Math.min(c.loot,available.length))].id);return new Set(chosen);}if(level===1)buildMission01();else buildDistrict(level);refreshWorldIndex();
    const roadAt=wx=>{const i=Math.floor(wx/1100),st=streetTiles[i];return st?{y:streetCenter(st,wx-i*1100),w:st.width}:null;};
    const freeRect=(x,y,w,h)=>!houses.some(b=>x<b.x+b.w+3&&x+w>b.x-3&&y<b.y+b.h+3&&y+h>b.y-(b.i>=6?b.z*.56:0)-3)&&!roadCars.some(b=>x<b[0]+b[2]+3&&x+w>b[0]-3&&y<b[1]+b[3]+3&&y+h>b[1]-3);
    let placement=null;
@@ -2479,6 +2483,7 @@
     if(x<=19+r||x>=exit.x+140-r||y<=55+r||y>=535-r)return false;
     if(playing&&game&&game.gate&&Math.abs(x-game.gate.x)<10+r&&(!game.gate.open||y<230+r||y>365-r))return false;
     for(const a of [bus,barrier])if(x>a[0]-r&&x<a[0]+a[2]+r&&y>a[1]-r&&y<a[1]+a[3]+r)return false;
+    if(spatialWorld)return !spatialWorld.blocked(x,y,r);
     const i=Math.floor(x/1100),local=x%1100,lo=local<48?i-1:i,hi=local>1052?i+1:i;
     for(let j=lo;j<=hi;j++){const hs=houseTiles[j];if(hs)for(const b of hs)if(x>b.x-r&&x<b.x+b.w+r&&y>b.y-(b.i>=6?b.z*.56:0)-r&&y<b.y+b.h+r)return false;const cs=carTiles[j];if(cs)for(const a of cs)if(x>a[0]-r&&x<a[0]+a[2]+r&&y>a[1]-r&&y<a[1]+a[3]+r)return false;}
     return true;
@@ -2506,6 +2511,7 @@
     }
     const g=game.gate;if(g){if(g.open){if(hits(g.x-10,55,g.x+10,230)||hits(g.x-10,365,g.x+10,535))return false;}else if(hits(g.x-10,55,g.x+10,535))return false;}
     for(const q of [bus,barrier])if(hits(q[0],q[1],q[0]+q[2],q[1]+q[3]))return false;
+    if(spatialWorld)return !spatialWorld.segmentBlocked(a,b,r);
     for(let t=Math.max(0,Math.floor((Math.min(a.x,b.x)-r)/1100));t<=Math.min(houseTiles.length-1,Math.floor((Math.max(a.x,b.x)+r)/1100));t++){
       for(const h of houseTiles[t]||[])if(hits(h.x,h.y-(h.i>=6?h.z*.56:0),h.x+h.w,h.y+h.h))return false;
       for(const q of carTiles[t]||[])if(hits(q[0],q[1],q[0]+q[2],q[1]+q[3]))return false;
