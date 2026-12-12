@@ -3304,6 +3304,7 @@
       for(const s of game.particles){ctx.globalAlpha=Math.min(1,s.ttl/.55);oval(s.x,s.y,11,4,'#703c35');for(let j=0;j<5;j++){const a=j*2.39,d=(.55-s.ttl)*27;oval(s.x+Math.cos(a)*d,s.y+Math.sin(a)*d*.6,1.5,1,'#97584a');}ctx.globalAlpha=1;}
 
       if(playing&&!isInteriorDistrict(district)&&!streetTiles[0]?.authored)drawAtmosphere();
+      else if(playing&&!isInteriorDistrict(district)&&streetTiles[0]?.authored&&enhancedVisuals()&&globalThis.VarsPixiEffects?.stats().status==='ready'){ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);globalThis.VarsPixiEffects.rain(ctx,width,height,lookTime,labNight);ctx.restore();}
     }
   }
   // Interior themes are visual only. Existing furniture rectangles and loot pickup stay intact.
@@ -3783,7 +3784,7 @@
   function resetRenderPerf(){renderPerf.frames=0;renderPerf.ms.length=0;renderPerf.intervals.length=0;renderPerf.previous=0;}
   function recordRenderPerf(now,cost){renderPerf.frames++;renderPerf.ms.push(cost);if(renderPerf.previous&&now-renderPerf.previous<500)renderPerf.intervals.push(now-renderPerf.previous);renderPerf.previous=now;if(renderPerf.ms.length>180)renderPerf.ms.shift();if(renderPerf.intervals.length>180)renderPerf.intervals.shift();}
   function perfSummary(){const a=renderPerf.ms,b=renderPerf.intervals,sorted=[...a].sort((x,y)=>x-y);return {renderedFrames:renderPerf.frames,sampleCount:a.length,averageRenderMs:a.length?a.reduce((n,v)=>n+v,0)/a.length:null,p95RenderMs:a.length?sorted[Math.ceil(a.length*.95)-1]:null,fps:b.length?1000*b.length/b.reduce((n,v)=>n+v,0):null};}
-  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,pixi:globalThis.VarsPixiEffects?.stats(), ...perfSummary()}),configurable:false,writable:false});
+  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
   let frameRequest=null;
   function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
   function stopFrameLoop(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}lastTime=0;}
