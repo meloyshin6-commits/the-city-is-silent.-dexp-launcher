@@ -17,7 +17,7 @@ for(let level=1;level<=100;level++){
  const brute=(x,y,r)=>rects.some(b=>x>b[0]-r&&x<b[2]+r&&y>b[1]-r&&y<b[3]+r);
  for(let i=0;i<2400;i++){const k=hash((level*2400+i)*997+15),x=22+(k%Math.max(1,Math.floor(exit.x+110))),y=56+((k>>>12)%Math.max(1,Math.floor(worldBottom()-57))),r=[0,4,8,15,32][i%5];if(idx.blocked(x,y,r)!==brute(x,y,r))misses++;const a=openAt(x,y,r);spatialWorld=null;const b=openAt(x,y,r);spatialWorld=idx;if(a!==b)oldDifferences++;samples++;}
  for(let i=0;i<150;i++){const k=hash((level*150+i)*997+15),a={x:k%exit.x,y:55+((k>>>12)%Math.max(1,Math.floor(worldBottom()-55)))},b={x:a.x+((k>>>8)%600)-300,y:a.y+((k>>>20)%200)-100},r=i%9;const expected=rects.some(q=>globalThis.VarsWorld.segmentRect(a,b,{minX:q[0],minY:q[1],maxX:q[2],maxY:q[3]},r)!==null);if(idx.segmentBlocked(a,b,r)!==expected)misses++;rays++;}
- const targets=[wideMission()?mission01.start:{x:105,y:300},crate,survivor,supply,exit,...houses.filter(b=>ids.has(b.id)).map(b=>b.door)];if(targets.some(p=>!openAt(p.x,p.y,8)))issues.push(level);
+ const targets=[wideMission()?authoredMap.start:{x:105,y:300},crate,survivor,supply,exit,...houses.filter(b=>ids.has(b.id)).map(b=>b.door)];if(targets.some(p=>!openAt(p.x,p.y,8)))issues.push(level);
 }
 return {samples,rays,misses,oldDifferences,blockedTargetLevels:issues};`;
 const result=vm.runInContext('(function(){'+body+'})()',context);
