@@ -1142,6 +1142,15 @@
       }
     }
   }
+  const outdoorMissionPlans={
+    0:[[190,550,910],[260,720],[145,460,820],[310,610,945],[215,475,790],[120,360,635,930],[350,760],[160,590,875],[245,515,845],[170,410,690,950]],
+    1:[[275,805],[220,630],[360,825],[145,515,915],[420,850],[250,570,935],[175,745],[320,690],[160,475,850],[290,570,910]],
+    4:[[155,390,690,935],[270,720],[145,535,910],[350,795],[190,460,850],[120,395,755],[290,615,930],[205,560,880],[320,820],[170,440,695,955]],
+    5:[[240,570,875],[315,780],[150,465,850],[260,660,935],[175,545,915],[365,815],[210,490,790],[145,395,690,950],[295,680],[180,470,760]],
+    6:[[140,380,710,960],[290,740],[185,495,830],[250,580,915],[135,410,770],[325,690,950],[170,450,720],[245,620,900],[160,520,875],[190,430,690,950]],
+    7:[[210,545,885],[325,760],[140,440,845],[270,610,945],[180,505,800],[350,815],[155,380,680,930],[250,575,870],[200,690],[160,465,740,955]]
+  };
+  const outdoorBendPatterns=[[0,1,-1,0],[0,-1,-1,0],[0,1,1,0],[0,-1,1,0],[0,.35,-1,0],[0,-.7,.3,0],[0,1,.2,0],[0,-.2,-1,0],[0,.65,-.65,0],[0,-.85,.85,0]];
   function buildDistrict(level){
     houses.length=roadCars.length=houseTiles.length=carTiles.length=streetTiles.length=interiorRooms.length=0;
     const chapter=Math.floor((level-1)/10),stage=(level-1)%10,zone=SECTORS[chapter];
@@ -1149,9 +1158,9 @@
       const hh=[],cc=[];houseTiles.push(hh);carTiles.push(cc);
       const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
       const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
-      const bends=[285,285+(seed% (amp*2+1))-amp,285+((seed>>>9)%(amp*2+1))-amp,285];
-      const plans=[[190,550,910],[275,805],[160,425,675,940],[240,825],[155,390,690,935],[240,570,875],[140,380,710,960],[210,545,885],[175,455,725,965],[150,365,605,870]];
-      const cross=plans[chapter].map((x,i)=>x+((hash(seed+i*397)%45)-22)+(stage%3-1)*8);
+      const pattern=outdoorBendPatterns[(stage+tile*3)%10],bends=pattern.map((v,i)=>i===0||i===3?285:285+Math.round(v*amp*.8+((hash(seed+i*17)%17)-8)));
+      const plan=outdoorMissionPlans[chapter][(stage+tile*3)%10];
+      const cross=plan.map((x,i)=>x+((hash(seed+i*397)%21)-10));
       const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
       const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
       // In each sector use the same lane height across tile boundaries; road strokes meet exactly.
@@ -1172,18 +1181,18 @@
         if(span<48)continue;
         for(let side=0;side<2;side++){
           const lane=lanes[side],outerY=side?lane.y+lane.width/2+13:65,outerH=side?520-outerY:lane.y-lane.width/2-13-outerY;
-          if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'||mode==='blocks'?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
+          if(outerH>=30){const k=hash(seed+j*71+side*191),split=mode==='cottages'?2+(k%3===0?1:0):mode==='blocks'?1+(k%2):mode==='avenues'&&span>220?2:1,cell=span/split;for(let a=0;a<split;a++){const w=cell-12,h=Math.min(outerH,mode==='cottages'?42:mode==='rail'?35:outerH);add(left+a*cell+5,side?outerY:outerY+outerH-h,w,h,mode==='cottages'?12:mode==='avenues'?33:16,mode==='lab'?3:mode==='factory'||mode==='port'?2:k%6,false,side);}}
           const centers=Array.from({length:9},(_,i)=>streetCenter(st,left+(right-left)*i/8));
           const top=side?Math.max(...centers)+zone.width/2+15:lane.y+lane.width/2+14;
           const bottom=side?lane.y-lane.width/2-14:Math.min(...centers)-zone.width/2-15;
           const space=bottom-top;
           if(space>39){const k=hash(seed+j*719+side*281),skip=(mode==='cottages'&&k%3===0)||(mode==='rail'&&j%2===0);
-            if(!skip){const z=mode==='avenues'?34:mode==='factory'||mode==='port'?16:mode==='lab'||mode==='hospital'?13:11;
-              add(left+6,top+(side?z*.56:0),span-12,space-8-(side?z*.56:0),z,mode==='lab'?3:mode==='port'||mode==='factory'?2:k%6,true,side);}}
+            if(!skip){const z=mode==='avenues'?29+k%12:mode==='factory'||mode==='port'?13+k%8:mode==='cottages'?9+k%5:10+k%8;
+              const trim=mode==='cottages'?Math.min(32,span*.13):mode==='blocks'&&stage%3===1?Math.min(25,span*.1):0;add(left+6+trim,top+(side?z*.56:0),span-12-trim*2,space-8-(side?z*.56:0),z,mode==='port'||mode==='factory'?2:k%6,true,side);}}
         }
       }
       // Alternating chokepoints require a detour via one of the side lanes. Keep the starting and extraction areas clear.
-      if(tile>0||stage>0){
+      if((tile>0||stage>0)&&(stage+tile)%4!==2){
         const x=base+cross[Math.floor(cross.length/2)]+85+(stage%3)*16,y=streetCenter(st,x-base),w=mode==='avenues'?38:mode==='factory'||mode==='port'?56:30,h=zone.width+36;
         if(x>420&&x<exit.x-430&&Math.abs(x-busX)>130&&!overlaps(x,y-h/2,w,h,4)){
           const car=[x,y-h/2,w,h,mode==='rail'?'#777e83':mode==='port'?'#6c6856':'#555e61','blockade'];roadCars.push(car);cc.push(car);
@@ -1258,6 +1267,7 @@
     supply.x=busX+110;supply.y=345;
     function safePoint(o,preferred=300){for(const dx of [0,20,-20,40,-40,70,-70,100,-100,140,-140])for(const y of [preferred,300,290,345,270,350,240,150,420])if(openAt(o.x+dx,y,8)){o.x+=dx;o.y=y;return;}}safePoint(crate,288);safePoint(survivor,level===1?290:level%3===0?150:level%3===1?420:290);safePoint(supply,345);
    const available=houses.filter(b=>b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));
+    if(available.length<c.loot){const extra=houses.filter(b=>!b.enterable&&b.door.x>150&&b.door.x<exit.x-185&&openAt(b.door.x,b.door.y,8));for(const b of extra){b.enterable=true;available.push(b);if(available.length>=c.loot)break;}}
    const chosen=[];for(let i=0;i<Math.min(c.loot,available.length);i++){const index=Math.floor(i*available.length/Math.min(c.loot,available.length));chosen.push(available[index].id);}return new Set(chosen);
  }
   const defaultControls={stick:{x:12,y:77,size:90,opacity:85,deadzone:12,float:0},fire:{x:89,y:76,size:90,opacity:92,deadzone:55,float:30},reload:{x:76,y:80,size:55,opacity:85}};
