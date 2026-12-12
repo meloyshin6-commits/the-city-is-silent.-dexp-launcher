@@ -3459,8 +3459,9 @@
           // A restrained cone begins exactly at the bulb, NOT halfway down the pole.
           const cone=ctx.createLinearGradient(sx,sy,sx,gy+10*scale);cone.addColorStop(0,'#ffce8555');cone.addColorStop(.4,'#e0a75c18');cone.addColorStop(1,'#e0a75c00');
           ctx.fillStyle=cone;ctx.beginPath();ctx.moveTo(sx-3*scale,sy);ctx.lineTo(sx+3*scale,sy);ctx.lineTo(sx+31*scale,gy+9*scale);ctx.lineTo(sx-31*scale,gy+9*scale);ctx.closePath();ctx.fill();
+          if(!globalThis.VarsRoomLighting?.streetLamp(ctx,sx,sy,gy,scale)){
           const bulb=ctx.createRadialGradient(sx,sy,0,sx,sy,12*scale);bulb.addColorStop(0,'#ffe7b5b0');bulb.addColorStop(.25,'#ffbd665a');bulb.addColorStop(1,'#ffbd6600');ctx.fillStyle=bulb;ctx.fillRect(sx-12*scale,sy-12*scale,24*scale,24*scale);
-          ctx.save();ctx.translate(sx,gy);ctx.scale(1,.34);const pool=ctx.createRadialGradient(0,0,0,0,0,rad);pool.addColorStop(0,'#e9ad5b42');pool.addColorStop(.4,'#c38b3b22');pool.addColorStop(1,'#c38b3b00');ctx.fillStyle=pool;ctx.fillRect(-rad,-rad,2*rad,2*rad);ctx.restore();
+          ctx.save();ctx.translate(sx,gy);ctx.scale(1,.34);const pool=ctx.createRadialGradient(0,0,0,0,0,rad);pool.addColorStop(0,'#e9ad5b42');pool.addColorStop(.4,'#c38b3b22');pool.addColorStop(1,'#c38b3b00');ctx.fillStyle=pool;ctx.fillRect(-rad,-rad,2*rad,2*rad);ctx.restore();}
           const reflectionY=gy+(lamp.lower?-1:1)*12*scale;
           for(let j=0;j<7;j++){const u=hash(street.seed+x+j*53),rw=(3+u%7)*scale,ry=reflectionY+j*1.9*scale;ctx.fillStyle=j%3?'#dbac6223':'#f8cb792d';ctx.fillRect(sx-rw/2+(u%3-1)*scale,ry,rw,.6*scale);}
 
