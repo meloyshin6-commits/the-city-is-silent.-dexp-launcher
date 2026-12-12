@@ -58,7 +58,7 @@
   }
   function building(g,b,x){
     const {y,w,h,z,id,style}=b,seed=hash(id*371),wall=style===0?palettes.brick:style===3?{base:'#82918c',rust:'#746758',shadow:'#465550'}:palettes.concrete,roof=style===1||style===2?palettes.steel:palettes.zinc;
-    g.save();cuboid(g,x,y,w,h,0,z,wall,seed,'brick');face(g,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],roof,seed+2,'roof');
+    g.save();face(g,[[x,y,0],[x,y,z],[x,y+h,z],[x,y+h,0]],wall,seed,'brick');face(g,[[x,y+h,0],[x,y+h,z],[x+w,y+h,z],[x+w,y+h,0]],wall,seed+1,'brick');face(g,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],roof,seed+2,'roof');
     const rowCount=style===0?Math.max(2,Math.floor(z/24)):style===3?Math.max(1,Math.floor(z/25)):1,n=Math.max(1,Math.floor((w-12)/(style===0?24:style===3?31:43))),step=(w-12)/n;
     for(let j=0;j<rowCount;j++)for(let i=0;i<n;i++){
       const xx=x+6+i*step+step*.18,ww=step*.62,zz=style===0||style===3?(j+.25)*z/rowCount:2,hh=style===0||style===3?z/rowCount*.50:z*.55;
