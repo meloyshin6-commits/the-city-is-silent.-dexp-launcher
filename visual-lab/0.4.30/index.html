@@ -1202,7 +1202,7 @@
     spawn:[[350,180],[650,260],[960,450],[560,730],[910,870],[1200,350],[1460,590],[1700,880],[1750,1000],[1480,1080],[1160,1250],[750,1290],[350,1150],[210,870],[1800,930],[1790,1100]]
   };
   // Distance to the UNION of all carriageways, not to a single road's centre.
-  function missionRoadDistance(x,y,r){let best=Infinity;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy),0,1);best=Math.min(best,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)-r.w/2);}return best;}
+  function missionRoadDistance(x,y,r){let best=Infinity;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));best=Math.min(best,Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)-r.w/2);}return best;}
   const missionRoadEdge=(x,y)=>Math.min(...mission01.roads.map(r=>missionRoadDistance(x,y,r)));
   const missionLotFree=(x,y,r)=>!houses.some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)&&!roadCars.some(q=>x>q[0]-r&&x<q[0]+q[2]+r&&y>q[1]-r&&y<q[1]+q[3]+r);
   let missionLamps=[],missionTrees=[];
