@@ -1,0 +1,65 @@
+name: Mission 01 Android preview APK
+on:
+  push:
+    branches: [mission01-environment-polish]
+    paths:
+      - '.github/workflows/mission01-android-preview.yml'
+      - 'visual-lab/0.4.30/index.html'
+      - 'visual-lab/0.4.30/engine/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  debug-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare isolated debug assets in runner checkout only
+        run: |
+          node <<'NODE'
+          const fs=require('fs');
+          const p='visual-lab/0.4.30/index.html';
+          let h=fs.readFileSync(p,'utf8');
+          if(!h.includes('<base href="../../">'))throw Error('Missing preview base');
+          h=h.replace('<base href="../../">','<base href="./">');
+          if(!h.includes('developerCampaignAccess=true'))throw Error('Not a developer preview');
+          fs.writeFileSync('index.html',h);
+          const g='android/app/build.gradle';
+          let s=fs.readFileSync(g,'utf8');
+          const marker="'assets/**'";
+          if(!s.includes(marker))throw Error('Missing stageGame assets');
+          fs.writeFileSync(g,s.replace(marker,marker+", 'visual-lab/0.4.30/engine/*.js'"));
+          const m='android/app/src/main/AndroidManifest.xml';
+          s=fs.readFileSync(m,'utf8').replace('android:label="The City Is Silent"','android:label="City Is Silent · FPS TEST"');
+          fs.writeFileSync(m,s);
+          NODE
+          npm install --no-save --ignore-scripts @dimforge/rapier2d-compat@0.19.2
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build isolated test APK (debug ID only)
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify package and bundled preview assets
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='studio.varden.cityissilent.test'"
+          unzip -p "$APK" assets/index.html | grep -Fq 'missionPoseEnabled=false'
+          unzip -l "$APK" | grep -F 'assets/visual-lab/0.4.30/engine/world.js'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mission01-FPS-Android-debug-APK
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
