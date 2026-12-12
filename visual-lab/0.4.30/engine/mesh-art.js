@@ -2,7 +2,7 @@
    World XY stays authoritative; Z is render-only. Each mesh is cached by the caller. */
 (function(root){
   'use strict';
-  const version='mesh-art-r1';
+  const version='mesh-art-r2';
   const palettes={
     steel:{base:'#65757a',rust:'#866448',shadow:'#26383e'},
     brick:{base:'#806c59',rust:'#614a3d',shadow:'#443c36'},
@@ -56,6 +56,21 @@
     if(kind===3){for(let i=0;i<3;i++){const xx=x+w*(.2+i*.25),yy=y+h*.19;cuboid(g,xx,yy,Math.min(w*.12,15),10,e+(ridge-e)*.4,Math.min(z+8,e+13),palettes.steel,seed+i);}}
     g.restore();
   }
+  function building(g,b,x){
+    const {y,w,h,z,id,style}=b,seed=hash(id*371),wall=style===0?palettes.brick:style===3?{base:'#82918c',rust:'#746758',shadow:'#465550'}:palettes.concrete,roof=style===1||style===2?palettes.steel:palettes.zinc;
+    g.save();cuboid(g,x,y,w,h,0,z,wall,seed,'brick');face(g,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],roof,seed+2,'roof');
+    const rowCount=style===0?Math.max(2,Math.floor(z/24)):style===3?Math.max(1,Math.floor(z/25)):1,n=Math.max(1,Math.floor((w-12)/(style===0?24:style===3?31:43))),step=(w-12)/n;
+    for(let j=0;j<rowCount;j++)for(let i=0;i<n;i++){
+      const xx=x+6+i*step+step*.18,ww=step*.62,zz=style===0||style===3?(j+.25)*z/rowCount:2,hh=style===0||style===3?z/rowCount*.50:z*.55;
+      const glass=style===0||style===3,k=hash(seed+i*71+j*313),mat=glass?{base:k%7===0?'#9a8b65':'#354b51',rust:'#5b6866',shadow:'#1c272a'}:palettes.steel;
+      face(g,[[xx,y+h+.15,zz],[xx,y+h+.15,zz+hh],[xx+ww,y+h+.15,zz+hh],[xx+ww,y+h+.15,zz]],mat,k);
+      const p=project(xx,y+h+.3,zz),q=project(xx+ww,y+h+.3,zz);g.strokeStyle='#9c9e8b';g.lineWidth=.7;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();
+    }
+    if(style===0||style===3){for(const f of [.24,.72])cuboid(g,x+w*f-5,y+h*.28,Math.min(15,w*.15),Math.min(12,h*.2),z,z+6,palettes.concrete,seed+Math.round(f*100));}
+    else{for(let i=0;i<Math.max(1,Math.floor(w/90));i++)cuboid(g,x+12+i*75,y+h*.3,20,12,z,z+5,palettes.steel,seed+i);}
+    if(b.enterable){const dx=Math.max(x+3,Math.min(x+w-13,x+(b.door.x-b.x)-5));face(g,[[dx,y+h+.5,0],[dx,y+h+.5,Math.min(16,z*.8)],[dx+10,y+h+.5,Math.min(16,z*.8)],[dx+10,y+h+.5,0]],{base:'#283237',rust:'#6d6454',shadow:'#172024'},seed);}
+    g.restore();return true;
+  }
   function tube(g,x,y,z0,z1,rx,ry,m,seed,inner=0){
     const N=16,rings=[z0,z1].map(z=>Array.from({length:N},(_,i)=>[x+Math.cos(i*Math.PI*2/N)*rx,y+Math.sin(i*Math.PI*2/N)*ry,z]));
     for(let i=0;i<N;i++){const j=(i+1)%N;if(Math.sin((i+.5)*Math.PI*2/N)>=0||Math.cos((i+.5)*Math.PI*2/N)<-.5)face(g,[rings[0][i],rings[1][i],rings[1][j],rings[0][j]],m,seed+i);}
@@ -74,5 +89,5 @@
     else{for(const xx of [x+2,x+w-5])cuboid(g,xx,y+2,3,h-4,0,9,dark,seed);cuboid(g,x,y,w,h,9,12,{base:'#8b7658',rust:'#73543a',shadow:'#493d31'},seed);cuboid(g,x+3,y+3,8,7,12,16,metal,seed+1);for(let i=0;i<3;i++)cuboid(g,x+w*.42+i*4,y+h*.43,2,5,12,13,palettes.zinc,seed+i);}
     g.restore();return true;
   }
-  root.VarsMeshArt=Object.freeze({version,project,garage,workshop,palettes});
+  root.VarsMeshArt=Object.freeze({version,project,garage,building,workshop,palettes});
 })(globalThis);
