@@ -1058,6 +1058,7 @@
 </style>
 <script src="visual-lab/0.4.30/engine/vendor.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
+<script src="visual-lab/0.4.30/engine/mesh-art.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-lighting.js?v=1"></script>
@@ -3736,6 +3737,7 @@
       ctx.save();ctx.fillStyle=district===7?'#747d7e':'#575c59';ctx.fillRect(x,y,w,h);texture('concrete',x,y,w,h,.48);ctx.restore();
       ctx.save();if(!cached&&playing&&p.x>b.x-12&&p.x<b.x+w+z*.2+12&&p.y>=y-z*.56-12&&p.y<y+3)ctx.globalAlpha=.55;
       if(enhancedVisuals()&&profile.graphics!=='low'){labContact(x,y+h,w,Math.min(11,z*.3+3));const ao=ctx.createLinearGradient(x-5,y,x+2,y);ao.addColorStop(0,'#07121900');ao.addColorStop(1,'#07121966');ctx.fillStyle=ao;ctx.fillRect(x-5,y,7,h);}
+      if(garageArtActive()&&b.id>=9100&&globalThis.VarsMeshArt){globalThis.VarsMeshArt.garage(ctx,b,x);ctx.restore();continue;}
       block(x,y,w,h,z,index%3===0?theme[0]:theme[1],'#252827','#1b2021');
       const top=y-z*.56, left=x+z*.2;texture(b.style===2?'brick':'roof',left,top,w,h,authored?.48:.9);if(w>70){const grad=ctx.createLinearGradient(left,top,left+w,top+h);grad.addColorStop(0,'#e1e3cc10');grad.addColorStop(1,'#080e132c');ctx.fillStyle=grad;ctx.fillRect(left,top,w,h);for(let j=0;j<12;j++){const k=hash(b.detail*331+b.id*971+j*79),rx=left+5+k%Math.max(1,Math.floor(w-10)),ry=top+5+(k>>>8)%Math.max(1,Math.floor(h-10));ctx.fillStyle=j%3?'#131a1c24':'#d1c9a91c';ctx.fillRect(rx,ry,Math.min(10,w-(rx-left)),2+k%3);}}
       ctx.fillStyle='#b8b7a52a';ctx.fillRect(left,top,w,2);ctx.fillRect(left,top,2,h);ctx.fillStyle='#11191b30';ctx.fillRect(left+w-4,top,4,h);
@@ -4488,6 +4490,7 @@
   // QA hooks are available only on loopback with explicit opt-in, never on the public game.
   if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
     Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
+      meshArtAudit(){return {available:!!globalThis.VarsMeshArt,version:globalThis.VarsMeshArt?.version??null,active:garageArtActive()&&!!globalThis.VarsMeshArt,projection:globalThis.VarsMeshArt?.project(10,20,30)??null};},
       setGarageVisualTrial(value){if(!playing||authoredMap!==mission02||game.room)return false;garageVisualTrial=!!value;tileCache.clear();missionBuildingArt.clear();missionExteriorCache.clear();roomArtCache.clear();carArtCache.clear();missionLootArt.clear();missionPoseCache.clear();render();return true;},
       combatTimingAudit,
       aimAssistAudit,
