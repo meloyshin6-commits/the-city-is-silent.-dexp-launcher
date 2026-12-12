@@ -4364,6 +4364,13 @@
           return{trees,behindFade,frontOpaque,buildingCache:missionBuildingArt.size,activePursuitTier:residentTier(e,{x:900,y:900},{left:800,right:1000,top:800,bottom:1000,scale:1}),depthRule:'ground feet / building front edge / vehicle bottom'};
         }finally{Object.assign(p,old);game.flight=flight;}
       },
+      helicopterAudit(){
+        const c=document.createElement('canvas');c.width=720;c.height=360;const old=ctx,ev=game.evacuating,t=lookTime;
+        try{ctx=c.getContext('2d');const samples=[];
+          for(const departing of [false,true])for(const alt of [0,.5,1]){game.evacuating=departing;lookTime=1.25;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,720,360);drawHelicopter(360,270,alt);const pixels=ctx.getImageData(0,0,720,360).data;let n=0,sx=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128){n++;sx+=((i-3)/4)%720;}samples.push({departing,alt,pixels:n,centerX:sx/Math.max(n,1)});}
+          return{samples,cache:helicopterArt.size};
+        }finally{ctx=old;game.evacuating=ev;lookTime=t;}
+      },
       geometryAudit(){
         if(!playing||!wideMission())throw Error('Start authored map');
         const rects=houses.map(b=>({name:b.name,x:b.x,y:b.y,w:b.w,h:b.h})),overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
