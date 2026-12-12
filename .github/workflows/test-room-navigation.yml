@@ -1,0 +1,17 @@
+name: Test room navigation
+on:
+  push:
+    branches: [room-navigation-lab]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  routing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node visual-lab/0.4.30/engine/room-navigation-test.cjs
