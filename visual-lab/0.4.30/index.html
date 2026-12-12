@@ -1036,6 +1036,7 @@
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
+<script src="visual-lab/0.4.30/engine/room-lighting.js?v=1"></script>
 <script>
 (() => {
   const root = document.getElementById('gorod-molchit');
@@ -3398,12 +3399,14 @@
   }
   function labRoomLighting(room){
     const t=labRoomThemes[labRoomTheme(room,game.room.id)];
+    const flicker=.88+.12*Math.sin(lookTime*1.7+game.room.id);
+    if(!globalThis.VarsRoomLighting?.draw(ctx,t,flicker)){
     ctx.save();ctx.beginPath();ctx.rect(-125,-80,250,165);ctx.clip();
     const ambient=ctx.createRadialGradient(0,-29,18,0,-29,154);ambient.addColorStop(0,'#101a2000');ambient.addColorStop(.55,'#101a2018');ambient.addColorStop(1,'#080e185f');ctx.fillStyle=ambient;ctx.fillRect(-125,-80,250,165);
-    const flicker=.88+.12*Math.sin(lookTime*1.7+game.room.id);ctx.globalAlpha=flicker;
+    ctx.globalAlpha=flicker;
     const lamp=ctx.createRadialGradient(0,-42,5,0,-42,87);lamp.addColorStop(0,t.pool+'32');lamp.addColorStop(.42,t.pool+'13');lamp.addColorStop(1,t.pool+'00');ctx.fillStyle=lamp;ctx.fillRect(-94,-80,188,128);ctx.globalAlpha=1;
     const beam=ctx.createLinearGradient(0,-80,0,-20);beam.addColorStop(0,t.light+'28');beam.addColorStop(1,t.light+'00');ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(-19,-80);ctx.lineTo(19,-80);ctx.lineTo(55,-20);ctx.lineTo(-55,-20);ctx.closePath();ctx.fill();
-    ctx.restore();
+    ctx.restore();}
     ctx.save();ctx.fillStyle='#0d171ce8';ctx.fillRect(-77,-108,154,12);ctx.font='600 8px system-ui';ctx.textAlign='center';ctx.fillStyle=t.light;ctx.fillText(t.name.toUpperCase(),0,-99,148);ctx.restore();
   }
   function paintRoomBase(){if(enhancedVisuals()&&profile.graphics!=='low'){labPaintRoom();return;}        const room=roomLayout(game.room);ctx.fillStyle=['#494b46','#575044','#626b68','#454640'][room.type];ctx.fillRect(-125,-80,250,165);
@@ -3789,7 +3792,7 @@
   function resetRenderPerf(){renderPerf.frames=0;renderPerf.ms.length=0;renderPerf.intervals.length=0;renderPerf.previous=0;}
   function recordRenderPerf(now,cost){renderPerf.frames++;renderPerf.ms.push(cost);if(renderPerf.previous&&now-renderPerf.previous<500)renderPerf.intervals.push(now-renderPerf.previous);renderPerf.previous=now;if(renderPerf.ms.length>180)renderPerf.ms.shift();if(renderPerf.intervals.length>180)renderPerf.intervals.shift();}
   function perfSummary(){const a=renderPerf.ms,b=renderPerf.intervals,sorted=[...a].sort((x,y)=>x-y);return {renderedFrames:renderPerf.frames,sampleCount:a.length,averageRenderMs:a.length?a.reduce((n,v)=>n+v,0)/a.length:null,p95RenderMs:a.length?sorted[Math.ceil(a.length*.95)-1]:null,fps:b.length?1000*b.length/b.reduce((n,v)=>n+v,0):null};}
-  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
+  if(developerCampaignAccess)Object.defineProperty(globalThis,'VarsEngineDiagnostics',{value:()=>({version:globalThis.VarsWorld?.version||'legacy-fallback',level:game?.missionLevel??selectedLevel,playing,geometryCount:spatialWorld?.items.length??null,canvasWidth:canvas.width,canvasHeight:canvas.height,cacheTiles:tileCache.size,roomNavigation:typeof globalThis.VarsRoomNavigation?.create==='function',roomLighting:globalThis.VarsRoomLighting?.stats(),pixi:globalThis.VarsPixiEffects?.stats(),pixiWeatherExpected:!!(playing&&!game.room&&!isInteriorDistrict(cfg().district)&&enhancedVisuals()), ...perfSummary()}),configurable:false,writable:false});
   let frameRequest=null;
   function startFrameLoop(){if(frameRequest===null&&!adPaused&&!document.hidden){frameRequest=requestAnimationFrame(frame);}}
   function stopFrameLoop(){if(frameRequest!==null){cancelAnimationFrame(frameRequest);frameRequest=null;}lastTime=0;}
