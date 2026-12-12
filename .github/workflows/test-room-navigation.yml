@@ -15,6 +15,8 @@ jobs:
         with:
           node-version: '22'
       - run: node visual-lab/0.4.30/engine/room-navigation-test.cjs
+      - run: node visual-lab/0.4.30/engine/runtime-effects-test.cjs
+      - run: node visual-lab/0.4.30/engine/regression.cjs
   browser:
     strategy:
       fail-fast: false
