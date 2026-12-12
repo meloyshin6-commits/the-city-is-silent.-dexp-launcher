@@ -1133,11 +1133,11 @@
       if(tile===0)add(20,80,16,430);
       if(right<1100)add(right-15,80,15,430);
       for(let side=0;side<2;side++){
-        const top=side?374+(stage%3)*8:80,bot=side?510:220-(stage%3)*7,wy=side?top:bot-10;
+        const top=side?(level===21?[350,390,360][tile%3]:374+(stage%3)*8):80,bot=side?510:(level===21?[238,202,230][tile%3]:220-(stage%3)*7),wy=side?top:bot-10;
         let x=tile===0?350:20,ordinal=0;
         const maxX=Math.min(right-20,exit.x-390-base);
         while(x+120<=maxX){
-          const k=hash(seed+ordinal*121+side*619),w=Math.min(maxX-x,plan.widths[(ordinal+stage+side*2+tile)%plan.widths.length]+(k%31-15));
+          const k=hash(seed+ordinal*121+side*619),w=Math.min(maxX-x,level===21?([210,148,245,180,265][(ordinal+side*2+tile)%5]):plan.widths[(ordinal+stage+side*2+tile)%plan.widths.length]+(k%31-15));
           const door=x+Math.round(w*(.34+(k%4)*.1)),gap=d===8?76:d===3?70:60;
           const start=x,end=x+w,centerY=side?top+32:bot-32;
           add(start,wy,Math.max(0,door-gap/2-start),10);add(door+gap/2,wy,Math.max(0,end-door-gap/2),10);
@@ -1146,6 +1146,7 @@
           rooms.push(room);
           const fy=side?bot-38:top+20,fw=Math.min(43,w*.29),fh=d===8?25:22;
           add(start+21,fy,fw,fh,room.kind);if(w>165)add(end-fw-15,fy,fw,fh,plan.furniture[(ordinal+1+stage)%3]);
+           if(level===21&&w>=180){const yy=side?top+61:top+65;add(start+24,yy,28,23,room.name==='Палата'?'bed':'cabinet');if(w>=220)add(end-55,yy,32,21,'console');}
           if(base+door>350&&base+door<exit.x-390)houses.push({id:tile*100+houses.length%100,x:base+start,y:top,w,h:bot-top,z:0,i:0,enterable:true,door:room.door,indoor:true,name:room.name});
           x=end;ordinal++;
         }
@@ -1196,7 +1197,7 @@
       const seed=hash(level*571+tile*971),mode=zone.mode,base=tile*1100;
       const amp=[65,86,32,12,30,22,55,58,18,16][chapter];
       const pattern=outdoorBendPatterns[(stage+tile*3)%10],bends=pattern.map((v,i)=>i===0||i===3?285:285+Math.round(v*amp*.8+((hash(seed+i*17)%17)-8)));
-      const plan=outdoorMissionPlans[chapter][(stage+tile*3)%10];
+      const plan=level===11?[[250,540,865],[175,680],[340,770]][tile%3]:outdoorMissionPlans[chapter][(stage+tile*3)%10];
       const cross=plan.map((x,i)=>x+((hash(seed+i*397)%21)-10));
       const lanes=zone.lanes.map((y,i)=>({y:y+(stage%3-1)*9,width:mode==='rail'?48:mode==='cottages'?48:58,from:0,to:1100,side:i}));
       const connectors=cross.map((x,i)=>({x,width:mode==='avenues'?90:mode==='cottages'?60:70,from:lanes[0].y,to:lanes[1].y}));
@@ -3135,6 +3136,34 @@
       ctx.restore();
     }
   }
+  // Level 11: authored surface details in world coordinates, baked into static tiles.
+  function paintSuburbDetail(tile,street){
+    ctx.save();
+    for(const lane of street.lanes){
+      ctx.fillStyle='#a9a28a35';ctx.fillRect(0,lane.y-lane.width/2-10,1100,2);ctx.fillRect(0,lane.y+lane.width/2+9,1100,2);
+      for(const cross of street.connectors){const x=cross.x,y=lane.y;ctx.fillStyle='#b8b5a05c';for(let j=-2;j<=2;j++){ctx.fillRect(x+j*7-2,y-lane.width/2+3,4,10);ctx.fillRect(x+j*7-2,y+lane.width/2-13,4,10);}}
+    }
+    for(let j=0;j<18;j++){const x=35+j*58,y=streetCenter(street,x)+(j%2?1:-1)*(street.width*.28),k=hash(street.seed+j*199);
+      labPuddle(x,y,9+k%13,2+k%3,k);if(j%3===0){ctx.strokeStyle='#151f2466';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-7,y-3);ctx.lineTo(x,y+1);ctx.lineTo(x+8,y-2);ctx.stroke();}
+    }
+    for(let j=0;j<18;j++){const k=hash(street.seed+j*857),x=40+k%1020,y=80+(k>>>10)%425;if(!sceneryFits(tile,street,x,y,17,17,12,10))continue;
+      for(let n=0;n<8;n++)labGrass(x+(n%4-1.5)*6,y+Math.floor(n/4)*5,hash(k+n*41),1.25);
+      if(j%4===0){ctx.strokeStyle='#77766a80';ctx.lineWidth=1;ctx.strokeRect(x-10,y-6,20,12);ctx.fillStyle='#353e33';ctx.fillRect(x-9,y-5,18,10);}
+    }
+    ctx.restore();
+  }
+  // Level 21: different room surfaces and damage marks; all collision-bearing furniture is built above.
+  function paintHospitalRoom(room,x,tile){
+    ctx.save();ctx.beginPath();ctx.rect(x+11,room.y+11,room.w-12,room.h-12);ctx.clip();
+    const ward=room.name==='Палата'||room.name==='Изолятор',lab=/Процедурная|Операционная|Диагностика|Лабораторный/.test(room.name);
+    ctx.fillStyle=ward?'#788575':lab?'#667b7c':'#64645a';ctx.fillRect(x,room.y,room.w,room.h);
+    texture(lab?'tile':'concrete',x,room.y,room.w,room.h,.55);
+    ctx.strokeStyle='#29353565';ctx.lineWidth=.65;for(let xx=x+12;xx<x+room.w;xx+=18){ctx.beginPath();ctx.moveTo(xx,room.y);ctx.lineTo(xx,room.y+room.h);ctx.stroke();}for(let yy=room.y+12;yy<room.y+room.h;yy+=18){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+room.w,yy);ctx.stroke();}
+    const cx=x+room.w*.6,cy=room.y+room.h*.58,k=hash(room.x+tile*711);
+    oval(cx,cy,11+k%9,4,'#4b24264a');for(let i=0;i<5;i++)oval(cx+i*6,cy+i*3,2+i%3,1.4,'#50272b60');
+    const g=ctx.createRadialGradient(x+room.w*.5,room.y+room.h*.35,6,x+room.w*.5,room.y+room.h*.35,Math.max(room.w,room.h)*.7);g.addColorStop(0,lab?'#b9ecec24':'#e0c48e20');g.addColorStop(.6,'#111d2200');g.addColorStop(1,'#07111680');ctx.fillStyle=g;ctx.fillRect(x,room.y,room.w,room.h);
+    ctx.restore();
+  }
   function paintInteriorTile(tile,district){
     const plan=interiorPlans[district],base=tile*1100,right=Math.min(1100,exit.x+140-base),rooms=interiorRooms[tile]||[];
     if(right<=0)return;ctx.save();ctx.beginPath();ctx.rect(0,55,right,480);ctx.clip();
@@ -3142,12 +3171,14 @@
     texture(district===3||district===8?'concrete':'tile',0,80,right,430,.65);
     ctx.strokeStyle='#1d282a55';ctx.lineWidth=.65;for(let x=0;x<right;x+=28){ctx.beginPath();ctx.moveTo(x,80);ctx.lineTo(x,510);ctx.stroke();}for(let y=80;y<510;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(right,y);ctx.stroke();}
     for(const room of rooms){const x=room.x-base;ctx.fillStyle=district===2?'#85938a20':district===3?'#29323948':district===8?'#a2977520':'#91b8be20';ctx.fillRect(x+10,room.y+10,room.w-10,room.h-10);
+      if(cfg().n===21&&profile.graphics!=='low')paintHospitalRoom(room,x,tile);
       ctx.fillStyle=plan.trim;ctx.font='bold 9px system-ui';ctx.textAlign='left';ctx.fillText(room.name,x+15,room.y+14);}
     if(district===3){ctx.fillStyle='#292e31';ctx.fillRect(0,309,right,34);for(let x=0;x<right;x+=18){ctx.fillStyle='#64594d';ctx.fillRect(x,312,5,28);}for(const y of [316,336]){ctx.strokeStyle='#a6aaab';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(right,y);ctx.stroke();}}
     else{ctx.fillStyle=plan.trim+'65';ctx.fillRect(0,235,right,2);ctx.fillRect(0,365,right,2);}
     for(const o of houseTiles[tile]||[]){const x=o.x-base;if(o.kind==='wall'){ctx.fillStyle='#283235';ctx.fillRect(x,o.y,o.w,o.h);ctx.fillStyle=plan.wall;ctx.fillRect(x,o.y,o.w,Math.min(5,o.h));ctx.fillStyle='#111a1e';ctx.fillRect(x,o.y+o.h-2,o.w,2);if(o.w<=16){ctx.fillStyle=plan.wall;ctx.fillRect(x,o.y,3,o.h);}}else{
       block(x,o.y,o.w,o.h,5,o.kind==='bed'||o.kind==='bunk'?'#a7b1a8':o.kind==='console'?'#526c72':'#74796d','#3b4545','#2c3537');if(o.kind==='bed'||o.kind==='bunk'){ctx.fillStyle='#d1d6cd';ctx.fillRect(x+4,o.y,10,o.h-5);ctx.fillStyle='#647e7b';ctx.fillRect(x+16,o.y,o.w-20,o.h-5);}if(o.kind==='console'||o.kind==='benchlab'){ctx.fillStyle='#233b40';ctx.fillRect(x+4,o.y-1,o.w-8,6);ctx.fillStyle='#9bc9b5';ctx.fillRect(x+6,o.y,6,2);}
     }}
+    if(cfg().n===21&&profile.graphics!=='low'){for(let j=0;j<9;j++){const k=hash(tile*971+j*511),x=70+j*115,y=270+k%66;if(x>right-15)continue;oval(x,y,13+k%9,3,'#512a2a55');for(let n=0;n<4;n++){ctx.save();ctx.translate(x+7+n*5,y-6+n*3);ctx.rotate((k%9+n)*.18);ctx.fillStyle='#c6c6b16a';ctx.fillRect(-2,-3,5,7);ctx.restore();}}for(const room of rooms){const x=room.door.x-base,y=room.y<250?room.y+room.h-10:room.y;ctx.fillStyle='#131d21';ctx.fillRect(x-30,y-2,4,14);ctx.fillRect(x+26,y-2,4,14);ctx.fillStyle='#b9aa7580';ctx.fillRect(x-25,y+4,50,2);}}
     if(profile.graphics!=='low'){for(let x=90;x<right;x+=180){const y=295,g=ctx.createRadialGradient(x,y,4,x,y,100);g.addColorStop(0,plan.trim+'30');g.addColorStop(1,plan.trim+'00');ctx.fillStyle=g;ctx.fillRect(x-100,y-100,200,200);ctx.fillStyle=plan.trim+'88';ctx.fillRect(x-12,y-2,24,3);}}
     ctx.restore();
   }
@@ -3191,6 +3222,7 @@
       }
       ctx.restore();
       labRoadDetail(tile,street,zone);
+      if(cfg().n===11&&profile.graphics!=='low')paintSuburbDetail(tile,street);
       // Mark only longitudinal streets. Junctions stay clear.
       if(!['cottages','rail','lab'].includes(zone.mode)){ctx.strokeStyle='#c2b58a80';ctx.lineWidth=1.5;ctx.setLineDash([22,25]);const gaps=street.connectors.map(c=>[c.x-c.width/2-5,c.x+c.width/2+5]);for(const l of [{y:null},...street.lanes]){const edges=[0,...gaps.flat(),1100];for(let j=0;j<edges.length-1;j+=2){ctx.beginPath();const a=edges[j],end=edges[j+1];ctx.moveTo(a,l.y??streetCenter(street,a));for(let x=a+10;x<end;x+=10)ctx.lineTo(x,l.y??streetCenter(street,x));ctx.lineTo(end,l.y??streetCenter(street,end));ctx.lineDashOffset=-(tile*1100+a)%47;ctx.stroke();}}ctx.setLineDash([]);ctx.lineDashOffset=0;}
       if(zone.mode==='rail'){for(const l of street.lanes){ctx.strokeStyle='#8c9696';ctx.lineWidth=2;for(const dy of [-13,13]){ctx.beginPath();ctx.moveTo(0,l.y+dy);ctx.lineTo(1100,l.y+dy);ctx.stroke();}for(let x=0;x<1100;x+=22){ctx.fillStyle='#3c3a36';ctx.fillRect(x,l.y-18,5,36);}}}
@@ -3230,6 +3262,7 @@
         if((index+i+district+tile)%4===0){ctx.strokeStyle='#adb8b0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+i,y+h-10);ctx.lineTo(x+i+7,y+h-4);ctx.lineTo(x+i+12,y+h-10);ctx.moveTo(x+i+7,y+h-4);ctx.lineTo(x+i+6,y+h-10);ctx.stroke();}
       }
       facade(b,x,district,tile,theme);labFacade(b,x,district,tile);
+       if(cfg().n===11&&profile.graphics!=='low'&&w>58&&h>29){ctx.save();ctx.beginPath();ctx.rect(left+3,top+3,w-6,h-6);ctx.clip();ctx.strokeStyle='#aaa28b45';ctx.lineWidth=.8;for(let yy=top+9;yy<top+h;yy+=7){ctx.beginPath();ctx.moveTo(left+3,yy);ctx.lineTo(left+w-3,yy);ctx.stroke();}ctx.restore();}
       if((index+district+tile)%3===0&&w>90){const bx=x+w*.54,by=y+h-5;ctx.fillStyle='#777468';ctx.fillRect(bx,by,29,9);ctx.strokeStyle='#a5a099';ctx.lineWidth=1;ctx.strokeRect(bx,by,29,7);for(let j=5;j<29;j+=6){ctx.beginPath();ctx.moveTo(bx+j,by);ctx.lineTo(bx+j,by+7);ctx.stroke();}}
 
       ctx.restore();
