@@ -32,7 +32,43 @@ function create(items,bounds={minX:-115,maxX:115,minY:-70,maxY:80},radius=5){
     if(clear(nodes[u],goal))relax(target,dist(nodes[u],goal));
   }return null;
  }
- return Object.freeze({open,clear,route});
+ // Pursuit state is per enemy and local to this room; no global navigation timer.
+ const states=new WeakMap();
+ function approach(start,goal){
+  if(open(goal)){const direct=route(start,goal);if(direct)return direct;}
+  let best=null,cost=Infinity;
+  for(const radius of [6,10,12])for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,q={x:goal.x+Math.cos(a)*radius,y:goal.y+Math.sin(a)*radius};
+   if(!open(q))continue;const path=route(start,q);if(!path)continue;
+   let sum=0,prev=start;for(const v of path){sum+=dist(prev,v);prev=v;}if(sum<cost){best=path;cost=sum;}
+  }return best;
+ }
+ function pursue(agent,goal,dt,speed=38,stop=13){
+  if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(speed)||speed<=0)return false;
+  if(dist(agent,goal)<=stop&&clear(agent,goal))return false;
+  let state=states.get(agent);if(!state){state={wait:0,path:null,index:0,goal:null};states.set(agent,state);}
+  state.wait=Math.max(0,state.wait-dt);
+  let budget=Math.min(dt,.12)*speed,moved=false;
+  if(clear(agent,goal)){
+   state.path=null;state.index=0;state.wait=0;
+   const d=dist(agent,goal),step=Math.min(budget,Math.max(0,d-stop));
+   if(step>0){agent.x+=(goal.x-agent.x)*step/d;agent.y+=(goal.y-agent.y)*step/d;return true;}return false;
+  }
+  if(!state.path||state.index>=state.path.length||!state.goal||dist(state.goal,goal)>6){
+   if(state.wait>0&&(!state.path||state.index>=state.path.length))return false;
+   if(state.wait<=0){state.goal={x:goal.x,y:goal.y};state.path=approach(agent,goal);state.index=0;state.wait=.25;}
+  }
+  const path=state.path;if(!path)return false;
+  while(budget>1e-6&&state.index<path.length){
+   const q=path[state.index],d=dist(agent,q);if(d<1e-6){state.index++;continue;}
+   const step=Math.min(budget,d),v={x:agent.x+(q.x-agent.x)*step/d,y:agent.y+(q.y-agent.y)*step/d};
+   if(!clear(agent,v)){state.path=null;state.wait=0;break;}
+   agent.x=v.x;agent.y=v.y;moved=true;budget-=step;if(step>=d-1e-6)state.index++;
+   if(dist(agent,goal)<=stop&&clear(agent,goal))break;
+  }
+  return moved;
+ }
+ return Object.freeze({open,clear,route,pursue});
 }
 return Object.freeze({create});
 });
