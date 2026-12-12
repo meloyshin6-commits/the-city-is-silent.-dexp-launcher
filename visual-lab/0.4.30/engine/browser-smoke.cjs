@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../..'),engine=process.argv[2]||'chromium'
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.zip':'application/zip','.mp3':'audio/mpeg','.mp4':'video/mp4','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');const f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(!f.startsWith(root+path.sep))throw Error('bad path');const data=await fs.readFile(f);res.writeHead(200,{'Content-Type':types[path.extname(f)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404);res.end();}});
 (async()=>{let browser;try{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;browser=await ({chromium,webkit}[engine]).launch({headless:true,...(pixi&&engine==='chromium'?{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});const dir=path.resolve('engine-smoke-'+engine+(pixi?'-pixi':''));await fs.mkdir(dir,{recursive:true});
-const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,11,21,31,41,51,61,71,81,91])){
+const report=[];for(const level of (process.env.VARS_TEST_CAMPAIGN==='1'?[1,2,3,4,5,6,7,8,9,10]:[1,2,11,21,31,41,51,61,71,81,91])){
  // Isolate WebKit WASM heaps by process so sequential missions cannot retain prior allocations.
  if(engine==='webkit'&&process.env.VARS_TEST_PHYSICS==='1'&&level!==1){await browser.close();browser=await webkit.launch({headless:true});}
  const context=await browser.newContext({viewport:{width:932,height:430},deviceScaleFactor:2,hasTouch:true,isMobile:true,locale:'ru-RU'});const page=await context.newPage();const errors=[];
@@ -15,7 +15,7 @@ const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,1
  if(level===1&&process.env.VARS_TEST_MISSION01==='1'){
  await page.getByRole('button',{name:'Выбрать миссию',exact:true}).first().click({timeout:10000});
  const cards=page.locator('.gm-sector-card');assert.equal(await cards.count(),10);
- assert.equal(await cards.filter({hasText:'Скоро'}).count(),9);
+ assert.equal(await page.locator('.gm-sector-art .gm-coming-soon').count(),9);
  assert.equal(await page.locator('.gm-sector-card:disabled[data-coming-soon="true"]').count(),9);
  assert.equal(await cards.first().isEnabled(),true);
  await cards.first().click();assert.equal(await page.getByRole('button',{name:'›',exact:true}).isDisabled(),true);
@@ -45,6 +45,10 @@ const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,1
  const ab=await page.evaluate(()=>window.VarsMission01QA.comparePoseCache());console.log('MISSION01 POSE AB',JSON.stringify(ab));assert.equal(ab.blocks.length,4);assert.ok(ab.visibleOrdinary>0);assert.ok(ab.blocks.every(b=>b.frames===24&&b.rafFps>0&&Number.isFinite(b.warmMeanMs)));assert.equal(ab.off.hits,0);assert.equal(ab.off.poseBytes,0);assert.ok(ab.on.hits>0&&ab.on.poseBytes>0);d.mission01PoseAB=ab;
  assert.deepEqual(errors,[]);d.mission01Audit=audit;
  }
+ if(level>=3&&level<=10&&process.env.VARS_TEST_CAMPAIGN==='1'){
+   const geo=await page.evaluate(()=>window.VarsMission01QA.geometryAudit());assert.equal(geo.buildingOverlaps.length,0);assert.equal(geo.vehicleOverlaps.length,0);assert.ok(geo.roadClearance>=15&&geo.lampsClear&&geo.treeClear);assert.ok(geo.seams.every(s=>s.opaque>0&&s.missing===0&&s.different===0));assert.equal(geo.beyondBoundaryAlpha,0);
+   const mesh=await page.evaluate(()=>window.VarsMission01QA.meshArtAudit());assert.ok(mesh.active&&mesh.building);await page.screenshot({path:path.join(dir,'mission-'+level+'.png')});assert.deepEqual(errors,[]);d.campaignGeometry=geo;
+ }
  if(level===2&&process.env.VARS_TEST_MISSION01==='1'){
    const audit=await page.evaluate(()=>window.VarsMission01QA.audit());console.log('MISSION02 AUDIT',JSON.stringify(audit));assert.equal(audit.worldHeight,1540);assert.equal(audit.width,2460);assert.equal(audit.buildings,33);assert.ok(audit.legs.every(x=>Number.isFinite(x)&&x>0)&&audit.doors.length===3&&audit.doors.every(x=>x.reachable)&&audit.locked&&audit.exitLeg>0);
    const population=await page.evaluate(()=>window.VarsMission01QA.populationAudit());console.log('MISSION02 POPULATION',JSON.stringify(population));assert.equal(population.total,87);assert.equal(population.live,87);assert.equal(population.bosses,1);assert.ok(population.valid&&population.gateAllowsSurvivors&&population.gateRequiresBoss);
@@ -59,7 +63,7 @@ const report=[];for(const level of (pixi?[1,2,11,21,31,41,51,61,71,81,91]:[1,2,1
    assert.equal(await page.evaluate(()=>window.VarsMission01QA.view('repair')),true);
    assert.equal(await page.evaluate(()=>window.VarsMission01QA.setGarageVisualTrial(false)),true);await page.screenshot({path:path.join(dir,'mission02-visual-before.png')});
    assert.equal(await page.evaluate(()=>window.VarsMission01QA.setGarageVisualTrial(true)),true);
-   const mesh=await page.evaluate(()=>window.VarsMission01QA.meshArtAudit());assert.equal(mesh.available,true);assert.equal(mesh.active,true);assert.equal(mesh.version,'mesh-art-r1');assert.equal(mesh.projection[0],16);assert.ok(Math.abs(mesh.projection[1]-3.2)<1e-6);await page.screenshot({path:path.join(dir,'mission02-visual-after.png')});
+   const mesh=await page.evaluate(()=>window.VarsMission01QA.meshArtAudit());assert.equal(mesh.available,true);assert.equal(mesh.active,true);assert.equal(mesh.version,'mesh-art-r2');assert.equal(mesh.projection[0],16);assert.ok(Math.abs(mesh.projection[1]-3.2)<1e-6);await page.screenshot({path:path.join(dir,'mission02-visual-after.png')});
    for(const name of ['north','park','east','south','repair','exit']){assert.equal(await page.evaluate(n=>window.VarsMission01QA.view(n),name),true,'Garage QA viewpoint: '+name);await page.waitForTimeout(200);await page.screenshot({path:path.join(dir,'mission02-'+name+'.png')});}
    for(let i=0;i<3;i++){assert.equal(await page.evaluate(i=>window.VarsMission01QA.garageRoomView(i),i),true);await page.waitForTimeout(200);await page.screenshot({path:path.join(dir,'mission02-garage-'+(i+1)+'.png')});assert.equal(await page.evaluate(()=>window.VarsMission01QA.garageRoomExit()),true);}
    const play=await page.evaluate(()=>window.VarsMission01QA.garagePlayAudit());console.log('MISSION02 PLAY',JSON.stringify(play));assert.ok(play.rooms.every(r=>r.entered&&r.exited&&r.exitOpen&&r.once&&r.received&&r.indoorEnemies>=2));assert.ok(play.supplyCollected&&play.objectiveCompleted&&play.bossRequired&&play.bossKilled&&play.gateOpened&&play.remaining>0&&play.boarding&&play.won&&play.unlocked>=3);
