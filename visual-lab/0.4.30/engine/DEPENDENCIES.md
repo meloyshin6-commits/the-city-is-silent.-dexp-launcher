@@ -5,3 +5,5 @@
 Source licenses included in vendor.js; RBush and Quickselect wrapped as browser globals. No CDN.
 Tiled finite orthogonal object-layer subset: https://doc.mapeditor.org/en/stable/reference/json-map-format/
 Supported: rectangles, convex polygons, point markers, rotations, group offsets. Concave shapes must be decomposed; tile/ellipse/polyline geometry is rejected. The fixture is a geometry test, not a campaign level.
+
+- PixiJS 8.16.0 (MIT), experimental weather rendering only. Installed locally by the pixi-weather CI job; its distribution and license are uploaded as a build artifact. Not yet vendored into the published preview. Enable with `?renderer=pixi` after placing `pixi.min.js` beside `pixi-effects.js`. Default renderer and automatic failure fallback remain Canvas2D. No claim of performance improvement until measured; the bridge composites a separate WebGL surface and may add overhead.
