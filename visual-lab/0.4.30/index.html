@@ -3924,6 +3924,7 @@
   }
   function garageFixture(o){
     const {x,y,w,h,k}=o;if(!['garageCar','tires','tireMachine','compressor','engine','toolbox','workbench'].includes(k))return false;
+    if(garageArtActive()&&globalThis.VarsMeshArt?.workshop(ctx,o))return true;
     ctx.save();if(k==='garageCar'){drawCar(x,y,w,h,'#666f66');ctx.strokeStyle='#30352f';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,w-6,h-6);}
     else if(k==='tires'){for(let j=0;j<3;j++){const yy=y+7+j*8;oval(x+w/2,yy,w*.43,7,'#1c2526');oval(x+w/2,yy-2,w*.29,4,'#3c4442');oval(x+w/2,yy-2,w*.14,2.5,'#151c1e');}}
     else if(k==='compressor'){block(x+2,y+h*.38,w-4,h*.45,7,'#7b6251','#4a3d35','#303633');oval(x+w*.5,y+h*.57,w*.42,h*.22,'#8b7360');block(x+w*.35,y+2,w*.4,10,8,'#515c58','#363e3c','#232c2c');oval(x+w*.65,y+4,3,3,'#c2bda8');}
@@ -4490,7 +4491,7 @@
   // QA hooks are available only on loopback with explicit opt-in, never on the public game.
   if(developerCampaignAccess&&['127.0.0.1','localhost'].includes(location.hostname)&&new URLSearchParams(location.search).has('mapQA')){
     Object.defineProperty(globalThis,'VarsMission01QA',{value:Object.freeze({
-      meshArtAudit(){return {available:!!globalThis.VarsMeshArt,version:globalThis.VarsMeshArt?.version??null,active:garageArtActive()&&!!globalThis.VarsMeshArt,projection:globalThis.VarsMeshArt?.project(10,20,30)??null};},
+      meshArtAudit(){return {available:!!globalThis.VarsMeshArt,version:globalThis.VarsMeshArt?.version??null,active:garageArtActive()&&!!globalThis.VarsMeshArt,workshop:typeof globalThis.VarsMeshArt?.workshop==='function',projection:globalThis.VarsMeshArt?.project(10,20,30)??null};},
       setGarageVisualTrial(value){if(!playing||authoredMap!==mission02||game.room)return false;garageVisualTrial=!!value;tileCache.clear();missionBuildingArt.clear();missionExteriorCache.clear();roomArtCache.clear();carArtCache.clear();missionLootArt.clear();missionPoseCache.clear();render();return true;},
       combatTimingAudit,
       aimAssistAudit,
