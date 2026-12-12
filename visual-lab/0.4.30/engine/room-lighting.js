@@ -16,5 +16,17 @@ function get(t){const key=t.pool+':'+t.light;if(cache.has(key))return cache.get(
 function draw(ctx,t,flicker){let layers;try{layers=get(t);}catch{return false;}
  ctx.save();try{ctx.drawImage(layers[0],-125,-80,250,165);ctx.globalAlpha=flicker;ctx.drawImage(layers[1],-125,-80,250,165);ctx.globalAlpha=1;ctx.drawImage(layers[2],-125,-80,250,165);draws++;}finally{ctx.restore();}return true;
 }
-root.VarsRoomLighting=Object.freeze({draw,stats:()=>({builds,draws,cachedThemes:cache.size})});
+// Cache street lamp glow at a fixed world-space resolution, retaining gradient falloffs.
+let streetSprite=null,streetBuilds=0,streetDraws=0;
+function streetLamp(ctx,sx,sy,gy,scale){
+ if(!Number.isFinite(scale)||scale<=0||!Number.isFinite(sx)||!Number.isFinite(sy)||!Number.isFinite(gy))return false;
+ try{
+  if(!streetSprite){const q=3,c=document.createElement('canvas');c.width=84*q;c.height=84*q;const p=c.getContext('2d');if(!p)return false;p.setTransform(q,0,0,q,42*q,42*q);
+   const g=p.createRadialGradient(0,0,0,0,0,42);g.addColorStop(0,'#e9ad5b42');g.addColorStop(.4,'#c38b3b22');g.addColorStop(1,'#c38b3b00');p.fillStyle=g;p.fillRect(-42,-42,84,84);
+   const bulb=document.createElement('canvas');bulb.width=24*q;bulb.height=24*q;const x=bulb.getContext('2d');if(!x)return false;x.setTransform(q,0,0,q,12*q,12*q);const h=x.createRadialGradient(0,0,0,0,0,12);h.addColorStop(0,'#ffe7b5b0');h.addColorStop(.25,'#ffbd665a');h.addColorStop(1,'#ffbd6600');x.fillStyle=h;x.fillRect(-12,-12,24,24);streetSprite={pool:c,bulb};streetBuilds++;
+  }
+  ctx.drawImage(streetSprite.bulb,sx-12*scale,sy-12*scale,24*scale,24*scale);ctx.drawImage(streetSprite.pool,sx-42*scale,gy-42*.34*scale,84*scale,84*.34*scale);streetDraws++;return true;
+ }catch{return false;}
+}
+root.VarsRoomLighting=Object.freeze({draw,streetLamp,stats:()=>({builds,draws,cachedThemes:cache.size,streetBuilds,streetDraws})});
 })(globalThis);
