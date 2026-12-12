@@ -173,6 +173,7 @@
 #gorod-molchit [hidden]{display:none!important}
 #gorod-molchit .gm-screen{position:relative;width:100%;height:clamp(395px,62vw,565px);overflow:hidden;background:#0e1012;border-radius:14px;isolation:isolate}
 #gorod-molchit .gm-screen>canvas,#gorod-molchit .gm-shade,#gorod-molchit .gm-hud,#gorod-molchit .gm-menu{position:absolute;inset:0;width:100%;height:100%}
+#gorod-molchit .gm-screen:not([data-scene="playing"])>.vars-pixi-effects{visibility:hidden}
 #gorod-molchit .gm-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:61% 50%;background:#151719;pointer-events:none}
 #gorod-molchit .gm-screen[data-scene="playing"] .gm-cover,#gorod-molchit .gm-screen[data-scene="result"] .gm-cover{visibility:hidden}
 #gorod-molchit .gm-loading{position:absolute;inset:0;display:grid;place-items:end start;padding:clamp(23px,7vw,75px);box-sizing:border-box;background:linear-gradient(0deg,#0a0b0def,transparent 40%);color:#f1eee7;font-size:14px;font-weight:700}
@@ -3233,6 +3234,7 @@
     if(isInteriorDistrict(district)||streetTiles[tile]?.authored)return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
   }
   function render(){
+    if(!playing||game.room||isInteriorDistrict(cfg().district)||!enhancedVisuals())globalThis.VarsPixiEffects?.hide();
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
     const p=game.player;if(playing&&game.room){renderRoom(p);return;}
     const district=cfg().district;
