@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0009</title>
+  <title>The City Is Silent — 0.5.0 TEST · Build 0010</title>
   <meta name="vars-build" content="0.5.0-test+0006">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0009</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0010</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1108,7 +1108,7 @@
 <script src="visual-lab/0.4.30/engine/runtime-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/corpse-physics.js?v=1"></script>
 <script>
-(() => {
+(async () => {
   const root = document.getElementById('gorod-molchit');
   const get = (selector) => root.querySelector(selector);
   const screen = get('.gm-screen');
@@ -1486,8 +1486,15 @@
   const defaultControls={stick:{x:12,y:77,size:90,opacity:85,deadzone:12,float:0},fire:{x:89,y:76,size:90,opacity:92,deadzone:55,float:30},reload:{x:76,y:80,size:55,opacity:85}};
   const defaults={controls:defaultControls,coins:0,crystals:0,xp:0,totalXp:0,unlocked:1,cleared:[],level:0,speedLevel:0,reloadLevel:0,dogLevel:0,miniLevel:0,droneLevel:0,gun:'Пистолет',guns:['Пистолет'],skin:'Разведчик',skins:['Разведчик'],enemy:'Обычный',enemies:['Обычный'],pet:'Нет',pets:['Нет'],drone:false,best:0,music:true,musicStyle:'dynamic',sfx:true,vibration:true};
   const nativeAds=false; // Test campaign does not request real rewarded ads.
-  const saveKey='vars-city-anatomy-preview-050';
-  const developerCampaignAccess=false;
+  // Local QA access only: no server privileges, purchases or production saves.
+  async function verifyLocalDevAccess(){
+    const token=new URLSearchParams(location.hash.slice(1)).get('dev');
+    if(!token||!globalThis.crypto?.subtle)return false;
+    try{const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')==='ff4824226a065eaafa189aa915b7b1bf55204854e6a08556da20b28fe449ea52';}catch{return false;}
+  }
+  const developerCampaignAccess=location.hash.startsWith('#dev=')?await verifyLocalDevAccess():false;
+  const saveKey=developerCampaignAccess?'vars-city-anatomy-preview-050-local-dev':'vars-city-anatomy-preview-050';
+  let devGod=false;
   const releasedDistricts=1; // Expand only after a district is ready for campaign play.
   const releasedMissionLimit=()=>releasedDistricts*10;
   const campaignAccessLimit=()=>Math.min(releasedMissionLimit(),developerCampaignAccess?100:profile.unlocked);
@@ -1621,7 +1628,7 @@
     if(key==='tactical'&&Math.random()<.15){const skins=['Мутант','Ледяной'].filter(n=>!profile.enemies.includes(n));if(skins.length){const n=choose(skins);profile.enemies.push(n);rewards.push(n);}}profile.chestHistory=[{name:spec[0],tier,rewards},...profile.chestHistory].slice(0,12);save();refreshWallet();showChestReveal(spec[0],tier,rewards);
   }
   function showChestReveal(name,tier,rewards){openPanel('ТРОФЕИ · '+name.toUpperCase());panel.classList.add('gm-reward-panel','gm-armory-aux');const h=document.createElement('div');h.className='gm-loot-reveal';h.style.setProperty('--loot-color',rarityColors[tier]);h.innerHTML=art(name);const label=document.createElement('strong');label.textContent=rarityNames[tier].toUpperCase();h.append(label);panel.append(h);const grid=document.createElement('div');grid.className='gm-loot-grid';rewards.forEach((r,i)=>{const b=document.createElement('div');b.className='gm-loot-card';b.style.animationDelay=(i*.09)+'s';b.style.setProperty('--loot-color',rarityColors[tier]);b.textContent=r;grid.append(b);});panel.append(grid);uiSelectNav('shop');btn('Забрать · в магазин',()=>{activeTab='Сундуки';armory();});foley('reload',.08);buzz(30);}
-  function hitPlayer(n){const before=game.player.hp;const reduction=armorReduction(),scaled=Math.max(1,n*(1-reduction))+(game.damageCarry||0),damage=Math.max(1,Math.floor(scaled+1e-8));game.damageCarry=Math.max(0,scaled-damage);game.player.hp=Math.max(0,before-damage);game.damageTaken+=before-game.player.hp;}
+  function hitPlayer(n){if(developerCampaignAccess&&devGod)return;const before=game.player.hp;const reduction=armorReduction(),scaled=Math.max(1,n*(1-reduction))+(game.damageCarry||0),damage=Math.max(1,Math.floor(scaled+1e-8));game.damageCarry=Math.max(0,scaled-damage);game.player.hp=Math.max(0,before-damage);game.damageTaken+=before-game.player.hp;}
 
   const EVENTS_ENABLED=false;
   let eventMode=false,chosenDifficulty=0;const difficulties=[['Обычная',1,1],['Ветеран',1.25,1.5],['Кошмар',1.55,2],['Ад',1.9,3]];
@@ -2299,18 +2306,18 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.4.30-devkit-1',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0010',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
   function exportDevReport(){const report=devSnapshot(true),blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='vars-bug-level-'+report.level+'-'+Date.now()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);}
   devReportButton.addEventListener('pointerdown',e=>e.stopPropagation());
   devReportButton.addEventListener('click',e=>{e.stopPropagation();exportDevReport();});
-  function refreshDevOverlay(now){if(!developerCampaignAccess)return;const visible=devOverlayEnabled&&playing&&!cinematic&&!adPaused&&!gamePaused;devOverlay.style.display=visible?'flex':'none';if(!visible||now-devLastRefresh<500)return;devLastRefresh=now;const p=game.player,d=perfSummary();devReadout.textContent='FPS '+(d.fps?.toFixed(0)??'—')+' · '+Math.round(p.x)+','+Math.round(p.y)+' · Z '+game.people.length;}
+  function refreshDevOverlay(now){if(!developerCampaignAccess)return;const visible=devOverlayEnabled&&playing&&!cinematic&&!adPaused&&!gamePaused;devOverlay.style.display=visible?'flex':'none';if(!visible||now-devLastRefresh<500)return;devLastRefresh=now;const p=game.player,d=perfSummary();devReadout.textContent='FPS '+(d.fps?.toFixed(0)??'—')+' · '+Math.round(p.x)+','+Math.round(p.y)+' · Z '+game.people.length+' · кэш '+tileCache.size;}
   function developerPanel(){
     if(!developerCampaignAccess)return;openPanel('ИНСТРУМЕНТЫ РАЗРАБОТЧИКА');msg('Тестовая версия · прямой запуск любой миссии · отдельное сохранение');
     const select=document.createElement('select');select.setAttribute('aria-label','Выбрать тестовый уровень');select.style.cssText='width:100%;min-height:42px;padding:8px;background:#233233;color:#fff;border:1px solid #657b74;border-radius:5px';
-    for(const c of LEVELS){const option=document.createElement('option');option.value=c.n;option.textContent=c.n+' · '+SECTORS[c.chapter].name+' · '+c.task.title+(c.n<=2?' [ручная карта]':'');select.append(option);}select.value=String(selectedLevel);panel.append(select);
+    for(const c of LEVELS.slice(0,releasedMissionLimit())){const option=document.createElement('option');option.value=c.n;option.textContent=c.n+' · '+SECTORS[c.chapter].name+' · '+c.task.title+(c.n<=2?' [ручная карта]':'');select.append(option);}select.value=String(selectedLevel);panel.append(select);
     btn('Запустить выбранный уровень',()=>{selectedLevel=Number(select.value);chosenDifficulty=0;eventMode=false;panel.hidden=true;start();});
     btn('Карта кампании',()=>showLevels(Number(select.value)));
     btn('VΛRS DevKit: '+(devOverlayEnabled?'скрыть':'включить')+' диагностику',()=>{devOverlayEnabled=!devOverlayEnabled;developerPanel();});
@@ -2318,7 +2325,19 @@
     btn('Проверить механику атак',()=>{const result=[...combatTimingAudit(),...aimAssistAudit()];msg('Атаки: '+(result.every(t=>t.ok)?'OK':'ОШИБКА')+' · '+result.map(t=>t.name+': '+(t.ok?'OK':'FAIL')).join(' · '));});
     const diagnostic=document.createElement('p');diagnostic.textContent='Движок: '+(globalThis.VarsWorld?.version||'legacy-fallback')+' · FPS предыдущего запуска: '+(perfSummary().fps?.toFixed(1)??'нет замера')+' · кадры: '+renderPerf.frames;panel.append(diagnostic);
   }
-  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);if(developerCampaignAccess){const dev=document.createElement('button');dev.type='button';dev.textContent='Инструменты';dev.setAttribute('aria-label','Инструменты разработчика');dev.onclick=developerPanel;uiActions.append(dev);}
+  const uiMission=document.createElement('button');uiMission.type='button';uiMission.textContent='Выбрать миссию';uiMission.onclick=()=>{eventMode=false;showLevels(profile.unlocked);uiSelectNav('campaign');};uiActions.append(uiMission);if(developerCampaignAccess){
+    const dev=document.createElement('button');dev.type='button';dev.textContent='DEV';dev.setAttribute('aria-label','Режим разработчика');dev.setAttribute('aria-expanded','false');dev.style.cssText='position:absolute;right:8px;bottom:8px;z-index:110;padding:7px 10px;background:#192a25e8;color:#e9f3ea;border:1px solid #71887b;border-radius:6px;font:600 12px system-ui';
+    const tray=document.createElement('div');tray.hidden=true;tray.style.cssText='position:absolute;right:8px;bottom:48px;z-index:110;width:min(235px,70%);max-height:70%;overflow:auto;background:#172421f5;color:#e9f3ea;padding:9px;border:1px solid #637b71;border-radius:6px;font:12px system-ui';
+    const select=document.createElement('select');select.setAttribute('aria-label','Локация для проверки');select.style.cssText='width:100%;min-height:34px;background:#233233;color:white';for(const c of LEVELS.slice(0,releasedMissionLimit())){const o=document.createElement('option');o.value=c.n;o.textContent=c.n+' · '+c.task.title;select.append(o);}tray.append(select);
+    const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='display:block;width:100%;margin-top:5px;min-height:32px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';b.onclick=action;tray.append(b);return b;};
+    const toggle=open=>{tray.hidden=!open;dev.setAttribute('aria-expanded',String(open));if(open){select.value=String(game?.missionLevel??selectedLevel);release();}};
+    button('Открыть локацию',()=>{const n=Number(select.value);if(!Number.isInteger(n)||n<1||n>releasedMissionLimit()||cinematic||screen.dataset.scene==='loading')return;toggle(false);if(playing)showMenu(null);selectedLevel=n;chosenDifficulty=0;eventMode=false;panel.hidden=true;start();});
+    const god=button('Бессмертие: выкл.',()=>{devGod=!devGod;god.textContent='Бессмертие: '+(devGod?'вкл.':'выкл.');});
+    const stats=button('FPS и диагностика: выкл.',()=>{devOverlayEnabled=!devOverlayEnabled;stats.textContent='FPS и диагностика: '+(devOverlayEnabled?'вкл.':'выкл.');});
+    button('Скачать отчёт о баге',exportDevReport);
+    dev.onclick=()=>toggle(tray.hidden);for(const el of [dev,tray])for(const event of ['pointerdown','pointerup','click','touchstart'])el.addEventListener(event,e=>e.stopPropagation());
+    screen.append(tray,dev);
+  }
   if(typeof MutationObserver!=='undefined')new MutationObserver(()=>{uiHead.hidden=!panel.hidden;if(panel.hidden){uiSelectNav('home');refreshUiHead();}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
   function addNoticeDot(b){const d=document.createElement('i');d.className='gm-skill-notice';d.hidden=true;d.setAttribute('aria-hidden','true');b.append(d);}
   function menuNoticeState(){
