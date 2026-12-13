@@ -40,7 +40,7 @@ jobs:
               await page.waitForFunction(()=>typeof window.VarsDistrictQA?.start==='function',null,{timeout:60000});
               const start=await page.evaluate(()=>VarsDistrictQA.start(1));report.start=start;
               assert.equal(start.unified,true);assert.equal(start.zones,10);assert.equal(start.buildings,175);assert.equal(start.worldWidth,17535);
-              assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.49)<.001);
+              assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.60)<.001);
               await page.waitForTimeout(800);
               const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:30000});
               for(let n=1;n<=10;n++){
