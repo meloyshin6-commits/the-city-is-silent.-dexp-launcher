@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0001</title>
-  <meta name="vars-build" content="0.5.0-test+0001">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0002</title>
+  <meta name="vars-build" content="0.5.0-test+0002">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0001</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0002</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2109,7 +2109,7 @@
     line('div','S T U D I O','font-size:11px;letter-spacing:3px;color:#b1b8b5');
     line('strong','THE CITY IS SILENT','font-size:clamp(15px,3vw,21px);margin-top:8px;line-height:1.25');
     const buildVersion=location.pathname.match(/\/visual-lab\/(\d+\.\d+\.\d+)(?:\/|$)/)?.[1]||document.title.match(/\b\d+\.\d+\.\d+\b/)?.[0]||'';
-    line('div','Тестовая версия 0.5.0 · сборка 0001','font-size:11px;color:#b1b8b5');
+    line('div','Тестовая версия 0.5.0 · сборка 0002','font-size:11px;color:#b1b8b5');
     rule();
     line('div','Основатель студии и создатель игры','font-size:12px;color:#b1b8b5');
     line('strong','Иван М.','font-size:18px');
@@ -2967,7 +2967,7 @@
   }
   let aimAxis={x:0,y:0};
   function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y,aimAxis.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
-  function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(!target.boss&&!target.elite&&target.life>0&&crit&&anatomyVariant(target)==='limp'){target.stumble=1.35;target.melee=null;target.attack=0;}if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}advanceMajorBossPhase(target);target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
+  function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(!target.boss&&!target.elite&&target.life>0&&crit&&anatomyVariant(target)==='limp'){beginStumble(target);}if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}advanceMajorBossPhase(target);target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
     return game.people.filter(e=>distance(e,game.player)<gun()[3]&&straight(game.player,e))
@@ -3083,7 +3083,7 @@
       if(game.doorCooldown<=0&&dy>.04&&Math.abs(game.rx)<19&&game.ry>=68){exitBuilding();return;}interact.hidden=!roomLayout(game.room).items.some((o,i)=>!game.roomSearches.has(game.room.id+':'+i)&&nearFurniture(o,18));interact.textContent='Обыскать';get('[data-target-direction]').hidden=true;
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04){p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;}
-      for(const e of enemies){initAnatomy(e);tickInfected(e,dt);if(stumble(e,dt))continue;const ex=e.x,ey=e.y,d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(e.melee){attackAdvance(e,rp,dt,roomClear,()=>{if(!game.hit){hitPlayer(Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}});continue;}if(d>13){const pace=38*(e.mobility||1);const step=Math.min(d-13,dt*pace);const nav=roomEnemyNavigation();if(nav?.open(e)){nav.pursue(e,rp,dt,pace,13);}else if(roomClear(e,rp))roomMove(e,Math.cos(e.angle)*step,Math.sin(e.angle)*step);else{const t={x:0,y:Math.abs(e.x)>24?e.y:rp.y},a=Math.atan2(t.y-e.y,t.x-e.x);roomMove(e,Math.cos(a)*step,Math.sin(a)*step);}const moved=Math.hypot(e.x-ex,e.y-ey);e.walk=(e.walk||0)+moved*.25;if(moved>.01)e.motion=1;}if(distance(e,rp)<18&&roomClear(e,rp)){attackStart(e,rp,meleeSpec(e,true));zombieVoice(e,.08);}}
+      for(const e of enemies){initAnatomy(e);tickInfected(e,dt);if(stumble(e,dt))continue;const ex=e.x,ey=e.y,d=distance(e,rp);e.angle=Math.atan2(rp.y-e.y,rp.x-e.x);if(e.melee){attackAdvance(e,rp,dt,roomClear,()=>{if(!game.hit){hitPlayer(Math.max(5,cfg().damage-2));game.hit=.75;buzz(30);}});continue;}if(d>13){const pace=38*(e.mobility||1);const step=Math.min(d-13,dt*pace);const nav=roomEnemyNavigation();if(nav?.open(e)){nav.pursue(e,rp,dt,pace,13);}else if(roomClear(e,rp))roomMove(e,Math.cos(e.angle)*step,Math.sin(e.angle)*step);else{const t={x:0,y:Math.abs(e.x)>24?e.y:rp.y},a=Math.atan2(t.y-e.y,t.x-e.x);roomMove(e,Math.cos(a)*step,Math.sin(a)*step);}const moved=Math.hypot(e.x-ex,e.y-ey);e.walk=(e.walk||0)+moved*.25;if(moved>.01)e.motion=1;}const spec=meleeSpec(e,true);if(distance(e,rp)<spec.reach&&roomClear(e,rp)){attackStart(e,rp,spec);zombieVoice(e,.08);}}
       fireManual();game.roomShots=game.roomShots.filter(v=>(v.ttl-=dt)>0);if(!p.hp){showMenu(false);return;}
       if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx,game.ry+35)<26){collectSearchLoot(game.room.id);}
       hudText(hp,String(p.hp));hudText(ammo,game.reload?'ЗАРЯЖАЮ…':game.clip+' / '+game.reserve);return;
@@ -4409,7 +4409,9 @@
  return ['normal','oneArm','limp','crawl','ribs','skull','normal','oneLeg','normal','limp','normal'][i];
 }
 function initAnatomy(e){if(e.anatomyReady)return;e.anatomyReady=true;e.injury=anatomyVariant(e);e.injurySide=(e.visualSeed||0)%2?1:-1;e.mobility=e.injury==='crawl'?.42:e.injury==='oneLeg'?.53:e.injury==='limp'?.72:1;if(Number.isFinite(e.speed))e.speed*=e.mobility;}
-function stumble(e,dt){if(e.boss||e.elite||e.injury==='crawl'||e.injury==='oneLeg')return false;if(e.stumble>0){e.stumble=Math.max(0,e.stumble-dt);e.motion=0;e.melee=null;e.attack=0;return true;}if(e.injury==='limp'&&(e.motion||0)>.25&&Math.random()<dt*.065){e.stumble=1.35;e.melee=null;e.attack=0;return true;}return false;}
+function beginStumble(e){e.stumble=1.35;e.motion=0;e.melee=null;e.attack=0;}
+function stumble(e,dt){if(e.boss||e.elite||e.injury==='crawl'||e.injury==='oneLeg')return false;if(e.stumble>0){e.stumble=Math.max(0,e.stumble-dt);e.motion=0;e.melee=null;e.attack=0;return true;}if(e.injury==='limp'&&(e.motion||0)>.25&&Math.random()<dt*.065){beginStumble(e);return true;}return false;}
+function infectedLeadArm(injury,badSide){return injury==='oneArm'?-badSide:1;}
 function meleeSpec(e,indoor=false){const k=anatomyVariant(e);if(k==='crawl'||k==='oneLeg')return {windup:.48,recovery:.72,reach:17};if(k==='oneArm')return {windup:.38,recovery:.58,reach:indoor?18:21};return e.boss?{windup:.52,recovery:.58,reach:19+bossCfg().size*6}:e.type==='runner'?{windup:.23,recovery:.48,reach:21}:e.type==='brute'?{windup:.48,recovery:.62,reach:24}:e.elite?{windup:.35,recovery:.53,reach:25}:{windup:.32,recovery:.46,reach:indoor?18:21};}
   function attackStart(e,p,spec){e.melee={elapsed:0,windup:spec.windup,recovery:spec.recovery,reach:spec.reach,angle:Math.atan2(p.y-e.y,p.x-e.x),resolved:false};e.angle=e.melee.angle;e.attack=.38;}
   function attackContact(e,p,a,clear){const dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy);return d<=a.reach&&(d<.01||(Math.cos(a.angle)*dx+Math.sin(a.angle)*dy)/d>=.50)&&clear(e,p);}
@@ -4527,7 +4529,7 @@ function paintInfectedBody(e,v,fallen=false){
     const limb=(a,b,c,width,col)=>limbChain([a,b,c],[width*.62,width*.46,width*.30],col);
     for(const side of [-1,1]){const hip=[sx*side*3*w,-12*h+sy*side*1.5],foot=[hip[0]+ax*stride*side*(injury==='limp'&&side===badSide?.28:1),2+ay*stride*side*.66],knee=[(hip[0]+foot[0])/2+ax,(hip[1]+foot[1])/2];if(injury==='crawl'||(injury==='oneLeg'&&side===badSide)){anatomy(hip,knee,2.4*w,1.4*w,pants);anatomy(knee,[knee[0]+ax*.8,knee[1]+2.5],1.05,.55,'#c8c2a7');oval(knee[0],knee[1],1.6,1.3,'#665047');continue;}limb(hip,knee,foot,(enhancedVisuals()?4.7:4.3)*w,pants);if(enhancedVisuals()){segment([knee[0]+.5,knee[1]],[foot[0]+.4,foot[1]-1],.55,'#90968a66');oval(knee[0],knee[1],1.45*w,1.3,'#454a40');}oval(foot[0]+ax,foot[1],3.2*w,1.8,'#202727');}
     ctx.translate(0,-bob);const lean=enhancedVisuals()?traits.lean:detail==='hunter'||detail==='hood'?3:1.6,tx=ax*(lean+attack*4-wind*2)+(enhancedVisuals()&&!fallen?Math.sin(phase*.5+seed%11)*traits.sway*m:0),ty=-17*h+ay*1.2;
-    const arms=[-1,1].map(side=>{const shoulder=[tx+sx*side*5.2*w,ty+sy*side*1.6],reach=2.8+attack*(side===1?9:4)-wind*(side===1?4:1)+(detail==='hunter'?2:0),hand=[shoulder[0]+ax*reach+sx*side*1.5,shoulder[1]+5+ay*reach*.55-attack*3-wind*(side===1?5:1)+Math.sin(phase+side)*m];return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2+sx*side*1.8,Math.max(shoulder[1]+2,(shoulder[1]+hand[1])/2+1.8)],side};}).sort((a,b)=>a.shoulder[1]-b.shoulder[1]);
+    const leadArm=infectedLeadArm(injury,badSide);const arms=[-1,1].map(side=>{const lead=side===leadArm,shoulder=[tx+sx*side*5.2*w,ty+sy*side*1.6],reach=2.8+attack*(lead?9:4)-wind*(lead?4:1)+(detail==='hunter'?2:0),hand=[shoulder[0]+ax*reach+sx*side*1.5,shoulder[1]+5+ay*reach*.55-attack*3-wind*(lead?5:1)+Math.sin(phase+side)*m];return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2+sx*side*1.8,Math.max(shoulder[1]+2,(shoulder[1]+hand[1])/2+1.8)],side};}).sort((a,b)=>a.shoulder[1]-b.shoulder[1]);
     function arm(a){if(injury==='oneArm'&&a.side===badSide){anatomy(a.shoulder,a.elbow,2.3*w,1.25*w,cloth);oval(a.elbow[0],a.elbow[1],1.35,1.25,'#69554c');anatomy(a.elbow,[a.elbow[0]+ax*1.5,a.elbow[1]+2.2],.8,.42,'#cdc5ac');return;}const aw=enhancedVisuals()?traits.arm*(detail==='growth'&&a.side===1?1.18:1):1;limb(a.shoulder,a.elbow,a.hand,3.8*w*aw,cloth);segment(a.elbow,a.hand,2.4*w*aw,skin);oval(a.hand[0],a.hand[1],(enhancedVisuals()?1.8:2.2)*w*aw,1.8,skin);if(enhancedVisuals()){segment([a.elbow[0]-.7,a.elbow[1]],[a.hand[0]-.5,a.hand[1]-.5],.55,'#b3b79a75');}if(detail==='armor'||detail==='colossus')oval(a.shoulder[0],a.shoulder[1],3.8*w,3.2,'#48555a');}
     arm(arms[0]);
     humanTorso(tx,ty+1,8.7*w,11*h,cloth,null,angle);
