@@ -61,6 +61,7 @@ jobs:
               report.roof=await page.evaluate(()=>VarsDistrictQA.roofAudit());assert.ok(report.roof.pass);
               assert.equal(start.projection.matrix,undefined,'rejected affine camera must not be active');
               report.scale=await page.evaluate(()=>VarsDistrictQA.scaleAudit());assert.ok(report.scale.pass,JSON.stringify(report.scale));
+              report.dressing=await page.evaluate(()=>VarsDistrictQA.dressingAudit());assert.ok(report.dressing.pass,JSON.stringify(report.dressing));
               for(const n of [3,6]){
                 await page.evaluate(n=>VarsDistrictQA.landmark(n),n);
                 await page.waitForTimeout(650);
