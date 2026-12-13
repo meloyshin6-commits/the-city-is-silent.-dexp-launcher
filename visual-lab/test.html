@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0062</title>
-  <meta name="vars-build" content="0.5.0-test+0062">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0063</title>
+  <meta name="vars-build" content="0.5.0-test+0063">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0062</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0063</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1102,7 +1102,7 @@
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"./reborn-preview/vendor/three/build/three.module.js","three/addons/":"./reborn-preview/vendor/three/examples/jsm/"}}</script>
-<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=25"></script>
+<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=26"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -2737,7 +2737,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0062',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0063',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -2990,7 +2990,7 @@
   const foleyCache=new Map();const foleyVoices=globalThis.VarsRuntimeEffects?.voicePool(16);let ambientSource=null,ambientGain=null;
   function foley(name,volume=1,pan=0){
     if(!profile.sfx||!sound||sound.state!=='running'||!sound.createBuffer)return;
-    const types={step:[.16,1300,.4],inside:[.12,2300,.3],pistol:[.24,3500,.8],smg:[.17,4500,.65],shotgun:[.48,1800,1],rifle:[.36,2900,.9],reload:[.28,4000,.45],growl:[.75,520,.6],elite:[1.05,390,.8],boss:[1.35,250,1],rotor:[.8,170,.7]};
+    const types={step:[.16,1300,.4],inside:[.12,2300,.3],gravel:[.17,1700,.38],wetStep:[.19,2600,.32],metalStep:[.16,3800,.30],windGust:[1.35,390,.32],distantMetal:[.63,730,.35],pistol:[.24,3500,.8],smg:[.17,4500,.65],shotgun:[.48,1800,1],rifle:[.36,2900,.9],reload:[.28,4000,.45],growl:[.75,520,.6],elite:[1.05,390,.8],boss:[1.35,250,1],rotor:[.8,170,.7]};
     const [dur,cut,weight]=types[name]||types.step;let buf=foleyCache.get(name);
     if(!buf){const sr=sound.sampleRate,n=Math.ceil(sr*dur);buf=sound.createBuffer(1,n,sr);const data=buf.getChannelData(0);let low=0,seed=hash(name.length*31+Math.floor(cut));const grow=['growl','elite','boss'].includes(name);
       for(let i=0;i<n;i++){const t=i/sr,u=t/dur;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const white=seed/2147483648-1;low+=(white-low)*Math.min(.95,cut/sr*6.28);
@@ -3004,15 +3004,17 @@
     const source=sound.createBufferSource(),g=sound.createGain();source.buffer=buf;source.playbackRate.value=.93+Math.random()*.14;g.gain.value=volume;source.connect(g);
     if(sound.createStereoPanner){const p=sound.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();p.disconnect();};}else{g.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();};}source.start();
   }
-  function footstep(before,after,inside){if(Math.floor(after/Math.PI)>Math.floor(before/Math.PI))foley(inside?'inside':'step',.10);}
+  function footstep(before,after,inside){if(Math.floor(after/Math.PI)<=Math.floor(before/Math.PI))return;let kind=inside?'inside':'step';if(!inside&&unifiedDistrict()){const p=game.player,z=sectorAt(p.x,p.y);kind=game.weather==='rain'?'wetStep':missionRoadEdge(p.x,p.y)>17?([3,6,7].includes(z?.level)?'metalStep':'gravel'):'step';}foley(kind,.09);}
   function weaponSound(){foley(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],.38);}
+  let rainBed=null,windBed=null;
+  function weatherBed(kind){const n=sound.sampleRate*5,buf=sound.createBuffer(1,n,sound.sampleRate),data=buf.getChannelData(0);let low=0,seed=kind==='rain'?317:781;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const white=seed/2147483648-1;low+=(white-low)*(kind==='rain'?.095:.004);const u=i/n,edge=Math.min(1,u*80,(1-u)*80);data[i]=kind==='rain'?(white*.16+low*.65)*edge:low*(.5+.5*Math.sin(u*6.283))*edge;}const src=sound.createBufferSource(),gain=sound.createGain();src.buffer=buf;src.loop=true;gain.gain.value=0;src.connect(gain);gain.connect(sound.destination);src.start();return {src,gain,last:0};}
   function ambience(){
     if(!sound||sound.state!=='running'||!sound.createBuffer)return;
     if(!ambientSource){const n=sound.sampleRate*4,b=sound.createBuffer(1,n,sound.sampleRate),d=b.getChannelData(0);let x=0,seed=12;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;x+=((seed/2147483648-1)-x)*.007;d[i]=x*(.65+.35*Math.sin(i/n*Math.PI*2));}ambientSource=sound.createBufferSource();ambientSource.buffer=b;ambientSource.loop=true;ambientGain=sound.createGain();ambientGain.gain.value=0;ambientSource.connect(ambientGain);ambientGain.connect(sound.destination);ambientSource.start();}
-    const vol=playing&&profile.sfx?(game.room?.035:.14):0;if(ambientGain.last!==vol){ambientGain.gain.setTargetAtTime(vol,sound.currentTime,.25);ambientGain.last=vol;}
-    if(playing&&wideMission()&&!game.room&&profile.sfx&&!game.flight&&game.time>=(game.nextWorldSound||18)){game.nextWorldSound=game.time+20+Math.random()*24;const kind=hash(Math.floor(game.time)*31)%3;if(kind===0)foley('growl',.024,Math.random()*.8-.4);else if(kind===1){tone(740,590,.28,.012,'triangle');}else foley('reload',.018,Math.random()*.8-.4);}
+    const active=playing&&profile.sfx&&!document.hidden,vol=active?(game.room?.035:.10):0;if(!rainBed)rainBed=weatherBed('rain');if(!windBed)windBed=weatherBed('wind');const targets=[active&&game.weather==='rain'?(game.room?.035:.20):0,active&&!game.room?(game.weather==='fog'?.25:.16):0];for(const [i,bed] of [rainBed,windBed].entries()){if(bed.last!==targets[i]){bed.gain.gain.setTargetAtTime(targets[i],sound.currentTime,.7);bed.last=targets[i];}}if(ambientGain.last!==vol){ambientGain.gain.setTargetAtTime(vol,sound.currentTime,.25);ambientGain.last=vol;}
+    if(playing&&wideMission()&&!game.room&&profile.sfx&&!game.flight&&game.time>=(game.nextWorldSound||18)){game.nextWorldSound=game.time+20+Math.random()*24;const kind=hash(Math.floor(game.time)*31)%3,pan=Math.random()*1.4-.7;if(kind===0)foley('windGust',.045,pan);else if(kind===1)foley('distantMetal',.024,pan);else{const nearby=game.people.find(e=>distance(e,game.player)>110&&distance(e,game.player)<320);if(nearby)foley('growl',.024,Math.max(-1,Math.min(1,(nearby.x-game.player.x)/240)));}}
   }
-  function zombieVoice(e,vol){foley(e.boss?'boss':e.elite?'elite':'growl',Math.min(.55,vol*4.5),Number.isFinite(e.x)?(e.x-game.player.x)/240:0);}
+  function zombieVoice(e,vol){const p=game.player,pan=Number.isFinite(e.x)?(e.x-p.x)/240:0,blocked=!game.room&&Number.isFinite(e.x)&&!straight(e,p);foley(e.boss?'boss':e.elite?'elite':'growl',Math.min(.55,vol*4.5)*(blocked?.42:1),Math.max(-1,Math.min(1,pan)));}
   function tone(from,to,duration,volume,type){
     if(!profile.sfx||!sound || sound.state!=='running')return;
     const t=sound.currentTime, osc=sound.createOscillator(), gain=sound.createGain();
