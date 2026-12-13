@@ -51,8 +51,8 @@ async function load(name,entry){
 export const ready=(async()=>{for(let i=0;i<names.length;i++){await load(names[i],status[i]);}})();
 export function getStatus(){return status.map(e=>({...e}));}
 export function select(e){
- const seed=Math.abs(e.visualSeed??e.residentId??Math.round(e.x*31+e.y*17)),name=e.kind==='player'?'soldier':names[1+seed%3];
- if(e.kind==='ally'||e.boss||e.elite||e.type==='armored'||e.type==='brute'||e.type==='toxic'||(e.injury&&e.injury!=='normal'))return null;
+ const seed=Math.abs(e.visualSeed??e.residentId??Math.round(e.x*31+e.y*17)),name=e.kind==='player'||e.kind==='ally'||e.type==='armored'?'soldier':names[1+seed%3];
+ if(e.injury==='oneArm'||e.injury==='oneLeg'||e.injury==='crawl')return null;
  const p=models.get(name);if(!p)return null;
  const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle',phase=attacking?Math.min(1,Math.floor((e.melee?.elapsed||0)*5)):walking?((Math.floor((e.walk||0)*2/Math.PI)%4)+4)%4:0;
  return p[key][phase];
