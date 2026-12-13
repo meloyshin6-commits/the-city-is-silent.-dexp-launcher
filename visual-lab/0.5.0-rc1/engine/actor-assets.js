@@ -8,7 +8,7 @@ const loader=new GLTFLoader(),models=new Map(),status=names.map(name=>({name,loa
 const sampleCache=new WeakMap();
 function pixels(tex){
  if(!tex?.image)return null;if(sampleCache.has(tex))return sampleCache.get(tex);
- try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(tex.image,0,0,128,128);const data=x.getImageData(0,0,128,128).data;sampleCache.set(tex,data);return data;}catch{return null;}
+ try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(tex.image,0,0,256,256);const data=x.getImageData(0,0,256,256).data;sampleCache.set(tex,data);return data;}catch{return null;}
 }
 function colors(o,count){
  const g=o.geometry,uv=g.getAttribute('uv'),vertex=g.getAttribute('color'),out=new Float32Array(count*3),mats=Array.isArray(o.material)?o.material:[o.material];
@@ -16,7 +16,7 @@ function colors(o,count){
  for(const group of groups){const mat=mats[group.materialIndex]||mats[0],data=pixels(mat?.map),col=mat?.color||new T.Color(.65,.65,.65);
   for(let i=group.start;i<Math.min(group.start+group.count,g.index?g.index.count:count);i++){const v=g.index?g.index.getX(i):i;if(assigned[v])continue;assigned[v]=1;
    let a=1,b=1,c=1;if(data&&uv){const u=uv.getX(v),w=uv.getY(v),x=Math.min(255,Math.floor((u-Math.floor(u))*256)),y=Math.min(255,Math.floor((mat.map.flipY?1-(w-Math.floor(w)):w-Math.floor(w))*256)),k=(y*256+x)*4;a=data[k]/255;b=data[k+1]/255;c=data[k+2]/255;}
-   out[v*3]=Math.min(1,a*col.r*(vertex?vertex.getX(v):1));out[v*3+1]=Math.min(1,b*col.g*(vertex?vertex.getY(v):1));out[v*3+2]=Math.min(1,c*col.b*(vertex?vertex.getZ(v):1));
+   out[v*3]=Math.min(1,Math.max(0,a*col.r*(vertex?vertex.getX(v):1)));out[v*3+1]=Math.min(1,Math.max(0,b*col.g*(vertex?vertex.getY(v):1)));out[v*3+2]=Math.min(1,Math.max(0,c*col.b*(vertex?vertex.getZ(v):1)));
   }
  }
  return out;
@@ -31,7 +31,7 @@ function extract(root,parts,scale,minY){
   if(g.index)for(let i=0;i<g.index.count;i++)indices.push(offset+g.index.getX(i));else for(let i=0;i<count;i++)indices.push(offset+i);
   offset+=count;geo.dispose();
  }
- if(!offset||!indices.length)throw Error('Empty rig geometry');
+ if(!offset||!indices.length)throw Error('Empty rig geometry');if(!verts.every(Number.isFinite))throw Error('Non-finite baked vertex attributes');
  return {v:new Float32Array(verts),indices:new Uint32Array(indices)};
 }
 async function load(name,entry){
