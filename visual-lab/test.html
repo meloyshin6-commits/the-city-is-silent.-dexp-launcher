@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0025</title>
-  <meta name="vars-build" content="0.5.0-test+0025">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0026</title>
+  <meta name="vars-build" content="0.5.0-test+0026">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0025</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0026</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1100,7 +1100,7 @@
 </style>
 <script src="visual-lab/0.4.30/engine/vendor.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
-<script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=2"></script>
+<script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -2436,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0025',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0026',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -4234,7 +4234,29 @@
     }
 
   }
-  function drawCachedTile(tile,district,theme,chapter,p){const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(unifiedDistrict()?(mode==='high'?1.5:1.25):mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,baseKey=tile+':'+mode+':'+district+':'+worldHeight+':'+(unifiedDistrict()?'district01':game.gate.open)+':'+k;const overlapped=!isInteriorDistrict(district)&&playing?(houseTiles[tile]||[]).filter(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3).map(b=>b.id):[];const overlap=!wideMission()&&overlapped.length>0,key=baseKey;
+  // District terrain is much taller than a screen. Cache only the visible vertical bands.
+  // The authored road raster and its shared X seams are identical to the old full-height cache.
+  function drawDistrictBands(tile,district,theme,chapter,p){
+    const mode=profile.graphics||'normal',k=mode==='low'?.75:mode==='high'?1.5:1.25;
+    const x=tile*1100-4,bandH=768,pad=4;
+    const left=Math.max(0,x,camera-2),right=Math.min(worldEnd()+140,x+1108,camera+width/scale+2);
+    const top=Math.max(0,-cameraY/scaleY-2),bottom=Math.min(worldHeight,(height-cameraY)/scaleY+2);
+    if(right<=left||bottom<=top)return;
+    for(let band=Math.floor(top/bandH);band<=Math.floor((bottom-.001)/bandH);band++){
+      const y=band*bandH,by=Math.min(worldHeight,y+bandH),from=Math.max(top,y),to=Math.min(bottom,by);
+      if(to<=from)continue;
+      const key=['district-band',tile,band,mode,k,worldHeight].join(':');
+      let c=tileCache.get(key);
+      if(!c){c=document.createElement('canvas');c.width=Math.ceil(1108*k);c.height=Math.ceil((by-y+pad*2)*k);
+        const old=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,4*k,(pad-y)*k);paintStaticTile(tile,district,theme,chapter,p,true);}finally{ctx=old;}
+        tileCache.set(key,c);while(tileCache.size>8){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}
+      }else{tileCache.delete(key);tileCache.set(key,c);}
+      // Guard rows overlap only at deterministic world coordinates, avoiding filtering seams.
+      const a=Math.max(top,y-pad*.5),b=Math.min(bottom,by+pad*.5);
+      ctx.drawImage(c,(left-x)*k,(a-y+pad)*k,(right-left)*k,(b-a)*k,left,a,right-left,b-a);
+    }
+  }
+  function drawCachedTile(tile,district,theme,chapter,p){if(unifiedDistrict()){drawDistrictBands(tile,district,theme,chapter,p);return;}const mode=profile.graphics||'normal',k=enhancedVisuals()&&mode!=='low'?Math.min(unifiedDistrict()?(mode==='high'?1.5:1.25):mode==='high'?2:1.5,Math.max(1.25,Math.ceil(ratio*scale*4)/4)):mode==='low'?.75:mode==='high'?1.25:1,baseKey=tile+':'+mode+':'+district+':'+worldHeight+':'+(unifiedDistrict()?'district01':game.gate.open)+':'+k;const overlapped=!isInteriorDistrict(district)&&playing?(houseTiles[tile]||[]).filter(b=>p.x>b.x-12&&p.x<b.x+b.w+buildingVisualHeight(b,district)*.2+12&&p.y>=b.y-buildingVisualHeight(b,district)*.56-12&&p.y<b.y+3).map(b=>b.id):[];const overlap=!wideMission()&&overlapped.length>0,key=baseKey;
     if(overlap&&!wideMission()){ctx.save();ctx.translate(tile*1100,0);paintStaticTile(tile,district,theme,chapter,p,false);ctx.restore();}
     else {let c=tileCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil(1160*k);c.height=Math.ceil((worldHeight+80)*k);const original=ctx;try{ctx=c.getContext('2d');ctx.imageSmoothingEnabled=true;if('imageSmoothingQuality' in ctx)ctx.imageSmoothingQuality='high';ctx.setTransform(k,0,0,k,wideMission()?4*k:0,70*k);paintStaticTile(tile,district,theme,chapter,p,!overlap);}finally{ctx=original;}tileCache.set(key,c);while(tileCache.size>3){const oldest=tileCache.keys().next().value;tileCache.delete(oldest);}}else{tileCache.delete(key);tileCache.set(key,c);}if(wideMission()){const x=tile*1100-4,y=-70,sx=Math.max(0,-x,camera-x-2),sy=Math.max(70,-cameraY/scaleY-y-2),ex=Math.min(1108,worldEnd()+140-x,camera+width/scale-x+2),ey=Math.min(worldHeight+70,(height-cameraY)/scaleY-y+2);if(ex>sx&&ey>sy)ctx.drawImage(c,sx*k,sy*k,(ex-sx)*k,(ey-sy)*k,x+sx,y+sy,ex-sx,ey-sy);}else ctx.drawImage(c,tile*1100,-70,1160,worldHeight+80);}
     if(isInteriorDistrict(district)||streetTiles[tile]?.authored)return;if(mode!=='low'){ctx.save();ctx.translate(tile*1100,0);const street=streetTiles[tile];for(const b of houseTiles[tile]||[]){const {i:index,y,w,h,z}=b,x=b.x-tile*1100;      if((b.detail+index+tile)%11===3&&w>65){const fx=x+Math.min(w-25,30),fy=y+h-11;for(let j=0;j<4;j++){const h1=7+Math.sin(lookTime*9+j*2)*4;oval(fx+j*4,fy-h1*.4,4,h1,'#e56a32');oval(fx+j*4,fy-h1*.15,2,h1*.5,'#ffcb59');}for(let j=0;j<4;j++){const u=(lookTime*.45+j*.24)%1;ctx.globalAlpha=.35*(1-u);oval(fx+u*18,fy-u*54,7+u*13,5+u*9,'#171a1a');}ctx.globalAlpha=1;}}if(mode==='high'){for(let j=0;j<14;j++){const k=hash(street.seed+j*613),xx=(k%1100+lookTime*(3+j%3))%1100,yy=(k>>>12)%550;oval(xx,yy,1.3,.7,'#b8b8a33b');}}ctx.restore();}
