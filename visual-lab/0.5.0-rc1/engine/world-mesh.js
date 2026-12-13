@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r2', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r3', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -33,8 +33,9 @@ function building(m,b){
   for(let j=0;j<rows;j++)for(let i=0;i<N;i++){
    const u=(i+.5)*step,ww=Math.min(step*.59,industrial?23:14),zz=b.style===0?j*z/rows+9:z*.32,hh=b.style===0?z/rows*.43:z*.39;
    if(side===0&&b.enterable&&Math.abs(x+u-b.door.x)<ww*.5+8&&j===0)continue;
-   const p=(t,H)=>side===0?[x+t,y+h+.12,H]:side===1?[x+w+.12,y+t,H]:side===2?[x+t,y-.12,H]:[x-.12,y+t,H];
-   const panel=(u0,u1,z0,z1,c)=>quad(m,p(u0,z0),p(u1,z0),p(u1,z1),p(u0,z1),c);
+   let layer=.16;
+   const p=(t,H)=>side===0?[x+t,y+h+layer,H]:side===1?[x+w+layer,y+t,H]:side===2?[x+t,y-layer,H]:[x-layer,y+t,H];
+   const panel=(u0,u1,z0,z1,c)=>{const pts=[p(u0,z0),p(u1,z0),p(u1,z1),p(u0,z1)];quad(m,...(side===0||side===3?pts.reverse():pts),c);layer+=.18;};
    panel(u-ww*.5-1,u+ww*.5+1,zz-1,zz+hh+1,rim);
    panel(u-ww*.5,u+ww*.5,zz,zz+hh,hash(b.id*19+i*13+j*31+side)%9===0?'#8a8264':glass);
    panel(u-.6,u+.6,zz,zz+hh,'#777d76');
@@ -161,6 +162,18 @@ function roomItem(m,o){
  if(['table','desk','workbench','lathe','press'].includes(k)){for(const u of [.05,.9])for(const v of [.05,.9])box(m,x+w*u,y+h*v,2,2,0,9,'#626b66');box(m,x,y,w,h,9,2,'#918675');if(['lathe','press'].includes(k)){box(m,x+w*.1,y+h*.1,w*.8,h*.75,11,5,'#6e7c78');cylinder(m,x+w*.65,y+h*.5,Math.min(w,h)*.19,16,7,'#9b9b8a',10);}return;}
  box(m,x,y,w,h,0,Math.min(21,Math.max(5,H)),'#787e73','#a29d87');
 }
+function fallenHuman(m,e){
+ const a=e.angle||0,x=e.x,y=e.y,p=(u,v,z)=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a),z];
+ beam(m,p(-4,0,2),p(5,0,2),5,'#585e53');
+ for(const t of [-1,1]){beam(m,p(4,t*1.7,1.8),p(11,t*2.6,1.1),2.2,'#444d49');beam(m,p(-3,t*2,2),p(-7,t*4,1),1.8,'#77776a');}
+ const q=p(-7,0,0);cylinder(m,q[0],q[1],2.3,.4,3,'#a39583',8);
+}
+function gateGeometry(m,g){
+ const {x,top,bottom,lo,hi,open}=g;
+ for(const [a,b] of [[lo,top],[bottom,hi]])for(let y=a;y<b;y+=18){const h=Math.min(18,b-y);box(m,x-4,y,8,h,0,18,'#676e66');box(m,x-4.5,y,9,1,0,20,'#8b9185');}
+ for(const y of [top,bottom])box(m,x-7,y-4,14,8,0,27,'#85877b');
+ if(!open){box(m,x-6,top,12,bottom-top,0,22,'#626d67');for(let y=top+4;y<bottom;y+=12)box(m,x-6.5,y,13,2,1,20,'#9e987b');}
+}
 function create(glCanvas,labelCanvas){
  const gl=glCanvas.getContext('webgl2',{alpha:false,depth:true,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('WebGL2 unavailable');
@@ -212,7 +225,9 @@ function create(glCanvas,labelCanvas){
   let calls=0,vertices=0;const d=mesh();
   if(s.room){const {b:r,items}=s.room;floor(d,r.x,r.y,r.w,r.h,.1,'#929081');box(d,r.x,r.y,r.w,2,0,16,'#777e74');box(d,r.x,r.y,2,r.h,0,16,'#777e74');box(d,r.x+r.w-2,r.y,2,r.h,0,16,'#777e74');const gap=16,mid=r.door.x;box(d,r.x,r.y+r.h-2,Math.max(1,mid-gap-r.x),2,0,4,'#777e74');box(d,mid+gap,r.y+r.h-2,Math.max(1,r.x+r.w-mid-gap),2,0,4,'#777e74');for(const o of items)roomItem(d,o);}
   for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)human(d,e,e.kind);
-  for(const t of s.markers)box(d,t.x-4,t.y-4,8,8,0,6,'#b5a170');
+  for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
+  if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);
+  for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal')box(d,t.x-4,t.y-4,8,8,0,6,t.kind==='cash'?'#c2a45d':t.kind==='med'?'#a9b4aa':'#b5a170');
   for(const t of s.shots)beam(d,[t.x,t.y,15],[t.xx,t.yy,15],.55,'#ead19a');
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/9});}
   // The same geometry writes light-space depth, then camera-space depth.
