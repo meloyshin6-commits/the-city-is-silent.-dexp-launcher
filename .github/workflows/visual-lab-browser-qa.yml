@@ -48,7 +48,13 @@ jobs:
               report.spatial=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
               assert.ok(report.spatial.active&&report.spatial.visible,JSON.stringify(report.spatial));
               assert.equal(report.spatial.stats.glError,0);assert.equal(report.spatial.stats.depth,true);
-              assert.equal(report.spatial.stats.version,'world-mesh-r4');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
+              assert.equal(report.spatial.stats.version,'world-mesh-r5');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
+              assert.ok(report.spatial.stats.roadJoins>0,'native road bend geometry is missing');
+              report.occlusionMath=await page.evaluate(()=>{
+                const building={x:90,y:120,w:60,h:60,zone:1,style:0,z:40};
+                return {blocked:VarsWorldMesh.occludesPoint(building,{x:160,y:100,z:12}),clear:VarsWorldMesh.occludesPoint(building,{x:0,y:0,z:12}),behind:VarsWorldMesh.occludesPoint(building,{x:110,y:200,z:12})};
+              });
+              assert.deepEqual(report.occlusionMath,{blocked:true,clear:false,behind:false});
               for(const n of [1,2,3,4,5,6,7,8,9,10]){
                 await page.evaluate(n=>VarsDistrictQA.viewZone(n,'rescue'),n);
                 await snap('mesh-zone-'+String(n).padStart(2,'0'));

@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r4', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r5', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -21,6 +21,18 @@ function hash(x){x=Math.imul(x^(x>>>16),0x45d9f3b);return (x^(x>>>16))>>>0;}
 function camera(x,y,w,h,zoom){return {x,y,w,h,k:zoom,project(X,Y,Z=0){const u=C*(X-x)+S*(Y-y),v=-S*(X-x)+C*(Y-y);return {x:w*.5+u*zoom,y:h*.53+(v*E-Z*F)*zoom,depth:v*F+Z*E};}};}
 function inverse(x,y){return {x:C*x-S*y/E,y:S*x+C*y/E};}
 function bounds(cam){const out=[];for(const sx of [-cam.w*.5,cam.w*.5])for(const sy of [-cam.h*.53,cam.h*.47]){const v=inverse(sx/cam.k,sy/cam.k);out.push([cam.x+v.x,cam.y+v.y]);}return {left:Math.min(...out.map(p=>p[0]))-180,right:Math.max(...out.map(p=>p[0]))+180,top:Math.min(...out.map(p=>p[1]))-180,bottom:Math.max(...out.map(p=>p[1]))+180};}
+// Ray toward the orthographic camera; fade only volumes that hide the player.
+function occludesPoint(b,p){
+ const dx=-S*F,dy=C*F,dz=E,H=structureHeight(b)+18;
+ let lo=0,hi=Infinity;
+ for(const [q,d,min,max] of [[p.x,dx,b.x,b.x+b.w],[p.y,dy,b.y,b.y+b.h],[p.z??12,dz,0,H]]){
+  if(Math.abs(d)<1e-8){if(q<min||q>max)return false;continue;}
+  const t1=(min-q)/d,t2=(max-q)/d;
+  lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));
+  if(hi<lo)return false;
+ }
+ return hi>0.05&&lo<=hi;
+}
 function structureHeight(b){if(b.zone===2)return 31;if(b.zone===3){if(/Литейный|Цех сборки/.test(b.name))return 106;if(/Котельная|Механический|Погрузочный|Логистический/.test(b.name))return 84;if(/Склад|Ангар/.test(b.name))return 57;}if(b.style===0)return b.z>=24?104:76;if(b.style===3)return Math.max(28,b.z*1.9);return Math.max(29,Math.min(72,b.z*2));}
 function building(m,b){
  const {x,y,w,h}=b,z=structureHeight(b),industrial=[2,3,6,7].includes(b.zone),wall=b.style===0?['#8b8273','#777d77','#947e6e'][b.id%3]:industrial?'#777d76':'#9b9787',roof=industrial?'#687d80':'#77796e';
@@ -198,15 +210,15 @@ function create(glCanvas,labelCanvas){
  const fs=shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec3 normal;in vec3 col;in vec3 world;in float dist;out vec4 outColor;
- uniform sampler2D shadowMap;uniform vec2 focus;uniform vec4 waterRect;uniform float clock;
+ uniform sampler2D shadowMap;uniform vec2 focus;uniform vec4 waterRect;uniform float clock;uniform float opacity;
  vec3 lightSpace(vec3 p){vec3 d=vec3(p.xy-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);return vec3(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.)*.5+.5;}
  float shadow(vec3 N){vec3 q=lightSpace(world);if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 1.;float sum=0.;float bias=.00065+.0010*(1.-max(0.,dot(N,normalize(vec3(-.55,-.38,.74)))));for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=texture(shadowMap,q.xy+vec2(float(i),float(j))/1024.).r;sum+=q.z-bias<=d?1.:0.;}return sum/9.;}
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
  void main(){vec3 N=normalize(normal);float light=0.43+0.60*shadow(N)*max(0.0,dot(N,normalize(vec3(-0.55,-0.38,0.74))));vec2 uv=abs(N.z)>.6?world.xy:vec2(world.x+world.y,world.z);float grain=(h(floor(uv*1.6))-0.5)*0.045;float wear=(noise2(uv*.045)-.5)*.075+(noise2(uv*.17)-.5)*.028;vec3 rgb=col*light+grain+wear;if(world.z>0.035&&world.z<.075&&world.x>=waterRect.x&&world.x<=waterRect.x+waterRect.z&&world.y>=waterRect.y&&world.y<=waterRect.y+waterRect.w){float wave=sin(world.x*.073+world.y*.23+clock*1.2+noise2(world.xy*.04)*4.);float small=sin(world.x*.32-world.y*.49-clock*.8);float glint=pow(max(0.,wave*.7+small*.3),6.);float shore=smoothstep(0.,38.,waterRect.y+waterRect.w-world.y);rgb=mix(vec3(.20,.32,.33),vec3(.13,.23,.29),shore)+vec3(.19,.22,.20)*glint;}
- float haze=smoothstep(300.0,1250.0,dist)*0.24;rgb=mix(rgb,vec3(.37,.42,.44),haze);outColor=vec4(clamp(rgb,0.0,1.0),1.0);}`);
+ float haze=smoothstep(300.0,1250.0,dist)*0.24;rgb=mix(rgb,vec3(.37,.42,.44),haze);outColor=vec4(clamp(rgb,0.0,1.0),opacity);}`);
  const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.deleteShader(vs);gl.deleteShader(fs);
- const loc=['p','n','c'].map(n=>gl.getAttribLocation(program,n)),uniform=Object.fromEntries(['focus','viewport','zoom','shadowMap','waterRect','clock'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ const loc=['p','n','c'].map(n=>gl.getAttribLocation(program,n)),uniform=Object.fromEntries(['focus','viewport','zoom','shadowMap','waterRect','clock','opacity'].map(n=>[n,gl.getUniformLocation(program,n)]));
  const sv=shader(gl.VERTEX_SHADER,`#version 300 es
  precision highp float;in vec3 p;uniform vec2 focus;
  void main(){vec3 d=vec3(p.xy-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);gl_Position=vec4(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.,1.);}`);
@@ -215,16 +227,22 @@ function create(glCanvas,labelCanvas){
  const sloc=gl.getAttribLocation(sp,'p'),sfocus=gl.getUniformLocation(sp,'focus'),shadowTexture=gl.createTexture(),shadowFbo=gl.createFramebuffer();
  gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,1024,1024,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTexture,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('shadow framebuffer incomplete');gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- const staticMeshes=[],buildingMeshes=[];const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[];let lost=false;
+ const staticMeshes=[],buildingMeshes=[];const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[],roadJoins=0;let lost=false;
  glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
  function upload(m){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);return {buffer:b,count:m.v.length/9,minX:m.minX,maxX:m.maxX,minY:m.minY,maxY:m.maxY};}
  function clear(){for(const b of [...staticMeshes,...buildingMeshes])gl.deleteBuffer(b.buffer);staticMeshes.length=buildingMeshes.length=0;scene=null;}
- function prepare(s){clear();scene=s.map;
+ function prepare(s){clear();scene=s.map;roadJoins=0;
   const chunks=new Map(),chunk=(x,y)=>{const k=Math.floor(x/512)+':'+Math.floor(y/512);if(!chunks.has(k))chunks.set(k,mesh());return chunks.get(k);};
   for(let x=0;x<s.map.end+140;x+=512)for(let y=0;y<s.map.height;y+=512){const z=s.map.zones.find(q=>x+256>=q.left&&x+256<=q.right&&y+256>=q.top&&y+256<=q.bottom),col=z&&[2,3,6,7].includes(z.level)?'#686963':'#716c60';floor(chunk(x,y),x,y,Math.min(512,s.map.end+140-x),Math.min(512,s.map.height-y),-1,col);}
   for(const [x,y,w,h,col] of s.map.surfaces){floor(chunk(x+w/2,y+h/2),x,y,w,h,-.8,col==='#52634c'?'#777458':'#868278');}
   for(const r of s.map.roads)for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(!l)continue;const N=Math.ceil(l/220);for(let j=0;j<N;j++){const p=[a[0]+dx*j/N,a[1]+dy*j/N],q=[a[0]+dx*(j+1)/N,a[1]+dy*(j+1)/N],m=chunk((p[0]+q[0])/2,(p[1]+q[1])/2);strip(m,p,q,r.w+28,-.4,'#999184');strip(m,p,q,r.w,-.2,'#39454b');}for(let t=50;t<l-40;t+=44){const x=a[0]+dx*t/l,y=a[1]+dy*t/l;strip(chunk(x,y),[x,y],[x+dx/l*16,y+dy/l*16],1.5,-.10,'#b4ad96');}}
-  for(const b of s.houses){const m=mesh();building(m,b);facadeDetails(m,b);buildingMeshes.push({...upload(m),id:b.id});}
+  // Fill geometric wedges between road strips at bends, at matching surface heights.
+  for(const r of s.map.roads)for(let i=1;i<r.pts.length-1;i++){
+   const [x,y]=r.pts[i],m=chunk(x,y);
+   disc(m,x,y,(r.w+28)*.5,-.4,'#999184',32);
+   disc(m,x,y,r.w*.5,-.2,'#39454b',32);roadJoins++;
+  }
+  for(const b of s.houses){const m=mesh();building(m,b);facadeDetails(m,b);buildingMeshes.push({...upload(m),id:b.id,footprint:b});}
   for(const a of s.props)prop(chunk(a[0]+a[2]/2,a[1]+a[3]/2),a);
   for(const [x,y] of s.trees)tree(chunk(x,y),x,y,hash(x*31+y));
   for(const [x,y,nx,ny] of s.lamps){const m=chunk(x,y);cylinder(m,x,y,1.5,0,43,'#7b8780',8);beam(m,[x,y,42],[x+nx*12,y+ny*12,46],1.7,'#78817b');box(m,x+nx*12-3,y+ny*12-2,6,4,45,2,'#e1c28a');}
@@ -237,6 +255,9 @@ function create(glCanvas,labelCanvas){
  function render(s,w,h,ratio){if(lost)throw Error('WebGL context lost');if(scene!==s.map)prepare(s);const k=Math.min(1.5,ratio),W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k));if(glCanvas.width!==W||glCanvas.height!==H){glCanvas.width=W;glCanvas.height=H;labelCanvas.width=W;labelCanvas.height=H;}const cam=camera(s.focus.x,s.focus.y,w,h,s.zoom),b=bounds(cam),visible=m=>m.maxX>=b.left&&m.minX<=b.right&&m.maxY>=b.top&&m.minY<=b.bottom;
   gl.viewport(0,0,W,H);gl.clearColor(.19,.23,.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.useProgram(program);gl.uniform2f(uniform.focus,cam.x,cam.y);gl.uniform2f(uniform.viewport,w,h);gl.uniform1f(uniform.zoom,s.zoom);const wr=s.water||{x:0,y:0,w:0,h:0};gl.uniform4f(uniform.waterRect,wr.x,wr.y,wr.w,wr.h);gl.uniform1f(uniform.clock,s.clock||0);
   const batches=[...staticMeshes,...buildingMeshes].filter(m=>!(s.room&&m.id===s.room.id)&&visible(m));
+  const player=s.actors.find(e=>e.kind==='player');
+  const faded=player?batches.filter(m=>m.footprint&&[5,13,22].some(z=>occludesPoint(m.footprint,{x:player.x,y:player.y,z}))):[];
+  const fadedSet=new Set(faded);
   let calls=0,vertices=0;const d=mesh();
   if(s.room){const {b:r,items}=s.room;floor(d,r.x,r.y,r.w,r.h,.1,'#929081');box(d,r.x,r.y,r.w,2,0,16,'#777e74');box(d,r.x,r.y,2,r.h,0,16,'#777e74');box(d,r.x+r.w-2,r.y,2,r.h,0,16,'#777e74');const gap=16,mid=r.door.x;box(d,r.x,r.y+r.h-2,Math.max(1,mid-gap-r.x),2,0,4,'#777e74');box(d,mid+gap,r.y+r.h-2,Math.max(1,r.x+r.w-mid-gap),2,0,4,'#777e74');for(const o of items)roomItem(d,o);}
   for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)human(d,e,e.kind);
@@ -249,13 +270,21 @@ function create(glCanvas,labelCanvas){
   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sp);gl.uniform2f(sfocus,cam.x,cam.y);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.0,1.0);
   for(const m of batches){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(sloc);gl.vertexAttribPointer(sloc,3,gl.FLOAT,false,36,0);gl.drawArrays(gl.TRIANGLES,0,m.count);}
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(uniform.shadowMap,0);
-  for(const m of batches){drawBuffer(m);calls++;vertices+=m.count;}
+  gl.uniform1f(uniform.opacity,1);
+  for(const m of batches){if(fadedSet.has(m))continue;drawBuffer(m);calls++;vertices+=m.count;}
+  if(faded.length){
+   faded.sort((a,b)=>cam.project((a.minX+a.maxX)/2,(a.minY+a.maxY)/2).depth-cam.project((b.minX+b.maxX)/2,(b.minY+b.maxY)/2).depth);
+   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+   gl.depthMask(false);gl.uniform1f(uniform.opacity,.16);
+   for(const m of faded){drawBuffer(m);calls++;vertices+=m.count;}
+   gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(uniform.opacity,1);
+  }
   const g=labelCanvas.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.font='600 11px system-ui';g.textAlign='center';
   for(const t of s.markers){const p=cam.project(t.x,t.y,18);if(p.x<0||p.x>w||p.y<0||p.y>h)continue;g.fillStyle='#17272bdc';g.fillRect(p.x-35,p.y-15,70,15);g.fillStyle='#e4c98e';g.fillText(t.label,p.x,p.y-4);}
-  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
+  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,roadJoins,occludedBuildings:faded.map(m=>m.id),glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
   return stats;
  }
  return {render,invalidate:clear,stats:()=>stats,dispose(){clear();gl.deleteBuffer(dyn);gl.deleteProgram(program);gl.deleteProgram(sp);gl.deleteFramebuffer(shadowFbo);gl.deleteTexture(shadowTexture);}};
 }
-Object.defineProperty(root,'VarsWorldMesh',{value:Object.freeze({version:VERSION,create,camera,inverse,bounds,structureHeight}),configurable:false});
+Object.defineProperty(root,'VarsWorldMesh',{value:Object.freeze({version:VERSION,create,camera,inverse,bounds,structureHeight,occludesPoint}),configurable:false});
 })(globalThis);
