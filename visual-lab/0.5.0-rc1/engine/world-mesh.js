@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r18', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r19', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -240,7 +240,7 @@ function human(m,e,type){
  limb([0,0,11],[lean,0,18],2.45,3.0,cloth);joint(lean,0,17,1.85,3.05,2.5,cloth);limb([lean,0,18],[lean+.6,0,21],1.1,1.2,skin);joint(lean+.6,0,22.1,1.95,1.85,2.35,skin);
  if(type==='player'||e.type==='armored'){joint(lean+.5,0,22.9,2.2,2.05,1.8,'#53625b');limb([-.9,0,12.5],[-.8,0,17.4],2.55,2.8,'#46534e');}
  for(const side of [-1,1]){if(injury==='oneArm'&&side===bad){limb([lean,side*2.7,17.8],[lean+.8,side*3.5,15.6],1.3,.8,cloth);continue;}const reach=infected?2+attack*4:4,el=[lean+reach*.55,side*3.6,15],hand=[lean+reach,side*(infected?2.8:1.5),15.8+attack*2];limb([lean,side*2.75,17.5],el,1.35,1.05,cloth);limb(el,hand,1.05,.72,skin);joint(...hand,.7,.7,.8,skin);}
- if(type==='player'){limb([4,0,15.8],[10,0,15.8],.9,.55,'#2a3436');}
+ if(type==='player'&&!e.kit){limb([4,0,15.8],[10,0,15.8],.9,.55,'#2a3436');}
 }
 // Site plans share the authored roads and collision footprints. Only walkable ground art
 // is added in free lots; solid scenery comes from the simulation's existing obstacle list.
@@ -339,6 +339,21 @@ function fallenHuman(m,e){
  const q=p(-7,0,0);ellipsoid(m,q[0],q[1],1.9,2.1,1.8,1.6,'#a39583',19);for(let i=0;i<3;i++){const a0=p(-1+i*3,2,0);disc(m,a0[0],a0[1],2+i,.015,'#654a41',9);}
 }
 // Native small world objects use the same depth buffer as characters and buildings.
+// Accessories derive from the player's existing game-art data, never change item stats.
+function actorKit(m,e){
+ const kit=e.kit;if(!kit)return;const a=e.angle||0,dx=Math.cos(a),dy=Math.sin(a),g=kit.gear||{},colors=kit.colors||['#657871','#45524e','#7b887d'],r=e.recoil||0,rel=kit.reload||0,origin=(kit.kind==='Пистолет'?4.9:4.6)-r*.5-rel*.6;
+ const q=mesh(),P=(u,v,z)=>[u,v,z],scale=.68;
+ // Extrude the existing stylized weapon silhouettes in small, bounded game-space meshes.
+ for(const [color,points] of kit.parts||[]){if(points.length<3)continue;const A=points.map(([x,y])=>P(origin+x*scale,y*.54,15.15-rel*2)),B=A.map(([x,y,z])=>[x,y,z+.72]);for(let i=1;i<A.length-1;i++)tri(q,B[0],B[i],B[i+1],color);for(let i=0;i<A.length;i++){const n=(i+1)%A.length;quad(q,A[i],A[n],B[n],B[i],color);}}
+ const c=colors[1],dark='#39443f';
+ if(g.pack){box(q,-4.2,-2.3,2.5,4.6,11,7,c);ellipsoid(q,-3.4,0,15,1.7,2.6,3.9,c,31);for(const y of [-1.4,1.4])beam(q,[-4,y,12],[-4,y,18],.45,dark);}
+ if(g.vest){for(const y of [-1.35,1.35])box(q,1.25,y-.7,1.4,1.4,12.8,4.7,c);beam(q,[1.8,-2.4,12.8],[1.8,2.4,12.8],.6,dark);}
+ if(g.rig)for(const y of [-1.6,0,1.6])box(q,2.0,y-.65,1.1,1.3,12,2.7,dark);
+ if(g.helmet)ellipsoid(q,0,0,23,2.45,2.45,1.8,colors[2],23);
+ if(g.lamp)box(q,1.6,-2.1,1.2,.75,16,.8,'#b6ba9b');
+ for(let i=0;i<q.v.length;i+=10){const x=q.v[i],y=q.v[i+1],nx=q.v[i+3],ny=q.v[i+4];m.v.push(e.x+x*dx-y*dy,e.y+x*dy+y*dx,q.v[i+2],nx*dx-ny*dy,nx*dy+ny*dx,q.v[i+5],...q.v.slice(i+6,i+10));}
+ m.minX=Math.min(m.minX,e.x-15);m.maxX=Math.max(m.maxX,e.x+15);m.minY=Math.min(m.minY,e.y-15);m.maxY=Math.max(m.maxY,e.y+15);
+}
 function lootModel(m,t){
  const {x,y}=t,k=t.kind||'supply';if(k==='shelfLoot'){const z=t.z||9;box(m,x-2,y-1.5,4,3,z,1.3,'#b0a28b');box(m,x-1.5,y-.3,3,.6,z+1.3,.2,'#d2c6a8');return;}
  if(k==='cash'){box(m,x-3,y-2,6,4,0,1.2,'#a4a77b');box(m,x-1,y-2.1,2,4.2,1.2,.25,'#c8be95');return;}
@@ -525,12 +540,12 @@ function create(glCanvas,labelCanvas){
   let nativeActors=0,fallbackActors=0;
   for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom){
    const pose=actorAssets?.select(e);if(pose){const a=e.angle||0;batches.push({...actorBuffer(pose),transform:[e.x,e.y,Math.cos(a),Math.sin(a)]});nativeActors++;}
-   else{human(d,e,e.kind);fallbackActors++;}
+   else{human(d,e,e.kind);fallbackActors++;}if(e.kind==='player')actorKit(d,e);
   }
   for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
   if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);
   for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event'&&t.kind!=='hint')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
-  for(const t of s.shots){const dx=t.xx-t.x,dy=t.yy-t.y,q=Math.hypot(dx,dy);if(q<.01)continue;const age=1-Math.max(0,Math.min(1,(t.ttl??.1)/(t.duration??.13))),tip=Math.min(1,age*3+.25),tail=Math.max(0,tip-Math.min(.45,65/q));beam(d,[t.x+dx*tail,t.y+dy*tail,15],[t.x+dx*tip,t.y+dy*tip,15],.40,'#ead19a');if(age<.45)beam(d,[t.x,t.y,15],[t.x+dx/q*3,t.y+dy/q*3,15],1.15,'#ffdf9e');}
+  for(const t of s.shots){const dx=t.xx-t.x,dy=t.yy-t.y,q=Math.hypot(dx,dy);if(q<.01)continue;const z=t.z??15,age=1-Math.max(0,Math.min(1,(t.ttl??.1)/(t.duration??.13))),tip=Math.min(1,age*3+.25),tail=Math.max(0,tip-Math.min(.45,65/q));beam(d,[t.x+dx*tail,t.y+dy*tail,z],[t.x+dx*tip,t.y+dy*tip,z],.40,'#ead19a');if(age<.45)beam(d,[t.x,t.y,z],[t.x+dx/q*3,t.y+dy/q*3,z],1.15,'#ffdf9e');}
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/10});}
   // The same geometry writes light-space depth, then camera-space depth.
   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sp);gl.uniform2f(sfocus,cam.x,cam.y);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.0,1.0);
