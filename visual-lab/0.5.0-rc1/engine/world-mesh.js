@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r6', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r7', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -205,27 +205,27 @@ function create(glCanvas,labelCanvas){
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
  const vs=shader(gl.VERTEX_SHADER,`#version 300 es
  precision highp float;
- in vec3 p;in vec3 n;in vec3 c;in float materialId;uniform vec2 focus;uniform vec2 viewport;uniform float zoom;
+ in vec3 p;in vec3 n;in vec3 c;in float materialId;uniform vec4 actorTransform;uniform vec2 focus;uniform vec2 viewport;uniform float zoom;
  out vec3 normal;out vec3 col;out vec3 world;out float dist;flat out int surface;
- void main(){vec2 d=p.xy-focus;float u=dot(d,vec2(${C},${S}));float v=dot(d,vec2(${-S},${C}));gl_Position=vec4(u*zoom*2.0/viewport.x,(-v*${E}+p.z*${F})*zoom*2.0/viewport.y-0.06,-(v*${F}+p.z*${E})/2400.0,1.0);normal=n;col=c;world=p;dist=length(d);surface=int(materialId+.5);}`);
+ void main(){vec2 R=actorTransform.zw;vec3 wp=vec3(vec2(dot(p.xy,vec2(R.x,-R.y)),dot(p.xy,vec2(R.y,R.x)))+actorTransform.xy,p.z);vec3 wn=vec3(vec2(dot(n.xy,vec2(R.x,-R.y)),dot(n.xy,vec2(R.y,R.x))),n.z);vec2 d=wp.xy-focus;float u=dot(d,vec2(${C},${S}));float v=dot(d,vec2(${-S},${C}));gl_Position=vec4(u*zoom*2.0/viewport.x,(-v*${E}+wp.z*${F})*zoom*2.0/viewport.y-0.06,-(v*${F}+wp.z*${E})/2400.0,1.0);normal=wn;col=c;world=wp;dist=length(d);surface=int(materialId+.5);}`);
  const fs=shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec3 normal;in vec3 col;in vec3 world;in float dist;flat in int surface;out vec4 outColor;
- uniform sampler2D shadowMap;uniform vec2 focus;uniform vec4 waterRect;uniform float clock;uniform float opacity;uniform sampler2D asphaltTex;uniform sampler2D brickTex;uniform sampler2D concreteTex;
+ uniform sampler2D shadowMap;uniform vec2 focus;uniform vec4 waterRect;uniform float clock;uniform float opacity;uniform vec3 ambientTint;uniform float daylight;uniform float fogAmount;uniform float wetness;uniform vec3 lamps[8];uniform sampler2D asphaltTex;uniform sampler2D brickTex;uniform sampler2D concreteTex;
  vec3 lightSpace(vec3 p){vec3 d=vec3(p.xy-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);return vec3(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.)*.5+.5;}
  float shadow(vec3 N){vec3 q=lightSpace(world);if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return 1.;float sum=0.;float bias=.00065+.0010*(1.-max(0.,dot(N,normalize(vec3(-.55,-.38,.74)))));for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=texture(shadowMap,q.xy+vec2(float(i),float(j))/1024.).r;sum+=q.z-bias<=d?1.:0.;}return sum/9.;}
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
- void main(){vec3 N=normalize(normal);float light=0.43+0.60*shadow(N)*max(0.0,dot(N,normalize(vec3(-0.55,-0.38,0.74))));vec2 uv=abs(N.z)>.6?world.xy:vec2(world.x+world.y,world.z);float grain=(h(floor(uv*1.6))-0.5)*0.045;float wear=(noise2(uv*.045)-.5)*.075+(noise2(uv*.17)-.5)*.028;vec3 albedo=col;vec2 wallUV=abs(N.z)>.6?world.xy:(abs(N.x)>abs(N.y)?world.yz:world.xz);if(surface==1)albedo*=mix(vec3(.64),texture(asphaltTex,world.xy/72.).rgb*1.65,.72);else if(surface==2)albedo*=mix(vec3(.72),texture(brickTex,wallUV/48.).rgb*1.65,abs(N.z)>.6?.20:.76);else if(surface==3)albedo*=mix(vec3(.72),texture(concreteTex,wallUV/60.).rgb*1.65,.70);vec3 rgb=albedo*light+grain+wear;if(world.z>0.035&&world.z<.075&&world.x>=waterRect.x&&world.x<=waterRect.x+waterRect.z&&world.y>=waterRect.y&&world.y<=waterRect.y+waterRect.w){float wave=sin(world.x*.073+world.y*.23+clock*1.2+noise2(world.xy*.04)*4.);float small=sin(world.x*.32-world.y*.49-clock*.8);float glint=pow(max(0.,wave*.7+small*.3),6.);float shore=smoothstep(0.,38.,waterRect.y+waterRect.w-world.y);rgb=mix(vec3(.20,.32,.33),vec3(.13,.23,.29),shore)+vec3(.19,.22,.20)*glint;}
- float haze=smoothstep(300.0,1250.0,dist)*0.24;rgb=mix(rgb,vec3(.37,.42,.44),haze);outColor=vec4(clamp(rgb,0.0,1.0),opacity);}`);
+ void main(){vec3 N=normalize(normal);float light=.23+.20*daylight+.60*daylight*shadow(N)*max(0.0,dot(N,normalize(vec3(-0.55,-0.38,0.74))));vec2 uv=abs(N.z)>.6?world.xy:vec2(world.x+world.y,world.z);float grain=(h(floor(uv*1.6))-0.5)*0.045;float wear=(noise2(uv*.045)-.5)*.075+(noise2(uv*.17)-.5)*.028;vec3 albedo=col;vec2 wallUV=abs(N.z)>.6?world.xy:(abs(N.x)>abs(N.y)?world.yz:world.xz);if(surface==1)albedo*=mix(vec3(.64),texture(asphaltTex,world.xy/72.).rgb*1.65,.72);else if(surface==2)albedo*=mix(vec3(.72),texture(brickTex,wallUV/48.).rgb*1.65,abs(N.z)>.6?.20:.76);else if(surface==3)albedo*=mix(vec3(.72),texture(concreteTex,wallUV/60.).rgb*1.65,.70);vec3 rgb=albedo*light*ambientTint+grain+wear; if(surface==1){rgb*=1.-.27*wetness;rgb+=vec3(.10,.12,.13)*wetness*pow(max(0.,N.z),8.)*noise2(uv*.028);} for(int i=0;i<8;i++){vec3 L=lamps[i]-world;float d=length(L);if(d<85.)rgb+=albedo*vec3(1.0,.72,.37)*max(0.,dot(N,normalize(L)))*pow(1.-d/85.,2.)*(1.-daylight)*2.8;}if(world.z>0.035&&world.z<.075&&world.x>=waterRect.x&&world.x<=waterRect.x+waterRect.z&&world.y>=waterRect.y&&world.y<=waterRect.y+waterRect.w){float wave=sin(world.x*.073+world.y*.23+clock*1.2+noise2(world.xy*.04)*4.);float small=sin(world.x*.32-world.y*.49-clock*.8);float glint=pow(max(0.,wave*.7+small*.3),6.);float shore=smoothstep(0.,38.,waterRect.y+waterRect.w-world.y);rgb=mix(vec3(.20,.32,.33),vec3(.13,.23,.29),shore)+vec3(.19,.22,.20)*glint;}
+ float haze=smoothstep(150.,1250.,dist)*fogAmount;rgb=mix(rgb,vec3(.37,.42,.44)*ambientTint*(.55+.45*daylight),haze);outColor=vec4(clamp(rgb,0.0,1.0),opacity);}`);
  const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.deleteShader(vs);gl.deleteShader(fs);
- const loc=['p','n','c','materialId'].map(n=>gl.getAttribLocation(program,n)),uniform=Object.fromEntries(['focus','viewport','zoom','shadowMap','waterRect','clock','opacity','asphaltTex','brickTex','concreteTex'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ const loc=['p','n','c','materialId'].map(n=>gl.getAttribLocation(program,n)),uniform=Object.fromEntries(['focus','viewport','zoom','shadowMap','waterRect','clock','opacity','actorTransform','ambientTint','daylight','fogAmount','wetness','lamps[0]','asphaltTex','brickTex','concreteTex'].map(n=>[n,gl.getUniformLocation(program,n)]));
  const sv=shader(gl.VERTEX_SHADER,`#version 300 es
- precision highp float;in vec3 p;uniform vec2 focus;
- void main(){vec3 d=vec3(p.xy-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);gl_Position=vec4(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.,1.);}`);
+ precision highp float;in vec3 p;uniform vec4 actorTransform;uniform vec2 focus;
+ void main(){vec2 R=actorTransform.zw;vec2 w=vec2(dot(p.xy,vec2(R.x,-R.y)),dot(p.xy,vec2(R.y,R.x)))+actorTransform.xy;vec3 d=vec3(w-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);gl_Position=vec4(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.,1.);}`);
  const sf=shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;void main(){}`),sp=gl.createProgram();gl.attachShader(sp,sv);gl.attachShader(sp,sf);gl.linkProgram(sp);if(!gl.getProgramParameter(sp,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(sp));gl.deleteShader(sv);gl.deleteShader(sf);
- const sloc=gl.getAttribLocation(sp,'p'),sfocus=gl.getUniformLocation(sp,'focus'),shadowTexture=gl.createTexture(),shadowFbo=gl.createFramebuffer();
+ const sloc=gl.getAttribLocation(sp,'p'),sfocus=gl.getUniformLocation(sp,'focus'),stransform=gl.getUniformLocation(sp,'actorTransform'),shadowTexture=gl.createTexture(),shadowFbo=gl.createFramebuffer();
  gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,1024,1024,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadowTexture,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('shadow framebuffer incomplete');gl.bindFramebuffer(gl.FRAMEBUFFER,null);
  // Reuse existing CC0 photographs, with bounded GPU memory and mipmaps.
@@ -241,7 +241,7 @@ function create(glCanvas,labelCanvas){
   img.src=new URL('3d-reborn/assets/surfaces/'+name+'_diff.jpg',document.baseURI).href;
   return entry;
  });
- const staticMeshes=[],buildingMeshes=[];const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[],roadJoins=0;let lost=false;
+ const staticMeshes=[],buildingMeshes=[],actorBuffers=new Map();let actorAssets=null,actorLoadError=null;import('./actor-assets.js?v=1').then(v=>{actorAssets=v;}).catch(e=>{actorLoadError=String(e);});const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[],roadJoins=0;let lost=false;
  glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
  function upload(m){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);return {buffer:b,count:m.v.length/10,minX:m.minX,maxX:m.maxX,minY:m.minY,maxY:m.maxY};}
  function clear(){for(const b of [...staticMeshes,...buildingMeshes])gl.deleteBuffer(b.buffer);staticMeshes.length=buildingMeshes.length=0;scene=null;}
@@ -265,16 +265,23 @@ function create(glCanvas,labelCanvas){
   siteStats=sitePlans(s,chunk);boundaryArt(s,chunk);
   for(const m of chunks.values())if(m.v.length)staticMeshes.push(upload(m));
  }
- function drawBuffer(b){gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);loc.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12);});gl.drawArrays(gl.TRIANGLES,0,b.count);}
+ function actorBuffer(pose){if(actorBuffers.has(pose))return actorBuffers.get(pose);const buffer=gl.createBuffer(),index=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,pose.v,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,pose.indices,gl.STATIC_DRAW);const b={buffer,index,count:pose.indices.length};actorBuffers.set(pose,b);return b;}
+ function transform(loc,b){const t=b.transform||[0,0,1,0];gl.uniform4f(loc,...t);}
+ function submit(b){if(b.index){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.index);gl.drawElements(gl.TRIANGLES,b.count,gl.UNSIGNED_INT,0);}else gl.drawArrays(gl.TRIANGLES,0,b.count);}
+ function drawBuffer(b){transform(uniform.actorTransform,b);gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);loc.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,i===3?1:3,gl.FLOAT,false,40,i*12);});submit(b);}
  function render(s,w,h,ratio){if(lost)throw Error('WebGL context lost');if(scene!==s.map)prepare(s);const k=Math.min(1.5,ratio),W=Math.max(1,Math.round(w*k)),H=Math.max(1,Math.round(h*k));if(glCanvas.width!==W||glCanvas.height!==H){glCanvas.width=W;glCanvas.height=H;labelCanvas.width=W;labelCanvas.height=H;}const cam=camera(s.focus.x,s.focus.y,w,h,s.zoom),b=bounds(cam),visible=m=>m.maxX>=b.left&&m.minX<=b.right&&m.maxY>=b.top&&m.minY<=b.bottom;
-  gl.viewport(0,0,W,H);gl.clearColor(.19,.23,.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.useProgram(program);gl.uniform2f(uniform.focus,cam.x,cam.y);gl.uniform2f(uniform.viewport,w,h);gl.uniform1f(uniform.zoom,s.zoom);const wr=s.water||{x:0,y:0,w:0,h:0};gl.uniform4f(uniform.waterRect,wr.x,wr.y,wr.w,wr.h);gl.uniform1f(uniform.clock,s.clock||0);
+  gl.viewport(0,0,W,H);gl.clearColor(.19,.23,.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.useProgram(program);gl.uniform2f(uniform.focus,cam.x,cam.y);gl.uniform2f(uniform.viewport,w,h);gl.uniform1f(uniform.zoom,s.zoom);const wr=s.water||{x:0,y:0,w:0,h:0};gl.uniform4f(uniform.waterRect,wr.x,wr.y,wr.w,wr.h);gl.uniform1f(uniform.clock,s.clock||0);const night=s.weather==='night'||s.timeOfDay==='night',dusk=['evening','dusk','sunset'].includes(s.timeOfDay),daylight=s.room?.id!=null?.62:night?.24:dusk?.64:s.weather==='fog'?.72:1;gl.uniform1f(uniform.daylight,daylight);gl.uniform3fv(uniform.ambientTint,night?[.72,.84,1.13]:dusk?[1.12,.91,.72]:[.98,1.,1.02]);gl.uniform1f(uniform.fogAmount,s.weather==='fog'?.54:night?.23:.16);gl.uniform1f(uniform.wetness,s.weather==='rain'?1:0);const nearLamps=s.lamps.filter(([x,y])=>Math.hypot(x-cam.x,y-cam.y)<600).sort((a,b)=>Math.hypot(a[0]-cam.x,a[1]-cam.y)-Math.hypot(b[0]-cam.x,b[1]-cam.y)).slice(0,8).map(([x,y,nx,ny])=>[x+nx*12,y+ny*12,45]);while(nearLamps.length<8)nearLamps.push([1e6,1e6,0]);gl.uniform3fv(uniform['lamps[0]'],nearLamps.flat());
   const batches=[...staticMeshes,...buildingMeshes].filter(m=>!(s.room&&m.id===s.room.id)&&visible(m));
   const player=s.actors.find(e=>e.kind==='player');
   const faded=player?batches.filter(m=>m.footprint&&[5,13,22].some(z=>occludesPoint(m.footprint,{x:player.x,y:player.y,z}))):[];
   const fadedSet=new Set(faded);
   let calls=0,vertices=0;const d=mesh();
   if(s.room){const {b:r,items}=s.room;floor(d,r.x,r.y,r.w,r.h,.1,'#929081');box(d,r.x,r.y,r.w,2,0,16,'#777e74');box(d,r.x,r.y,2,r.h,0,16,'#777e74');box(d,r.x+r.w-2,r.y,2,r.h,0,16,'#777e74');const gap=16,mid=r.door.x;box(d,r.x,r.y+r.h-2,Math.max(1,mid-gap-r.x),2,0,4,'#777e74');box(d,mid+gap,r.y+r.h-2,Math.max(1,r.x+r.w-mid-gap),2,0,4,'#777e74');for(const o of items)roomItem(d,o);}
-  for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)human(d,e,e.kind);
+  let nativeActors=0,fallbackActors=0;
+  for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom){
+   const pose=actorAssets?.select(e);if(pose){const a=e.angle||0;batches.push({...actorBuffer(pose),transform:[e.x,e.y,Math.cos(a),Math.sin(a)]});nativeActors++;}
+   else{human(d,e,e.kind);fallbackActors++;}
+  }
   for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
   if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);
   for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal')box(d,t.x-4,t.y-4,8,8,0,6,t.kind==='cash'?'#c2a45d':t.kind==='med'?'#a9b4aa':'#b5a170');
@@ -282,7 +289,7 @@ function create(glCanvas,labelCanvas){
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/10});}
   // The same geometry writes light-space depth, then camera-space depth.
   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sp);gl.uniform2f(sfocus,cam.x,cam.y);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.0,1.0);
-  for(const m of batches){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(sloc);gl.vertexAttribPointer(sloc,3,gl.FLOAT,false,40,0);gl.drawArrays(gl.TRIANGLES,0,m.count);}
+  for(const m of batches){gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.enableVertexAttribArray(sloc);gl.vertexAttribPointer(sloc,3,gl.FLOAT,false,40,0);transform(stransform,m);submit(m);}
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(uniform.shadowMap,0);materials.forEach((entry,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,entry.texture);gl.uniform1i(uniform[['asphaltTex','brickTex','concreteTex'][i]],i+1);});
   gl.uniform1f(uniform.opacity,1);
   for(const m of batches){if(fadedSet.has(m))continue;drawBuffer(m);calls++;vertices+=m.count;}
@@ -294,11 +301,12 @@ function create(glCanvas,labelCanvas){
    gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(uniform.opacity,1);
   }
   const g=labelCanvas.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.font='600 11px system-ui';g.textAlign='center';
+  for(const e of s.actors){if(e.kind!=='infected'||!Number.isFinite(e.life)||e.x<b.left||e.x>b.right||e.y<b.top||e.y>b.bottom)continue;const p=cam.project(e.x,e.y,30);if(p.x<0||p.x>w||p.y<0||p.y>h)continue;const bw=e.boss?44:23;g.fillStyle='#151b1e';g.fillRect(p.x-bw/2,p.y-5,bw,3);g.fillStyle=e.boss?'#bd6552':'#bba05f';g.fillRect(p.x-bw/2,p.y-5,bw*Math.max(0,Math.min(1,e.life/Math.max(1,e.maxLife||e.life))),3);if(e.hitLabelTime>0){g.fillStyle=e.hitColor||'#f1dfc3';g.fillText(e.hitLabel||'',p.x,p.y-10);}}
   for(const t of s.markers){const p=cam.project(t.x,t.y,18);if(p.x<0||p.x>w||p.y<0||p.y>h)continue;g.fillStyle='#17272bdc';g.fillRect(p.x-35,p.y-15,70,15);g.fillStyle='#e4c98e';g.fillText(t.label,p.x,p.y-4);}
-  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,roadJoins,materials:materials.map(({name,loaded,error})=>({name,loaded,error})),occludedBuildings:faded.map(m=>m.id),glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
+  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,roadJoins,nativeActors,fallbackActors,actorModels:actorAssets?.getStatus()||[],actorLoadError,materials:materials.map(({name,loaded,error})=>({name,loaded,error})),occludedBuildings:faded.map(m=>m.id),glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
   return stats;
  }
- return {render,invalidate:clear,stats:()=>stats,dispose(){clear();gl.deleteBuffer(dyn);gl.deleteProgram(program);gl.deleteProgram(sp);gl.deleteFramebuffer(shadowFbo);gl.deleteTexture(shadowTexture);for(const entry of materials)gl.deleteTexture(entry.texture);}};
+ return {render,invalidate:clear,stats:()=>stats,dispose(){clear();gl.deleteBuffer(dyn);for(const b of actorBuffers.values()){gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.index);}actorBuffers.clear();gl.deleteProgram(program);gl.deleteProgram(sp);gl.deleteFramebuffer(shadowFbo);gl.deleteTexture(shadowTexture);for(const entry of materials)gl.deleteTexture(entry.texture);}};
 }
 Object.defineProperty(root,'VarsWorldMesh',{value:Object.freeze({version:VERSION,create,camera,inverse,bounds,structureHeight,occludesPoint}),configurable:false});
 })(globalThis);

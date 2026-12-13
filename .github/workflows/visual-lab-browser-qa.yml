@@ -48,8 +48,11 @@ jobs:
               report.spatial=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
               assert.ok(report.spatial.active&&report.spatial.visible,JSON.stringify(report.spatial));
               assert.equal(report.spatial.stats.glError,0);assert.equal(report.spatial.stats.depth,true);
-              assert.equal(report.spatial.stats.version,'world-mesh-r6');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
+              assert.equal(report.spatial.stats.version,'world-mesh-r7');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
               await page.waitForFunction(()=>VarsDistrictQA.spatialStatus().stats?.materials?.every(x=>x.loaded&&!x.error),null,{timeout:20000});
+              await page.waitForFunction(()=>{const s=VarsDistrictQA.spatialStatus().stats;return s?.actorModels?.length===4&&s.actorModels.every(x=>x.loaded||x.error);},null,{timeout:90000});
+              report.actorAssets=(await page.evaluate(()=>VarsDistrictQA.spatialStatus())).stats.actorModels;
+              assert.ok(report.actorAssets.every(x=>x.loaded&&x.poses===7),JSON.stringify(report.actorAssets));
               report.materials=(await page.evaluate(()=>VarsDistrictQA.spatialStatus())).stats.materials;
               assert.equal(report.materials.length,3);
               assert.ok(report.spatial.stats.roadJoins>0,'native road bend geometry is missing');
