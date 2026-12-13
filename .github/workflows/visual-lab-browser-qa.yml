@@ -56,8 +56,9 @@ jobs:
               }
               for(const [n,index] of [[1,0],[2,0],[3,6],[3,7],[3,8],[3,9],[3,10]]){
                 const result=await page.evaluate(({n,index})=>VarsDistrictQA.room(n,index),{n,index});
-                report.rooms.push(result);assert.ok(result.open);await snap('room-'+n+'-'+index);
+                report.rooms.push(result);assert.ok(result.open);await page.waitForTimeout(450);await snap('room-'+n+'-'+index);
               }
+              report.roof=await page.evaluate(()=>VarsDistrictQA.roofAudit());assert.ok(report.roof.pass);
               const inventory=await page.evaluate(()=>VarsDistrictQA.roomInventory());
               report.allRooms=[];report.roomFailures=[];
               assert.ok(inventory.length>=55,'room inventory incomplete');
