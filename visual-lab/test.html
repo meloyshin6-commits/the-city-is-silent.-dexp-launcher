@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0002</title>
-  <meta name="vars-build" content="0.5.0-test+0002">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0003</title>
+  <meta name="vars-build" content="0.5.0-test+0003">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0002</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0003</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2109,7 +2109,7 @@
     line('div','S T U D I O','font-size:11px;letter-spacing:3px;color:#b1b8b5');
     line('strong','THE CITY IS SILENT','font-size:clamp(15px,3vw,21px);margin-top:8px;line-height:1.25');
     const buildVersion=location.pathname.match(/\/visual-lab\/(\d+\.\d+\.\d+)(?:\/|$)/)?.[1]||document.title.match(/\b\d+\.\d+\.\d+\b/)?.[0]||'';
-    line('div','Тестовая версия 0.5.0 · сборка 0002','font-size:11px;color:#b1b8b5');
+    line('div','Тестовая версия 0.5.0 · сборка 0003','font-size:11px;color:#b1b8b5');
     rule();
     line('div','Основатель студии и создатель игры','font-size:12px;color:#b1b8b5');
     line('strong','Иван М.','font-size:18px');
@@ -4141,7 +4141,7 @@
     // Searchable furniture gets worn front edges, not new collision bounds.
     labRoomLine(x+1,base-1,x+w-1,base-1,'#202e30a0',1);
   }
-  function labPaintRoom(){
+  function labPaintRoom(includeFurniture=true){
     const room=roomLayout(game.room),id=game.room.id,key=labRoomTheme(room,id),t=labRoomThemes[key];
     labRoomFloor(t,id);labRoomWalls(t,key,id);
     if(campaignArtActive()){
@@ -4150,7 +4150,7 @@
       for(let i=0;i<24;i++){const k=hash(id*131+i*103),xx=-112+k%224,yy=-67+(k>>>9)%132;if(Math.hypot(xx,yy+35)<24||Math.abs(xx)<22&&yy>50)continue;oval(xx,yy,3+k%9,1+k%4,i%3?'#292e2c55':'#96816a33');if(k%4===0)labRoomLine(xx-3,yy-2,xx+4,yy+2,'#202c2d75',.6);}
       ctx.restore();
     }
-    for(const [i,o] of room.items.entries())labRoomFurniture(o,key,id,i);
+    if(includeFurniture)for(const [i,o] of room.items.entries())labRoomFurniture(o,key,id,i);
     if(authoredMap===mission02){ctx.save();for(const x of [-46,38]){ctx.fillStyle='#b6a16c55';ctx.fillRect(x,-65,2,122);}for(let j=0;j<5;j++){oval(-45+j*17,10+j%2*8,9,3,'#23292555');}ctx.fillStyle='#343d3d';ctx.fillRect(-46,-97,92,13);for(let j=0;j<4;j++)labRoomLine(-44,-95+j*3,44,-95+j*3,'#777b70',.8);ctx.restore();}
     // Flat loading/search station at the existing automatic pickup point (0,-35).
     ctx.fillStyle='#292e2d55';ctx.fillRect(-16,-42,32,14);ctx.strokeStyle='#c2ab724f';ctx.lineWidth=.7;ctx.setLineDash([3,3]);ctx.strokeRect(-15,-41,30,12);ctx.setLineDash([]);
@@ -4174,7 +4174,7 @@
     ctx.save();ctx.fillStyle='#0d171ce8';ctx.fillRect(-77,-108,154,12);ctx.font='600 8px system-ui';ctx.textAlign='center';ctx.fillStyle=t.light;ctx.fillText(t.name.toUpperCase(),0,-99,148);ctx.restore();
       if(tierOf('lamp')){ctx.save();ctx.beginPath();ctx.rect(-125,-80,250,165);ctx.clip();const r=46+gearBonus('lamp'),x=game.rx,y=game.ry,g=ctx.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,'#ffefba45');g.addColorStop(1,'#ffefba00');ctx.globalCompositeOperation='screen';ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();}
   }
-  function paintRoomBase(){if(enhancedVisuals()&&profile.graphics!=='low'){labPaintRoom();return;}        const room=roomLayout(game.room);ctx.fillStyle=['#494b46','#575044','#626b68','#454640'][room.type];ctx.fillRect(-125,-80,250,165);
+  function paintRoomBase(includeFurniture=true){if(enhancedVisuals()&&profile.graphics!=='low'){labPaintRoom(includeFurniture);return;}        const room=roomLayout(game.room);ctx.fillStyle=['#494b46','#575044','#626b68','#454640'][room.type];ctx.fillRect(-125,-80,250,165);
         texture(room.type===1&&authoredMap!==mission02?'wood':'concrete',-125,-80,250,165,.85);
         if(profile.graphics!=='low'){const wall='#74746a';block(-125,-80,250,6,29,wall,'#4b4c47','#333d3d');block(-125,-74,6,159,22,wall,'#4b4c47','#333d3d');block(119,-74,6,159,22,wall,'#4b4c47','#333d3d');block(-125,79,107,6,7,wall,'#4b4c47','#333d3d');block(18,79,107,6,7,wall,'#4b4c47','#333d3d');for(const x of [-78,58]){ctx.fillStyle='#1e3037';ctx.fillRect(x,-93,24,12);ctx.fillStyle='#94acaa';ctx.fillRect(x+2,-92,9,9);ctx.fillStyle='#596e74';ctx.fillRect(x+13,-92,9,9);polygon([[x,-78],[x+24,-78],[x+43,-42],[x+9,-42]],'#d8c79c16');}}
         ctx.strokeStyle='#77756a';ctx.lineWidth=6;ctx.strokeRect(-125,-80,250,165);
@@ -4213,17 +4213,25 @@
     // Overturned small objects stay outside pickup/exit coordinates and furniture bounds.
     for(const [x,y] of edge)if(free(x,y)){ctx.save();ctx.translate(x,y);ctx.rotate(.45);ctx.strokeStyle='#777367';ctx.lineWidth=1;ctx.strokeRect(-5,-3,10,6);ctx.beginPath();ctx.moveTo(-5,-3);ctx.lineTo(-8,-7);ctx.moveTo(5,3);ctx.lineTo(8,7);ctx.stroke();ctx.restore();}
   }
-  function cachedRoomBase(){const key=game.room.id+':'+(profile.graphics||'normal')+':'+enhancedVisuals()+':'+garageArtActive();let c=roomArtCache.get(key);if(!c){c=document.createElement('canvas');const q=enhancedVisuals()?2.5:2;c.width=310*q;c.height=220*q;const old=ctx;try{ctx=c.getContext('2d');ctx.setTransform(q,0,0,q,155*q,115*q);paintRoomBase();paintMissionRoomStory();}finally{ctx=old;}roomArtCache.set(key,c);while(roomArtCache.size>3)roomArtCache.delete(roomArtCache.keys().next().value);}ctx.drawImage(c,-155,-115,310,220);}
+  function cachedRoomBase(){const key=game.room.id+':'+(profile.graphics||'normal')+':'+enhancedVisuals()+':'+garageArtActive();let c=roomArtCache.get(key);if(!c){c=document.createElement('canvas');const q=enhancedVisuals()?2.5:2;c.width=310*q;c.height=220*q;const old=ctx;try{ctx=c.getContext('2d');ctx.setTransform(q,0,0,q,155*q,115*q);paintRoomBase(!enhancedVisuals());paintMissionRoomStory();}finally{ctx=old;}roomArtCache.set(key,c);while(roomArtCache.size>3)roomArtCache.delete(roomArtCache.keys().next().value);}ctx.drawImage(c,-155,-115,310,220);}
+  function roomDepthEntries(room,player,enemies,fallen,loot){const entries=[];if(enhancedVisuals())for(const [i,o] of room.items.entries())entries.push({y:o.y+o.h,order:1,kind:'furniture',o,i});if(loot)entries.push({y:-35,order:0,kind:'loot'});for(const e of fallen)entries.push({y:e.y,order:0,kind:'fallen',e});for(const e of enemies)entries.push({y:e.y,order:2,kind:'enemy',e});entries.push({y:player.y,order:2,kind:'player'});return entries.sort((a,b)=>a.y-b.y||a.order-b.order);}
   function renderRoom(p){
         ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#0b1013';ctx.fillRect(0,0,width,height);
         const rs=Math.min(width/310,height/260);ctx.translate(width/2,height/2);ctx.scale(rs,rs);
         const room=roomLayout(game.room);cachedRoomBase();
-        if(enhancedVisuals()&&profile.graphics!=='low')labRoomLighting(room);
-        if(!game.looted.has(game.room.id)){const lootName=lootContents(game.room.id).name;const kind=labLootKind(lootName);labIndoorCrate(0,-35,kind);labMarker(0,-43,'#f2d08a',lootName.toUpperCase(),'loot');}
-        for(const e of game.fallen)if(e.roomId===game.room.id)drawFallen(e);for(const e of game.roomEnemies.get(game.room.id)||[])drawInfected(e);
-        for(const [i,o] of room.items.entries())if(!game.roomSearches.has(game.room.id+':'+i)&&nearFurniture(o,20))labMarker(o.x+o.w/2,o.y+o.h/2,'#e3c792','ОБЫСК','search');
+        const loot=!game.looted.has(game.room.id),roomId=game.room.id,key=labRoomTheme(room,roomId);
+        const entries=roomDepthEntries(room,{y:game.ry},game.roomEnemies.get(roomId)||[],game.fallen.filter(e=>e.roomId===roomId),loot);
+        for(const entry of entries){
+          if(entry.kind==='furniture')labRoomFurniture(entry.o,key,roomId,entry.i);
+          else if(entry.kind==='loot')labIndoorCrate(0,-35,labLootKind(lootContents(roomId).name));
+          else if(entry.kind==='fallen')drawFallen(entry.e);
+          else if(entry.kind==='enemy')drawInfected(entry.e);
+          else actor(game.rx,game.ry,p.angle,'player',p.walk,p.gait,p.recoil);
+        }
+        if(enhancedVisuals())labRoomLighting(room);
         for(const shot of game.roomShots)renderPlayerShot(shot);
-        actor(game.rx,game.ry,p.angle,'player',p.walk,p.gait,p.recoil);
+        if(loot)labMarker(0,-43,'#f2d08a',lootContents(roomId).name.toUpperCase(),'loot');
+        for(const [i,o] of room.items.entries())if(!game.roomSearches.has(roomId+':'+i)&&nearFurniture(o,20))labMarker(o.x+o.w/2,o.y+o.h/2,'#e3c792','ОБЫСК','search');
     labMarker(0,66,'#a8c9cd','ВЫХОД','door');
     if(!enhancedVisuals())drawAtmosphere();
   }
