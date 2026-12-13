@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0022</title>
-  <meta name="vars-build" content="0.5.0-test+0022">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0023</title>
+  <meta name="vars-build" content="0.5.0-test+0023">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0022</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0023</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1397,7 +1397,7 @@
   function clipMissionRoads(g){const left=23,right=authoredMap.end+136,top=59,bottom=authoredMap.height-39,gate=authoredMap.end-160,gy=authoredMap.exit.y;g.beginPath();if(unifiedDistrict()){g.rect(left,top,right-left,bottom-top);g.clip();return;}g.rect(left,top,gate-8-left,bottom-top);g.rect(gate+8,top,right-gate-8,bottom-top);g.rect(gate-8,Math.max(top,gy-68),16,Math.min(bottom,gy+68)-Math.max(top,gy-68));g.clip();}
   const missionRoadEdge=(x,y)=>Math.min(...localRoads(x).map(r=>missionRoadDistance(x,y,r)));
   const missionLotFree=(x,y,r)=>!houses.some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)&&!roadCars.some(q=>x>q[0]-r&&x<q[0]+q[2]+r&&y>q[1]-r&&y<q[1]+q[3]+r);
-  let missionLamps=[],missionTrees=[];
+  let missionLamps=[],missionTrees=[],missionUtilityPoles=[],missionUtilitySpans=[];
   function planMissionScenery(){
     missionLamps=[];missionTrees=[];
     // Search only along road normals; require an entire pole base on the outer sidewalk.
@@ -1435,6 +1435,32 @@
     for(const [x,y,w,h,kind] of authoredMap.props||[]){const a=[x,y,w,h,'#626964','prop:'+kind];roadCars.push(a);carTiles[Math.floor(x/1100)].push(a);}
     planMissionScenery();
     placeDistrictRoadSigns();
+    planDistrictUtilities();
+  }
+  // Utility posts share the existing physical obstacle index; overhead wires do not.
+  function planDistrictUtilities(){
+    missionUtilityPoles=[];missionUtilitySpans=[];
+    if(!unifiedDistrict())return;
+    for(const [lx,ly,nx,ny] of missionLamps){
+      const seed=hash(lx*37+ly*71);
+      for(const off of [32,-32,44,-44]){
+        const x=Math.round(lx-ny*off-nx*3),y=Math.round(ly+nx*off-ny*3),edge=missionRoadEdge(x,y);
+        if(x<40||x>authoredMap.end-180||y<80||y>authoredMap.height-70||edge<9||edge>20||!missionLotFree(x,y,10))continue;
+        if(missionLamps.some(([a,b])=>Math.hypot(a-x,b-y)<22)||missionTrees.some(([a,b])=>Math.hypot(a-x,b-y)<23)||houses.some(q=>q.enterable&&Math.hypot(q.door.x-x,q.door.y-y)<38))continue;
+        const pole={x,y,nx,ny,h:52+seed%8,seed};missionUtilityPoles.push(pole);
+        const box=[x-4,y-4,8,8,'#73776b','prop:utilityPole'];roadCars.push(box);carTiles[Math.floor((x-4)/1100)]?.push(box);break;
+      }
+    }
+    for(const a of missionUtilityPoles){
+      let best=null,dist=340;
+      for(const b of missionUtilityPoles){
+        const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+        if(d<65||d>=dist||dx*(-a.ny)+dy*a.nx<=0||a.nx*b.nx+a.ny*b.ny<.95||Math.abs(dx*a.nx+dy*a.ny)>20)continue;
+        let clear=true;for(let t=12;t<d-10;t+=12){const x=a.x+dx*t/d,y=a.y+dy*t/d;if(missionRoadEdge(x,y)<3||houses.some(q=>x>q.x-4&&x<q.x+q.w+4&&y>q.y-8&&y<q.y+q.h+8)){clear=false;break;}}
+        if(clear){best=b;dist=d;}
+      }
+      if(best)missionUtilitySpans.push({a,b:best,broken:hash(a.seed+best.seed)%6===0});
+    }
   }
   // ГОСТ Р 52289-2019: priority signs at actual junction approaches, on the right.
   // Road widths are an authored gameplay proxy for hierarchy, not a real traffic survey.
@@ -2410,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0018',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0023',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -3978,9 +4004,27 @@
     if(power>0){ctx.globalAlpha=power;ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(2,2,4,1.4,0,0,Math.PI*2);ctx.fill();}
     ctx.restore();ctx.restore();
   }
+  function drawUtilitySpan(span){
+    const {a,b,broken}=span,d=Math.hypot(b.x-a.x,b.y-a.y),sag=Math.min(20,d*.065);
+    ctx.save();ctx.lineWidth=1;ctx.strokeStyle='#242d2bd9';ctx.lineCap='round';
+    for(const off of [-6,0,6]){
+      const ax=a.x+off,ay=a.y-a.h+4,bx=b.x+off,by=b.y-b.h+4;
+      ctx.beginPath();ctx.moveTo(ax,ay);
+      if(broken&&off===0){ctx.quadraticCurveTo(ax+(bx-ax)*.20,ay+12,ax+(bx-ax)*.34,ay+(by-ay)*.34+30);ctx.moveTo(bx,by);ctx.quadraticCurveTo(bx+(ax-bx)*.15,by+12,bx+(ax-bx)*.24,by+(ay-by)*.24+24);}
+      else ctx.quadraticCurveTo((ax+bx)/2,(ay+by)/2+sag,bx,by);
+      ctx.stroke();
+    }ctx.restore();
+  }
   function drawDistrictProp(x,y,w,h,kind){
     ctx.save();oval(x+w*.52,y+h,w*.57,Math.max(3,h*.25),'#121b1e68');
-    if(kind==='fence'){
+    if(kind==='utilityPole'){
+      const cx=x+w/2,cy=y+h/2,p=missionUtilityPoles.find(q=>q.x===cx&&q.y===cy),z=p?.h||55;
+      ctx.fillStyle='#77776b';ctx.fillRect(cx-3,cy-3,6,5);
+      const g=ctx.createLinearGradient(cx-2,cy,cx+3,cy);g.addColorStop(0,'#353b38');g.addColorStop(.45,'#9a9682');g.addColorStop(1,'#484c43');ctx.fillStyle=g;ctx.fillRect(cx-2,cy-z,4,z);
+      ctx.fillStyle='#454a43';ctx.fillRect(cx-8,cy-z+5,16,2.5);ctx.fillRect(cx-6,cy-z+12,12,2);
+      for(const dx of [-6,0,6]){oval(cx+dx,cy-z+4,1.5,2,'#afb3a0');oval(cx+dx,cy-z+11,1.2,1.6,'#8e9487');}
+    }
+    else if(kind==='fence'){
       const horizontal=w>=h,len=horizontal?w:h,z=23;
       block(x,y,w,h,4,'#88877b','#545851','#353e3d');
       const point=(t,alt)=>[x+(horizontal?t:w/2),y+(horizontal?h/2:t)-alt];
@@ -4303,6 +4347,10 @@
     for(let tile=first;tile<=last;tile++)drawCachedTile(tile,district,theme,chapter,p);
     if(playing&&wideMission()){const edge=worldEnd()+140;missionFence(19,55,edge,55);missionFence(19,worldBottom(),edge,worldBottom());missionFence(19,55,19,worldBottom());missionFence(edge,55,edge,worldBottom());}
     const depth=[];const worldDepth=wideMission();if(worldDepth)for(const [x,y,nx=1,ny=0,rw=88] of missionLamps){if(x<camera-130||x>camera+view+130||y*scaleY+cameraY<-130||(y-48)*scaleY+cameraY>height+130)continue;drawMissionLampPool(x,y,nx,ny,rw);depth.push({y,draw:()=>drawMissionPole(x,y,nx,ny)});}
+    if(worldDepth)for(const span of missionUtilitySpans){
+      const {a,b}=span;if(Math.max(a.x,b.x)<camera-30||Math.min(a.x,b.x)>camera+view+30||Math.max(a.y,b.y)*scaleY+cameraY<-50||(Math.min(a.y,b.y)-85)*scaleY+cameraY>height+50)continue;
+      depth.push({y:(a.y+b.y)/2-.1,draw:()=>drawUtilitySpan(span)});
+    }
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x+w<camera-80||x>camera+view+80||(wideMission()&&(y+h)*scaleY+cameraY<-80)||(wideMission()&&y*scaleY+cameraY>height+100))continue;
       const draw=()=>{if(kind?.startsWith('prop:')){drawDistrictProp(x,y,w,h,kind.slice(5));}else if(kind==='blockade'){
@@ -4574,9 +4622,9 @@
         }
         if(enhancedVisuals())labRoomLighting(room);
         for(const shot of game.roomShots)renderPlayerShot(shot);
-        const site=roomLootSite(room);if(loot&&roomClear({x:game.rx,y:game.ry},site))labMarker(site.x,site.y,'#f2d08a',site.source?'ПРИПАСЫ':lootContents(roomId).name.toUpperCase(),'loot');
-        const searchable=nearestSearchable(room);if(searchable){const o=searchable.o;labMarker(o.x+o.w/2,o.y+o.h/2,'#e3c792','ОБЫСК','search');}
-    labMarker(0,66,'#a8c9cd','ВЫХОД','door');
+        const site=roomLootSite(room);if(loot&&Math.hypot(game.rx-site.x,game.ry-site.y)<55&&roomClear({x:game.rx,y:game.ry},site))labMarker(site.x,site.y,'#f2d08a',site.source?'ПРИПАСЫ':lootContents(roomId).name.toUpperCase(),'loot',true);
+        const searchable=nearestSearchable(room);if(searchable){const o=searchable.o;labMarker(o.x+o.w/2,o.y+o.h/2,'#e3c792','ОБЫСК','search',true);}
+    if(Math.hypot(game.rx,game.ry-66)<55)labMarker(0,66,'#a8c9cd','ВЫХОД','door',true);
     if(!frame&&!enhancedVisuals())drawAtmosphere();
     }finally{ctx.restore();}
   }
@@ -4962,7 +5010,7 @@ function paintInfectedBody(e,v,fallen=false){
     if(kind==='player'){const k=worldActorScale();if(k===1)return drawPlayer(x,y,playing?(game.player.visualAngle??angle):angle,walk,motion,recoil);ctx.save();try{ctx.translate(x,y);ctx.scale(k,k);drawPlayer(0,0,game.player.visualAngle??angle,walk,motion,recoil);}finally{ctx.restore();}}
     if(kind==='ally')return labSurvivor(x,y,angle,walk);
   }
-  function labMarker(x,y,color,label,kind=''){
+  function labMarker(x,y,color,label,kind='',roomLocal=false){
     ctx.save();ctx.translate(x,y);
     const raw=String(label||''),door=kind==='door'||kind==='search'||(!kind&&/ВОЙТИ|ВЫХОД|ОБЫСК/i.test(raw)),loot=kind==='loot'||(!kind&&/ЛУТ|ПРИПАС|ПАТРОН|МЕДИКАМЕНТ|ТРОФЕЙ|ОБРАЗЕЦ|ТАЙНИК|СКЛАД|ЯЩИК/i.test(raw)),tone=door?'#a8c9cd':loot?'#d9b477':color;
     ctx.strokeStyle=tone;ctx.lineWidth=.85;ctx.globalAlpha*=.78;ctx.beginPath();ctx.ellipse(0,0,8.5,4,0,0,Math.PI*2);ctx.stroke();
@@ -4973,7 +5021,8 @@ function paintInfectedBody(e,v,fallen=false){
     ctx.strokeStyle=tone;ctx.lineWidth=1;ctx.beginPath();
     if(kind==='search'){ctx.arc(-.7,cy-.9,2.5,0,Math.PI*2);ctx.moveTo(1.3,cy+1.1);ctx.lineTo(3.6,cy+3.4);}else if(door){ctx.rect(-2.8,cy-3.5,5.6,7);ctx.moveTo(0,cy+.5);ctx.lineTo(1.3,cy+.5);}else if(loot){ctx.rect(-3.4,cy-2.5,6.8,5);ctx.moveTo(-3.4,cy-.5);ctx.lineTo(3.4,cy-.5);ctx.moveTo(0,cy-.5);ctx.lineTo(0,cy+1);}else{ctx.moveTo(0,cy-3.4);ctx.lineTo(0,cy+.7);ctx.moveTo(0,cy+2.6);ctx.lineTo(0,cy+3.1);}ctx.stroke();
     ctx.globalAlpha=.72;ctx.beginPath();ctx.moveTo(0,cy+8);ctx.lineTo(0,-5);ctx.stroke();ctx.globalAlpha=1;
-    const near=game.room||Math.hypot(game.player.x-x,game.player.y-y)<(door?55:155);
+    const frame=roomLocal?null:roomWorldFrame(),mp=roomLocal?{x:game.rx,y:game.ry}:frame?roomWorldPoint(frame):game.player;
+    const near=Math.hypot(mp.x-x,mp.y-y)<(door?55:155);
     if(near||!loot&&!door){const caption=tr(raw);ctx.font='600 10px system-ui';ctx.textAlign='center';const w=Math.min(155,ctx.measureText(caption).width+12);ctx.fillStyle='#122022e8';ctx.fillRect(-w/2,cy-22,w,12);ctx.fillStyle=tone;ctx.fillText(caption,0,cy-13,w-8);}
     ctx.restore();
   }
