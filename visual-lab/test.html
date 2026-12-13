@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0044</title>
-  <meta name="vars-build" content="0.5.0-test+0044">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0045</title>
+  <meta name="vars-build" content="0.5.0-test+0045">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0044</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0045</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1394,7 +1394,7 @@
     result.end=Math.max(...result.zones.map(z=>z.right),...result.roads.flatMap(r=>r.pts.map(p=>p[0]+90)))-140;
     // District master plan: connect existing streets across the central band,
     // then develop road-frontage parcels. No independent maps or teleport links.
-    const plan={roads:[],parcels:[],parks:[],sourceBuildings:result.buildings.length};
+    const plan={roads:[],parcels:[],parks:[],frontages:[],cells:[],sourceBuildings:result.buildings.length};
     const middle=rowH+145,port=result.zones[5],water=[port.left+72,port.top-124,port.right-port.left-332,179];
     const rectHit=(a,b,pad=0)=>a[0]<b[0]+b[2]+pad&&a[0]+a[2]>b[0]-pad&&a[1]<b[1]+b[3]+pad&&a[1]+a[3]>b[1]-pad;
     const occupied=()=>[...result.buildings,...result.cars,...result.props,...result.barricades,water];
@@ -1477,11 +1477,11 @@
     const nearestZone=(x,y)=>result.zones.reduce((best,z)=>{const d=Math.hypot(Math.max(z.left-x,0,x-z.right),Math.max(z.top-y,0,y-z.bottom));return d<best.d?{z,d}:best;},{z:result.zones[0],d:Infinity}).z;
     const objectivePoints=result.zones.flatMap(z=>[z.start,z.exit,z.crate,z.rescue,z.supply]);
     const serials=Array(10).fill(0);
-    const lots=[];
+    const lots=[],accesses=[],openRooms=Array(10).fill(0);
     function lotClear(box){
       const [x,y,w,h]=box,cx=x+w/2,cy=y+h/2,rad=Math.hypot(w,h)/2;
       return x>65&&y>95&&x+w<result.end+75&&y+h<result.height-80&&roadFree(cx,cy,rad+3)&&
-       !occupied().some(o=>rectHit(box,o,24))&&!lots.some(o=>rectHit(box,o,12))&&
+       !occupied().some(o=>rectHit(box,o,24))&&!lots.some(o=>rectHit(box,o,12))&&!accesses.some(o=>rectHit(box,o,12))&&
        !result.buildings.some(b=>b[6]&&Math.abs(cx-b[8])<rad+40&&cy>b[1]+b[3]-12&&cy<b[9]+rad+75)&&
        !objectivePoints.some(p=>Math.hypot(p.x-cx,p.y-cy)<rad+85)&&!result.secrets.some(p=>Math.hypot(p.x-cx,p.y-cy)<rad+50)&&
        !result.trees.some(p=>p[0]>x-17&&p[0]<x+w+17&&p[1]>y-17&&p[1]<y+h+17);
@@ -1497,20 +1497,38 @@
         const park=(n===0||n===3||n===7)&&seed%6===0,w=Math.abs(ux)>.5?(park?94:76+seed%35):(park?66:46+seed%23),hh=Math.abs(ux)>.5?(park?66:46+seed%23):(park?94:76+seed%35);
         const distance=road.w/2+Math.hypot(w,hh)/2+27,cx=Math.round(px+nx*distance),cy=Math.round(py+ny*distance),x=cx-w/2,y=cy-hh/2,box=[x,y,w,hh];
         if(!lotClear(box))continue;
+        const faceX=cx-nx*(Math.abs(nx)*w/2+Math.abs(ny)*hh/2),faceY=cy-ny*(Math.abs(nx)*w/2+Math.abs(ny)*hh/2),edgeX=px+nx*(road.w/2+7),edgeY=py+ny*(road.w/2+7);
+        const approach=[Math.min(faceX,edgeX)-9,Math.min(faceY,edgeY)-9,Math.abs(faceX-edgeX)+18,Math.abs(faceY-edgeY)+18];
+        if(occupied().some(o=>rectHit(approach,o,6))||lots.some(o=>rectHit(approach,o,4))||objectivePoints.some(p=>p.x>approach[0]-18&&p.x<approach[0]+approach[2]+18&&p.y>approach[1]-18&&p.y<approach[1]+approach[3]+18))continue;
+        accesses.push(approach);plan.frontages.push({box:approach,zone:z.level,street:[px,py],face:[faceX,faceY]});result.surfaces.push([...approach,'#77736a']);
         lots.push(box);serials[n]++;const lot={x,y,w,h:hh,zone:z.level,street:[px,py],frontage:[nx,ny],outside,kind:park?'park':'building',roadWidth:road.w};
         if(park){
           result.surfaces.push([x,y,w,hh,'#52634c']);plan.parks.push(lot);
           for(const f of [.23,.77])result.trees.push([x+w*f,y+hh*.5]);
         }else{
           const name=use.names[seed%use.names.length],height=use.z+(seed%9)-4;
-          result.buildings.push([x,y,w,hh,height,use.style,false,name,cx,y+hh+18,z.level,1000+serials[n]]);
+          // A usable interior is only permitted when the existing south-door transform
+          // matches the street-facing entrance and its actual unobstructed approach.
+          const enterable=ny<-.9&&openRooms[n]<2&&/Жилой дом|Аптека|Автосервис|Шиномонтаж|Ремонтный цех|Склад материалов|Амбулатория|Пекарня|Портовая контора|Путевая контора|Магазин у дома|Склад обеспечения|Пункт снабжения/.test(name)&&!occupied().some(o=>rectHit([cx-16,y+hh+4,32,54],o,9));
+          if(enterable)openRooms[n]++;
+          result.buildings.push([x,y,w,hh,height,use.style,enterable,name,cx,y+hh+18,z.level,1000+serials[n]]);
           result.surfaces.push([x-5,y-5,w+10,hh+10,'#77736a']);
           const fx=cx-nx*(Math.abs(nx)*w/2+Math.abs(ny)*hh/2+7),fy=cy-ny*(Math.abs(nx)*w/2+Math.abs(ny)*hh/2+7);
           result.stories.push([Math.round(fx),Math.round(fy),n===1||n===2||n===6?'repair':'rubbish']);
-          plan.parcels.push({...lot,name});
+          plan.parcels.push({...lot,name,enterable});
         }
       }
     }
+    // The intermediate streets are inhabited too. Fixed, small population cells
+    // are keyed independently of missions and activated only near the player.
+    const cells=new Map();
+    for(const l of plan.parcels.concat(plan.parks).filter(l=>l.outside)){
+      const [sx,sy]=l.street,key=Math.floor(sx/520)+':'+Math.floor(sy/520);
+      if(!cells.has(key))cells.set(key,{seedKey:'street:'+key,level:l.zone,name:'Межквартальные улицы',spawn:[],population:0,left:sx-160,right:sx+160,top:sy-160,bottom:sy+160});
+      const cell=cells.get(key);cell.spawn.push([sx,sy]);cell.left=Math.min(cell.left,sx-160);cell.right=Math.max(cell.right,sx+160);cell.top=Math.min(cell.top,sy-160);cell.bottom=Math.max(cell.bottom,sy+160);cell.population=Math.min(8,2+cell.spawn.length*2);
+      result.spawn.push([sx,sy]);
+    }
+    plan.cells=[...cells.values()];
     result.urbanPlan=plan;
     result.roadIndex=new Map();for(const road of result.roads){const lo=Math.floor((Math.min(...road.pts.map(p=>p[0]))-200)/1100),hi=Math.floor((Math.max(...road.pts.map(p=>p[0]))+200)/1100);for(let t=lo;t<=hi;t++){if(!result.roadIndex.has(t))result.roadIndex.set(t,[]);result.roadIndex.get(t).push(road);}}
     return result;
@@ -1522,7 +1540,7 @@
   const activeDistrictZone=()=>districtZone(game?.missionLevel||selectedLevel);
   const finalDistrictGate=()=>true;
   const operationDir=()=>unifiedDistrict()?(activeDistrictZone()?.dir||1):1;
-  const sectorAt=(x,y)=>authoredMap?.zones?.find(z=>x>=z.left&&x<=z.right&&y>=z.top&&y<=z.bottom);
+  const sectorAt=(x,y)=>authoredMap?.zones?.find(z=>x>=z.left&&x<=z.right&&y>=z.top&&y<=z.bottom)||authoredMap?.urbanPlan?.cells.find(z=>x>=z.left&&x<=z.right&&y>=z.top&&y<=z.bottom);
   const gateFenceTop=()=>unifiedDistrict()?Math.max(55,gateY()-245):55;
   const gateFenceBottom=()=>unifiedDistrict()?Math.min(worldBottom(),gateY()+245):worldBottom();
   function localRoads(x){return unifiedDistrict()?(authoredMap.roadIndex.get(Math.floor(x/1100))||[]):authoredMap.roads;}
@@ -2646,7 +2664,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0044',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0045',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -3372,14 +3390,19 @@
   }
   function queueDistrictPopulation(){
     if(!unifiedDistrict())return;const p=game.player;game.districtSeeded??=new Set();game.districtSeedJobs??=[];
-    for(const z of authoredMap.zones)if(!game.districtSeeded.has(z.level)&&p.x>=z.left-1100&&p.x<=z.right+1100&&p.y>=z.top-700&&p.y<=z.bottom+700){game.districtSeeded.add(z.level);game.districtSeedJobs.push({z,done:0,attempts:0});}
+    for(const z of [...authoredMap.zones,...(authoredMap.urbanPlan?.cells||[])]){
+      const key=z.seedKey??z.level,pad=z.seedKey?650:1100,padY=z.seedKey?480:700;
+      if(!game.districtSeeded.has(key)&&p.x>=z.left-pad&&p.x<=z.right+pad&&p.y>=z.top-padY&&p.y<=z.bottom+padY){game.districtSeeded.add(key);game.districtSeedJobs.push({z,done:0,attempts:0});}
+    }
   }
   function tickDistrictPopulation(){
     if(!unifiedDistrict()||eventMode)return;queueDistrictPopulation();const jobs=game.districtSeedJobs,deadline=performance.now()+2;let quota=10;
     while(jobs.length&&quota-->0&&performance.now()<deadline){const job=jobs[0],z=job.z,i=job.attempts++;if(job.done>=z.population||i>=z.population*45){jobs.shift();continue;}
       const anchor=z.spawn[i%z.spawn.length],k=hash(i*311+z.level*971),x=anchor[0]+(k%201)-100,y=anchor[1]+((k>>>9)%181)-90,q={x,y};
-      if(x<z.left+30||x>z.right-30||y<z.top+65||y>z.bottom-35||distance(q,game.player)<155||!outsideInfectedView(q)||!openAt(x,y,8)||game.people.some(e=>distance(e,q)<26)||[z.start,z.crate,z.rescue,z.supply].some(a=>distance(a,q)<55))continue;
+      if(x<z.left+30||x>z.right-30||y<z.top+65||y>z.bottom-35||distance(q,game.player)<155||!outsideInfectedView(q)||!openAt(x,y,8)||game.people.some(e=>distance(e,q)<26)||[z.start,z.crate,z.rescue,z.supply].filter(Boolean).some(a=>distance(a,q)<55))continue;
       districtEnemy(q,z.level);job.done++;
+      // Interleave finite neighborhood jobs with large district jobs.
+      if(jobs.length>1&&job.done%4===0){jobs.push(jobs.shift());}
     }
     if(!game.gate.bossSpawned)seedUnifiedBoss();
   }
@@ -5506,7 +5529,7 @@ function paintInfectedBody(e,v,fallen=false){
         const plan=authoredMap.urbanPlan,added=houses.filter(b=>b.id>=50000),ids=new Set(houses.map(b=>b.id)),lots=plan.parcels.concat(plan.parks);
         const violations=lots.filter(l=>missionRoadEdge(l.x+l.w/2,l.y+l.h/2)<Math.hypot(l.w,l.h)/2+5);
         const blockedRoads=[];for(const road of plan.roads){const [a,b]=road.pts;for(let t=0;t<=1;t+=.025){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(houses.some(q=>x>q.x-6&&x<q.x+q.w+6&&y>q.y-6&&y<q.y+q.h+6)){blockedRoads.push({x,y});break;}}}
-        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,newRoads:plan.roads.length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=20&&lots.filter(l=>l.outside).length>=100&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
+        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,frontages:plan.frontages.length,streetCells:plan.cells.length,newInteriors:plan.parcels.filter(p=>p.enterable).length,newRoads:plan.roads.length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=20&&plan.frontages.length===lots.length&&plan.cells.length>=12&&lots.filter(l=>l.outside).length>=80&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
       },
       urbanOverview(){
         const g=document.createElement('canvas');g.width=1800;g.height=Math.ceil(1800*authoredMap.height/(authoredMap.end+140));g.id='vars-urban-overview';g.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#141c20;z-index:2147483647';document.body.append(g);
