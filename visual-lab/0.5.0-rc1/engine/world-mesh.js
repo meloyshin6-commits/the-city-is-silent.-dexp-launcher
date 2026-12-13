@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r13', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r14', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -48,16 +48,27 @@ const districts=[
  {wall:'#939b91',roof:'#68766e',ground:'#767d73',paving:'#9da79c',glass:'#3d5358'}
 ];
 const districtStyle=n=>districts[Math.max(0,Math.min(9,(n||1)-1))];
+// Distinct building typologies; facade and roof geometry stay on the authored footprint.
+function buildingProfile(b){
+ const name=String(b.name||''),seed=hash(b.id*167+31);
+ if(b.zone===2)return /Автосервис|Шиномонтаж/.test(name)?'workshop':'garage';
+ if(b.zone===3||b.zone===6||b.zone===7)return /Администра|Контора|контора|проходная/i.test(name)?'office':b.w>150&&b.h>65?'shed':'warehouse';
+ if(b.zone===4)return 'hospital';
+ if(b.zone===5||/магазин|Пекарня|павильон|Столовая/i.test(name))return 'retail';
+ if(b.zone>=9)return 'secure';
+ if(b.style===0&&b.w>100)return seed%2?'apartment':'terrace';
+ return 'house';
+}
 function building(m,b){
- const {x,y,w,h}=b,z=structureHeight(b),industrial=[2,3,6,7].includes(b.zone),style=districtStyle(b.zone),wall=style.wall,roof=style.roof;
- material(m,industrial?3:2,()=>box(m,x,y,w,h,0,z,wall,roof));
+ const {x,y,w,h}=b,z=structureHeight(b),profile=buildingProfile(b),industrial=['shed','garage','workshop','warehouse'].includes(profile),style=districtStyle(b.zone),seed=hash(b.id*197+17),wall=profile==='apartment'?['#b8ad9a','#a99d8f','#a9b0a6','#b1a08c'][seed%4]:profile==='terrace'?['#aab3ac','#c4b3a0','#a8a69a'][seed%3]:profile==='hospital'?'#bdc5bf':profile==='retail'?['#c1b6a1','#afa398','#a1b0a9'][seed%3]:style.wall,roof=style.roof;
+ material(m,industrial||['hospital','terrace','secure','office'].includes(profile)?3:2,()=>box(m,x,y,w,h,0,z,wall,roof));
  const base=2.6;box(m,x-.6,y-.6,w+1.2,h+1.2,0,base,'#626660');
  const glass=style.glass,rim='#b3b6ae';
- const rows=b.style===0?Math.max(2,Math.floor(z/28)):1,damage=hash(b.id*131+57)%5;
+ const rows=industrial?1:Math.max(1,Math.floor(z/26)),damage=hash(b.id*131+57)%5;
  for(const side of [0,1,2,3]){
   const len=side%2?h:w,N=Math.max(1,Math.floor(len/(industrial?38:26))),step=len/N;
   for(let j=0;j<rows;j++)for(let i=0;i<N;i++){
-   const u=(i+.5)*step,ww=Math.min(step*.59,industrial?23:14),zz=b.style===0?j*z/rows+9:z*.32,hh=b.style===0?z/rows*.43:z*.39;
+   const u=(i+.5)*step,ww=Math.min(step*(profile==='hospital'||profile==='retail'?.78:.59),industrial?23:18),zz=rows>1?j*z/rows+7:z*.23,hh=rows>1?z/rows*.48:z*.48;
    if(side===0&&b.enterable&&Math.abs(x+u-b.door.x)<ww*.5+8&&j===0)continue;
    let layer=.16;
    const p=(t,H)=>side===0?[x+t,y+h+layer,H]:side===1?[x+w+layer,y+t,H]:side===2?[x+t,y-layer,H]:[x-layer,y+t,H];
@@ -74,10 +85,19 @@ function building(m,b){
   }
  }
  if(b.enterable){const dx=b.door.x;quad(m,[dx-7,y+h+.25,0],[dx+7,y+h+.25,0],[dx+7,y+h+.25,23],[dx-7,y+h+.25,23],'#283334');box(m,dx-9,y+h+.5,2,2,0,25,'#676c62');box(m,dx+7,y+h+.5,2,2,0,25,'#676c62');box(m,dx-9,y+h+.5,18,4,23,2,'#858678');}
- if(industrial){
+ if(profile==='house'&&w>24&&h>22){
+  const ridge=z+Math.min(17,h*.24);
+  material(m,3,()=>{quad(m,[x,y,z],[x+w,y,z],[x+w,y+h*.5,ridge],[x,y+h*.5,ridge],'#716b60');quad(m,[x,y+h*.5,ridge],[x+w,y+h*.5,ridge],[x+w,y+h,z],[x,y+h,z],'#807367');tri(m,[x,y,z],[x,y+h,z],[x,y+h*.5,ridge],wall);tri(m,[x+w,y+h,z],[x+w,y,z],[x+w,y+h*.5,ridge],wall);});
+  for(let t=6;t<w-4;t+=8){beam(m,[x+t,y,z+.25],[x+t,y+h*.5,ridge+.25],.45,'#8e8071');beam(m,[x+t,y+h*.5,ridge+.25],[x+t,y+h,z+.25],.45,'#8e8071');}
+  box(m,x+w*.23,y+h*.36,5,5,ridge-3,8,'#8f8473');
+ }else if(industrial){
   const ridge=z+Math.min(16,h*.11);quad(m,[x,y,z],[x+w,y,z],[x+w,y+h*.5,ridge],[x,y+h*.5,ridge],roof);quad(m,[x,y+h*.5,ridge],[x+w,y+h*.5,ridge],[x+w,y+h,z],[x,y+h,z],'#65777b');
   tri(m,[x,y,z],[x,y+h,z],[x,y+h*.5,ridge],wall);tri(m,[x+w,y+h,z],[x+w,y,z],[x+w,y+h*.5,ridge],wall);
   for(let u=16;u<w-12;u+=29){beam(m,[x+u,y,z+.25],[x+u,y+h*.5,ridge+.25],.65,'#a0a69a');beam(m,[x+u,y+h*.5,ridge+.25],[x+u,y+h,z+.25],.65,'#a0a69a');}
+  if(profile==='shed'){
+   // Long factory halls use repeated roof monitors instead of a single featureless slab.
+   for(let u=12;u<w-25;u+=38){const yy=y+h*.42,ww=Math.min(24,w-u-4);box(m,x+u,yy,ww,h*.16,ridge-1,5,'#788681','#b2b5a4');for(let t=3;t<ww-1;t+=5)box(m,x+u+t,yy+h*.16-.1,3,.6,ridge,3.3,'#475c61');}
+  }
   if(b.zone===3&&/Котельная|Литейный/.test(b.name)){for(const f of [.22,.70]){cylinder(m,x+w*f,y+h*.23,6,z+7,39,'#77736a',12,5);cylinder(m,x+w*f,y+h*.23,6.4,z+44,2,'#484e4b');}}
  }else{
   for(const [xx,yy,ww,hh] of [[x,y,w,2],[x,y+h-2,w,2],[x,y,2,h],[x+w-2,y,2,h]])box(m,xx,yy,ww,hh,z,3,'#97978a');
@@ -85,6 +105,18 @@ function building(m,b){
   if(w>55&&h>35){const a=x+w*.15,b0=y+h*.59;box(m,a,b0,Math.min(20,w*.25),Math.min(16,h*.30),z,9,'#82847a','#a19e90');box(m,a-1,b0-1,Math.min(22,w*.25+2),Math.min(18,h*.30+2),z+9,1.5,'#666f6a');}
   for(let i=0;i<Math.min(7,Math.floor(w/30));i++){const k=hash(b.id*31+i*71),xx=x+6+k%Math.max(1,Math.floor(w-19)),yy=y+6+(k>>>9)%Math.max(1,Math.floor(h-17));floor(m,xx,yy,Math.min(10+k%7,x+w-3-xx),Math.min(7+k%5,y+h-3-yy),z+.025,k%2?'#696a62':'#5f6765');}
   if(b.zone===1||b.zone===8){for(const f of [.35,.65]){const xx=x+w*f,yy=y+h*.76;box(m,xx,yy,5,5,z,7,'#82867e');box(m,xx-.8,yy-.8,6.6,6.6,z+7,1,'#575f5d');}}
+ }
+ if(['terrace','apartment','hospital','retail','secure','office'].includes(profile)){
+  // Stepped, inhabitable-looking upper volumes contained entirely above the
+  // base footprint; they do not create inaccessible ground-level extensions.
+  const inset=Math.min(9,w*.10,h*.10),tall=profile==='apartment'||profile==='terrace',extra=tall?Math.min(16,z*.21):profile==='hospital'?12:7;
+  const ww=tall?w*.56:w*.68,hh=tall?h*.66:h*.52,xx=seed%2?x+inset:x+w-ww-inset,yy=y+(h-hh)*.5;
+  if(ww>20&&hh>15){
+   material(m,3,()=>box(m,xx,yy,ww,hh,z,extra,wall,roof));
+   for(let t=6;t<ww-5;t+=15){box(m,xx+t,yy+hh,.8+Math.min(8,ww*.13),.6,z+extra*.24,extra*.48,'#465d62');box(m,xx+t,yy-.6,.8+Math.min(8,ww*.13),.6,z+extra*.24,extra*.48,'#465d62');}
+   box(m,xx,yy+hh-1,ww,1,z+extra,1.4,'#a3a79e');box(m,xx,yy,ww,1,z+extra,1.4,'#a3a79e');
+  }
+  if(profile==='hospital'||profile==='office'){const p=x+w*.18;for(let t=4;t<h-4;t+=14)box(m,x+w-.5,y+t,1,8,8,Math.max(6,z-15),'#a8b6ae');}
  }
  if(b.style===0&&b.id%3===0){const ax=x+w*.62,ay=y+h*.3;beam(m,[ax,ay,z],[ax,ay,z+20],1.2,'#535e5d');beam(m,[ax-7,ay,z+17],[ax+7,ay,z+17],.8,'#909c94');}
 }
@@ -159,10 +191,12 @@ function prop(m,a){const [x,y,w,h,col,kind='']=a,k=kind.replace('prop:','');
  const H=k==='dumpster'?12:k==='stretcher'?7:9;box(m,x,y,w,h,0,H,k==='medicalCrate'?'#abb0a1':k==='dumpster'?'#5c6d62':k==='toolCart'?'#875a4b':'#8b816c','#a09984');
 }
 function ellipsoid(m,x,y,z,rx,ry,rz,col,k){const P=(a,b)=>[x+rx*Math.cos(a)*Math.sin(b),y+ry*Math.sin(a)*Math.sin(b),z+rz*Math.cos(b)];for(let i=0;i<10;i++)for(let j=0;j<6;j++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5,c=j*Math.PI/6,d=(j+1)*Math.PI/6;const base=rgb(col),f=.89+(hash(k+i*47+j*13)%22)/100;quad(m,P(a,d),P(b,d),P(b,c),P(a,c),base.map(v=>v*f));}}
-function tree(m,x,y,k){const z=30+k%12;cylinder(m,x,y,2.0,0,z,'#716354',9,.85);
+function tree(m,x,y,k){const z=28+k%19;cylinder(m,x,y,2.3,0,z,'#776858',11,.62);
+ // irregular branch hierarchy rather than equal-size spherical crowns
+ for(let i=0;i<5;i++){const a=i*2.399+k%628/100,r=6+hash(k+i*19)%9,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;capsule(m,[x,y,z*.48],[xx,yy,z*.82],.9,.42,'#665b4e',6);}
  const palette=['#65704c','#747a50','#586747','#858057'];
  for(let i=0;i<8;i++){const a=i*2.399,r=5+hash(k+i)%10,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r,hh=z-3+hash(k+i*31)%12;beam(m,[x,y,z*.47],[xx,yy,hh],1.05,'#655a4a');ellipsoid(m,xx,yy,hh,7+hash(k+i*71)%6,7+hash(k+i*23)%5,6+hash(k+i*9)%5,palette[i%4],k+i*81);}
- ellipsoid(m,x,y,z+9,10,9,9,palette[k%4],k+123);
+ ellipsoid(m,x,y,z+9,10,9,9,palette[k%4],k+123);for(let i=0;i<5;i++){const a=i*2.4+k%6,xx=x+Math.cos(a)*(9+k%4),yy=y+Math.sin(a)*(9+k%5);ellipsoid(m,xx,yy,z+2+hash(k+i)%12,5+hash(k+i*11)%4,4+hash(k+i*17)%4,4+hash(k+i*37)%5,palette[(k+i)%4],k+i*71);}
 }
 // Anatomical fallback for limb injuries and devices still loading skeletal assets.
 // Rounded tapered limb volumes, independent joints and a low crawling silhouette.
@@ -423,13 +457,13 @@ function create(glCanvas,labelCanvas){
    material(m,3,()=>disc(m,x,y,(r.w+(r.w<45?14:28))*.5,-.4,'#999184',32));
    material(m,1,()=>disc(m,x,y,r.w*.5,-.2,'#39454b',32));roadJoins++;
   }
-  for(const b of s.houses){const m=mesh();building(m,b);facadeDetails(m,b);buildingMeshes.push({...upload(m),id:b.id,footprint:b});}
+  const profiles={};for(const b of s.houses){const m=mesh(),profile=buildingProfile(b);profiles[profile]=(profiles[profile]||0)+1;building(m,b);facadeDetails(m,b);buildingMeshes.push({...upload(m),id:b.id,footprint:b});}
   for(const a of s.props)prop(chunk(a[0]+a[2]/2,a[1]+a[3]/2),a);
   for(const [x,y] of s.trees)tree(chunk(x,y),x,y,hash(x*31+y));
   for(const [x,y,nx,ny] of s.lamps){const m=chunk(x,y);cylinder(m,x,y,1.5,0,43,'#7b8780',8);beam(m,[x,y,42],[x+nx*12,y+ny*12,46],1.7,'#78817b');box(m,x+nx*12-3,y+ny*12-2,6,4,45,2,'#e1c28a');}
   if(s.water){const {x,y,w,h}=s.water,shore=y+h;floor(chunk(x+w/2,y+h/2),x,y,w,h,.05,'#415f6d');box(chunk(x+w/2,shore),x,shore,w,9,0,2,'#8d8e80');for(let i=0;i<3;i++){const L=[184,222,154][i],W=[23,27,21][i],xx=x+125+i*(w-300)/3,yy=shore-W-22,m=chunk(xx+L/2,yy);ship(m,xx,yy,L,W,i,shore);}
  for(let xx=x+12;xx<x+w-10;xx+=42){const m=chunk(xx,shore);cylinder(m,xx,shore+4,2,0,4,'#4f5a58',8);box(m,xx-2,shore-1,4,3,0,1.2,'#77796a');}}
-  siteStats=sitePlans(s,chunk);environmentStats=abandonment(s,chunk);environmentStats.crosswalks=crossings;environmentStats.curbs=curbs;
+  siteStats=sitePlans(s,chunk);environmentStats=abandonment(s,chunk);environmentStats.architectureProfiles=profiles;environmentStats.trees=s.trees.length;environmentStats.crosswalks=crossings;environmentStats.curbs=curbs;
   let groundCover=0;
   const edge=(x,y)=>Math.min(...(s.map.roadIndex?.get(Math.floor(x/1100))||s.map.roads).flatMap(r=>r.pts.slice(1).map((p,i)=>segmentDistance(x,y,r.pts[i],p)-r.w/2)));
   const free=(x,y)=>edge(x,y)>28&&!s.houses.some(b=>x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)&&!s.props.some(b=>x>b[0]-8&&x<b[0]+b[2]+8&&y>b[1]-8&&y<b[1]+b[3]+8)&&!s.map.surfaces.some(([a,b,w,h,c])=>c!=='#52634c'&&x>a&&x<a+w&&y>b&&y<b+h)&&(!s.water||x<s.water.x||x>s.water.x+s.water.w||y<s.water.y||y>s.water.y+s.water.h);

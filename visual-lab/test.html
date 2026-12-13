@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0050</title>
-  <meta name="vars-build" content="0.5.0-test+0050">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0051</title>
+  <meta name="vars-build" content="0.5.0-test+0051">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0050</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0051</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1102,7 +1102,7 @@
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"./reborn-preview/vendor/three/build/three.module.js","three/addons/":"./reborn-preview/vendor/three/examples/jsm/"}}</script>
-<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=13"></script>
+<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=14"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -1611,6 +1611,25 @@
     for(const [x,y,w,h] of authoredMap.barricades){if(!missionLotFree(x+w/2,y+h/2,Math.hypot(w,h)/2+3))continue;const a=[x,y,w,h,'#847b67','blockade'];roadCars.push(a);carTiles[Math.floor(x/1100)].push(a);}
     for(const [x,y,w,h,kind] of authoredMap.props||[]){const a=[x,y,w,h,'#626964','prop:'+kind];roadCars.push(a);carTiles[Math.floor(x/1100)].push(a);}
     planMissionScenery();
+    if(unifiedDistrict()){
+      const objectives=authoredMap.zones.flatMap(z=>[z.start,z.exit,z.crate,z.rescue,z.supply]),water=portWaterBounds();
+      const allowed=(x,y)=>x>55&&x<authoredMap.end-55&&y>90&&y<authoredMap.height-80&&missionRoadEdge(x,y)>37&&missionLotFree(x,y,24)&&
+        !missionTrees.some(p=>Math.hypot(x-p[0],y-p[1])<39)&&!missionLamps.some(p=>Math.hypot(x-p[0],y-p[1])<33)&&
+        !houses.some(b=>b.enterable&&Math.abs(b.door.x-x)<44&&y>b.y+b.h-10&&y<b.door.y+68)&&
+        !objectives.some(p=>Math.hypot(x-p.x,y-p.y)<78)&&!authoredMap.secrets.some(p=>Math.hypot(x-p.x,y-p.y)<44)&&
+        (!water||x<water.x-28||x>water.x+water.w+28||y<water.y-28||y>water.y+water.h+28);
+      for(const z of authoredMap.zones){
+        const green=[1,4,8,9].includes(z.level),budget=green?38:14;let planted=0;
+        for(const road of z.roads)for(let i=1;i<road.pts.length&&planted<budget;i++){
+          const a=road.pts[i-1],b=road.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(len<110)continue;
+          for(let t=70;t<len-50&&planted<budget;t+=green?68:124)for(const side of [-1,1]){
+            const o=road.w/2+42,x=Math.round(a[0]+dx*t/len-dy/len*o*side),y=Math.round(a[1]+dy*t/len+dx/len*o*side);
+            if(x<z.left+35||x>z.right-35||y<z.top+60||y>z.bottom-35||!allowed(x,y))continue;
+            missionTrees.push([x,y]);planted++;
+          }
+        }
+      }
+    }
     placeDistrictRoadSigns();
     planDistrictUtilities();
     planDistrictDressing();
@@ -2688,7 +2707,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0050',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0051',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
