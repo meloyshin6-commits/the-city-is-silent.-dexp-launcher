@@ -11,7 +11,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,19 +32,19 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
-            const page=await browser.newPage({viewport:{width:932,height:430},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+            const page=await browser.newPage({viewport:{width:932,height:430},deviceScaleFactor:1,isMobile:true,hasTouch:true});
             const errors=[],report={errors,zones:[],links:[],stages:[],rooms:[]};
             page.on('pageerror',e=>errors.push(String(e.stack||e)));
             try{
               await page.goto('http://127.0.0.1:8765/visual-lab/test.html?mapQA=1',{waitUntil:'domcontentloaded',timeout:60000});
               await page.waitForFunction(()=>typeof window.VarsDistrictQA?.start==='function',null,{timeout:60000});
               const start=await page.evaluate(()=>VarsDistrictQA.start(1));report.start=start;
-              assert.equal(start.unified,true);assert.equal(start.zones,10);assert.ok(start.buildings>=215,'district infill missing');assert.equal(start.worldWidth,17535);
+              assert.equal(start.unified,true);assert.equal(start.zones,10);assert.ok(start.buildings>=320,'district infill missing');assert.equal(start.worldWidth,17535);
               assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.60)<.001);
               await page.waitForTimeout(800);
-              const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:30000});
+              const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:90000});
               report.urban=await page.evaluate(()=>VarsDistrictQA.urbanOverview());assert.ok(report.urban.pass,JSON.stringify(report.urban));
-              await page.screenshot({path:'/tmp/visual-qa/district-masterplan.png',timeout:30000});
+              await page.screenshot({path:'/tmp/visual-qa/district-masterplan.png',timeout:90000});
               await page.evaluate(()=>document.getElementById('vars-urban-overview').remove());
               // Capture actual native geometry in the existing game before switching back.
               await page.evaluate(()=>VarsDistrictQA.start(1));

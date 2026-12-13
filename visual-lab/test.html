@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0043</title>
-  <meta name="vars-build" content="0.5.0-test+0043">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0044</title>
+  <meta name="vars-build" content="0.5.0-test+0044">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0043</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0044</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1413,11 +1413,25 @@
       const left=columns[c],right=left+widths[c],candidates=[];
       for(let x=Math.ceil((left+95)/30)*30;x<right-90;x+=30){
         const ys=intersectY(x),north=ys.filter(y=>y<middle-45).sort((a,b)=>b-a)[0],south=ys.filter(y=>y>middle+45).sort((a,b)=>a-b)[0];
-        if(!Number.isFinite(north)||!Number.isFinite(south)||south-north>1300)continue;
+        if(!Number.isFinite(north)||!Number.isFinite(south)||south-north>2500)continue;
         if(safeRoad([x,north],[x,south],48))candidates.push({x,north,south,score:south-north+Math.abs(x-(left+right)/2)*.12});
       }
       candidates.sort((a,b)=>a.score-b.score);
       for(const p of candidates){if(crossings.some(x=>Math.abs(x-p.x)<340))continue;if(urbanStreet([p.x,p.north],[p.x,p.south],48,'cross-town')){crossings.push(p.x);if(crossings.filter(x=>x>=left&&x<=right).length>=2)break;}}
+    }
+    // Real corridors between unequal-size blocks become neighborhood avenues.
+    // Each endpoint joins an existing east-west carriageway.
+    for(let col=0;col<4;col++){
+      const left=columns[col]+widths[col]-60,right=columns[col+1]+60,candidates=[];
+      const xs=new Set();for(let x=Math.ceil(left/20)*20;x<=right;x+=20)xs.add(x);
+      for(const road of streets)for(const p of road.pts)if(p[0]>=left&&p[0]<=right)xs.add(p[0]);
+      for(const x of xs){if(crossings.some(v=>Math.abs(x-v)<160))continue;
+        const ys=intersectY(x),north=ys.filter(y=>y<middle-45).sort((a,b)=>b-a)[0],south=ys.filter(y=>y>middle+45).sort((a,b)=>a-b)[0];
+        if(!Number.isFinite(north)||!Number.isFinite(south)||south-north>3000)continue;
+        if(safeRoad([x,north],[x,south],52))candidates.push({x,north,south,score:south-north+Math.abs(x-(left+right)/2)*.3});
+      }
+      candidates.sort((a,b)=>a.score-b.score);
+      for(const p of candidates){if(crossings.some(x=>Math.abs(x-p.x)<240))continue;if(urbanStreet([p.x,p.north],[p.x,p.south],52,'neighborhood-avenue')){crossings.push(p.x);break;}}
     }
     // Existing inter-sector roads also form legitimate collector junctions.
     for(const road of streets)for(let i=1;i<road.pts.length;i++){const a=road.pts[i-1],b=road.pts[i];if(a[0]===b[0]&&middle>=Math.min(a[1],b[1])&&middle<=Math.max(a[1],b[1]))crossings.push(a[0]);}
@@ -2632,7 +2646,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0043',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0044',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -5492,7 +5506,7 @@ function paintInfectedBody(e,v,fallen=false){
         const plan=authoredMap.urbanPlan,added=houses.filter(b=>b.id>=50000),ids=new Set(houses.map(b=>b.id)),lots=plan.parcels.concat(plan.parks);
         const violations=lots.filter(l=>missionRoadEdge(l.x+l.w/2,l.y+l.h/2)<Math.hypot(l.w,l.h)/2+5);
         const blockedRoads=[];for(const road of plan.roads){const [a,b]=road.pts;for(let t=0;t<=1;t+=.025){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(houses.some(q=>x>q.x-6&&x<q.x+q.w+6&&y>q.y-6&&y<q.y+q.h+6)){blockedRoads.push({x,y});break;}}}
-        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,newRoads:plan.roads.length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=2&&lots.filter(l=>l.outside).length>=8&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
+        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,newRoads:plan.roads.length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=20&&lots.filter(l=>l.outside).length>=100&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
       },
       urbanOverview(){
         const g=document.createElement('canvas');g.width=1800;g.height=Math.ceil(1800*authoredMap.height/(authoredMap.end+140));g.id='vars-urban-overview';g.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#141c20;z-index:2147483647';document.body.append(g);
