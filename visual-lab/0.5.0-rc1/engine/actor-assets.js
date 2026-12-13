@@ -27,7 +27,7 @@ function extract(root,parts,scale,minY){
   if(o.isSkinnedMesh)o.skeleton.update();
   for(let i=0;i<count;i++){o.getVertexPosition(i,v);v.applyMatrix4(o.matrixWorld);p.set([v.z*scale,v.x*scale,(v.y-minY)*scale],i*3);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p,3));if(g.index)geo.setIndex(g.index);geo.computeVertexNormals();const normal=geo.getAttribute('normal');
-  for(let i=0;i<count;i++)verts.push(p[i*3],p[i*3+1],p[i*3+2],normal.getX(i),normal.getY(i),normal.getZ(i),col[i*3],col[i*3+1],col[i*3+2],0);
+  for(let i=0;i<count;i++)verts.push(p[i*3],p[i*3+1],p[i*3+2],normal.getX(i),normal.getY(i),normal.getZ(i),col[i*3],col[i*3+1],col[i*3+2],6);
   if(g.index)for(let i=0;i<g.index.count;i++)indices.push(offset+g.index.getX(i));else for(let i=0;i<count;i++)indices.push(offset+i);
   offset+=count;geo.dispose();
  }
@@ -54,6 +54,8 @@ export function select(e){
  const seed=Math.abs(e.visualSeed??e.residentId??Math.round(e.x*31+e.y*17)),name=e.kind==='player'||e.kind==='ally'||e.type==='armored'?'soldier':names[1+seed%3];
  if(e.injury==='oneArm'||e.injury==='oneLeg'||e.injury==='crawl')return null;
  const p=models.get(name);if(!p)return null;
- const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle',phase=attacking?Math.min(2,Math.floor((e.melee?.elapsed||0)*7)):walking?((Math.floor((e.walk||0)*3/Math.PI)%6)+6)%6:0;
- return p[key][phase];
+ const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle';
+ const raw=attacking?Math.max(0,Math.min(2,(e.melee?.elapsed||0)*7)):walking?(((e.walk||0)*3/Math.PI%6)+6)%6:0;
+ const phase=Math.floor(raw),next=attacking?Math.min(2,phase+1):walking?(phase+1)%6:0;
+ return {first:p[key][phase],second:p[key][next],blend:raw-phase};
 }
