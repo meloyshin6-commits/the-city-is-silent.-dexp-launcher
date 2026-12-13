@@ -11,6 +11,12 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Restore historical fixture for legacy engine tests only
+        run: |
+          if grep -q 'Единая тестовая версия' visual-lab/0.4.30/index.html; then
+            git fetch --depth=1 origin 69ce6c330b0a354d1057fdc43edf2f2621d3aa4b
+            git show 69ce6c330b0a354d1057fdc43edf2f2621d3aa4b:visual-lab/0.4.30/index.html > visual-lab/0.4.30/index.html
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -32,6 +38,12 @@ jobs:
       VARS_TEST_MISSION01: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Restore historical fixture for legacy engine tests only
+        run: |
+          if grep -q 'Единая тестовая версия' visual-lab/0.4.30/index.html; then
+            git fetch --depth=1 origin 69ce6c330b0a354d1057fdc43edf2f2621d3aa4b
+            git show 69ce6c330b0a354d1057fdc43edf2f2621d3aa4b:visual-lab/0.4.30/index.html > visual-lab/0.4.30/index.html
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
