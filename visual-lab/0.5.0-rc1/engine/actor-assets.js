@@ -8,14 +8,14 @@ const loader=new GLTFLoader(),models=new Map(),status=names.map(name=>({name,loa
 const sampleCache=new WeakMap();
 function pixels(tex){
  if(!tex?.image)return null;if(sampleCache.has(tex))return sampleCache.get(tex);
- try{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(tex.image,0,0,128,128);const data=x.getImageData(0,0,128,128).data;sampleCache.set(tex,data);return data;}catch{return null;}
+ try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(tex.image,0,0,128,128);const data=x.getImageData(0,0,128,128).data;sampleCache.set(tex,data);return data;}catch{return null;}
 }
 function colors(o,count){
  const g=o.geometry,uv=g.getAttribute('uv'),vertex=g.getAttribute('color'),out=new Float32Array(count*3),mats=Array.isArray(o.material)?o.material:[o.material];
  const groups=g.groups.length?g.groups:[{start:0,count:g.index?g.index.count:count,materialIndex:0}],assigned=new Uint8Array(count);
  for(const group of groups){const mat=mats[group.materialIndex]||mats[0],data=pixels(mat?.map),col=mat?.color||new T.Color(.65,.65,.65);
   for(let i=group.start;i<Math.min(group.start+group.count,g.index?g.index.count:count);i++){const v=g.index?g.index.getX(i):i;if(assigned[v])continue;assigned[v]=1;
-   let a=1,b=1,c=1;if(data&&uv){const u=uv.getX(v),w=uv.getY(v),x=Math.min(127,Math.floor((u-Math.floor(u))*128)),y=Math.min(127,Math.floor((mat.map.flipY?1-(w-Math.floor(w)):w-Math.floor(w))*128)),k=(y*128+x)*4;a=data[k]/255;b=data[k+1]/255;c=data[k+2]/255;}
+   let a=1,b=1,c=1;if(data&&uv){const u=uv.getX(v),w=uv.getY(v),x=Math.min(255,Math.floor((u-Math.floor(u))*256)),y=Math.min(255,Math.floor((mat.map.flipY?1-(w-Math.floor(w)):w-Math.floor(w))*256)),k=(y*256+x)*4;a=data[k]/255;b=data[k+1]/255;c=data[k+2]/255;}
    out[v*3]=Math.min(1,a*col.r*(vertex?vertex.getX(v):1));out[v*3+1]=Math.min(1,b*col.g*(vertex?vertex.getY(v):1));out[v*3+2]=Math.min(1,c*col.b*(vertex?vertex.getZ(v):1));
   }
  }
@@ -43,8 +43,8 @@ async function load(name,entry){
   const count=parts.reduce((n,p)=>n+p.count,0);if(count>65000)throw Error('Rig exceeds mobile vertex budget: '+count);
   const mixer=new T.AnimationMixer(root),find=k=>data.animations.find(c=>c.name.toLowerCase()===k)||data.animations.find(c=>c.name.toLowerCase().includes(k)),idle=find('idle')||data.animations[0],walk=find('walk')||find('run')||idle,attack=find('attack')||idle;
   const pose=(clip,t)=>{mixer.stopAllAction();const a=mixer.clipAction(clip);a.reset().play();mixer.setTime(Math.max(0,Math.min(clip.duration*.99,t*clip.duration)));return extract(root,parts,(name==='zombie-woman'?24:26)/height,box.min.y);};
-  const poses={idle:[pose(idle,.12)],walk:[0,.25,.5,.75].map(t=>pose(walk,t)),attack:[pose(attack,.36),pose(attack,.65)]};
-  models.set(name,poses);entry.loaded=true;entry.poses=7;entry.vertices=count;entry.clips=[idle.name,walk.name,attack.name];mixer.stopAllAction();
+  const poses={idle:[pose(idle,.12)],walk:[0,1/6,2/6,3/6,4/6,5/6].map(t=>pose(walk,t)),attack:[pose(attack,.18),pose(attack,.40),pose(attack,.69)]};
+  models.set(name,poses);entry.loaded=true;entry.poses=10;entry.vertices=count;entry.clips=[idle.name,walk.name,attack.name];mixer.stopAllAction();
   root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){mat?.map?.dispose();mat?.dispose();}}});
  }catch(e){entry.error=String(e);}
 }
@@ -54,6 +54,6 @@ export function select(e){
  const seed=Math.abs(e.visualSeed??e.residentId??Math.round(e.x*31+e.y*17)),name=e.kind==='player'||e.kind==='ally'||e.type==='armored'?'soldier':names[1+seed%3];
  if(e.injury==='oneArm'||e.injury==='oneLeg'||e.injury==='crawl')return null;
  const p=models.get(name);if(!p)return null;
- const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle',phase=attacking?Math.min(1,Math.floor((e.melee?.elapsed||0)*5)):walking?((Math.floor((e.walk||0)*2/Math.PI)%4)+4)%4:0;
+ const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle',phase=attacking?Math.min(2,Math.floor((e.melee?.elapsed||0)*7)):walking?((Math.floor((e.walk||0)*3/Math.PI)%6)+6)%6:0;
  return p[key][phase];
 }
