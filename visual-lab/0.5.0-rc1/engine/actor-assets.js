@@ -77,14 +77,21 @@ export function select(e){
  const walking=weight>.01,key=attacking?'attack':walking?(e.running&&p.run?'run':'walk'):'idle';
  const raw=attacking?Math.max(0,Math.min(2,(e.melee?.elapsed||0)*7)):walking?(((e.walk||0)*3/Math.PI%6)+6)%6:0;
  const phase=Math.floor(raw),next=attacking?Math.min(2,phase+1):walking?(phase+1)%6:0;
- if(walking&&!attacking&&weight<1)return {first:p.idle[0],second:p[key][(phase+Math.round(raw-phase))%6],blend:weight*weight*(3-2*weight)};
+ if(walking&&!attacking&&weight<1)return {first:p[key][phase],second:p[key][next],blend:raw-phase,idle:p.idle[0],idleBlend:1-weight*weight*(3-2*weight)};
  return {first:p[key][phase],second:p[key][next],blend:raw-phase};
 }
 
 // Exact bottom of the interpolated mesh. A vertex higher at both endpoints
 // cannot be the supporting point. Cache only the non-dominated pairs.
 const supports=new WeakMap();
-export function groundOffset({first,second,blend}){
+const tripleSupports=new WeakMap();
+function tripleGround(first,second,idle,blend,idleBlend){
+ if(!tripleSupports.has(first))tripleSupports.set(first,new WeakMap());const bySecond=tripleSupports.get(first);if(!bySecond.has(second))bySecond.set(second,new WeakMap());const byIdle=bySecond.get(second);let candidates=byIdle.get(idle);
+ if(!candidates){let upper=Infinity;for(let i=2;i<first.v.length;i+=10)upper=Math.min(upper,Math.max(first.v[i],second.v[i],idle.v[i]));candidates=[];for(let i=2;i<first.v.length;i+=10){const a=first.v[i],b=second.v[i],c=idle.v[i];if(Math.min(a,b,c)<=upper+1e-5)candidates.push(a,b,c);}byIdle.set(idle,candidates);}
+ let z=Infinity;for(let i=0;i<candidates.length;i+=3)z=Math.min(z,(candidates[i]*(1-blend)+candidates[i+1]*blend)*(1-idleBlend)+candidates[i+2]*idleBlend);return z;
+}
+export function groundOffset({first,second,blend,idle,idleBlend=0}){
+ if(idle&&idleBlend>0)return tripleGround(first,second,idle,blend,idleBlend);
  if(!blend||first===second)return 0;
  if(!supports.has(first))supports.set(first,new WeakMap());
  const cache=supports.get(first);
