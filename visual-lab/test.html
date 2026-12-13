@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0035</title>
-  <meta name="vars-build" content="0.5.0-test+0035">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0036</title>
+  <meta name="vars-build" content="0.5.0-test+0036">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0035</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0036</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2511,7 +2511,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0035',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0036',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -4196,6 +4196,52 @@
       for(const x of [base,base+1100]){if(x<=0||x>=worldEnd()+140)continue;const c=missionTerrainSeam(x,k);ctx.save();ctx.beginPath();ctx.rect(Math.max(left,x-4),0,Math.min(right,x+4)-Math.max(left,x-4),worldHeight);ctx.clip();ctx.globalAlpha=1;ctx.globalCompositeOperation='copy';ctx.drawImage(c,x-4,0,8,c.height/k);ctx.restore();}
     }finally{ctx.restore();}
   }
+  // Land use, not random decoration: ground plans are bounded by actual free lots.
+  // Non-solid surface details do not alter routes, building footprints or objective coordinates.
+  function paintDistrictLandscape(left,right){
+    const water=portWaterBounds();
+    const dry=(x,y,r)=>!water||x+r<water.x||x-r>water.x+water.w||y+r<water.y||y-r>water.y+water.h;
+    const safe=(x,y,r)=>dry(x,y,r)&&missionRoadEdge(x,y)>r+16&&missionLotFree(x,y,r);
+    for(const z of authoredMap.zones){
+      if(z.right<left||z.left>right)continue;
+      const residential=z.level===1||z.level===8,industrial=[2,3,6,7].includes(z.level);
+      // Paved approaches at every usable front door, aligned to the actual entrance.
+      for(const b of houses){if(b.zone!==z.level||b.x+b.w<left-80||b.x>right+80)continue;
+        const mid=b.door.x,base=b.y+b.h,ww=b.enterable?18:12;
+        let end=base+3;
+        for(let d=4;d<100;d+=4){
+          const yy=base+d;if(yy>z.bottom-20||!dry(mid,yy,ww)||roadCars.some(q=>mid>q[0]-ww&&mid<q[0]+q[2]+ww&&yy>q[1]-4&&yy<q[1]+q[3]+4)||houses.some(q=>q!==b&&mid>q.x-ww&&mid<q.x+q.w+ww&&yy>q.y-4&&yy<q.y+q.h+4))break;
+          end=yy;if(missionRoadEdge(mid,yy)<10)break;
+        }
+        if(b.enterable&&end>base+12){ctx.fillStyle=industrial?'#807c70':'#898479';ctx.fillRect(mid-ww/2,base,ww,end-base);ctx.strokeStyle='#46494265';ctx.lineWidth=.8;for(let yy=base+10;yy<end;yy+=12){ctx.beginPath();ctx.moveTo(mid-ww/2,yy);ctx.lineTo(mid+ww/2,yy);ctx.stroke();}}
+        // Weathering along foundations; ground shadow cannot spill across the road.
+        const x0=Math.max(left,b.x),x1=Math.min(right,b.x+b.w);
+        for(let xx=x0+5;xx<x1-5;xx+=14){const k=hash(Math.round(xx*17+base*31));if(!safe(xx,base+7,4))continue;oval(xx,base+7,4+k%6,2+k%3,'#34372f48');if(residential&&k%4===0)labGrass(xx,base+9,k,.8);}
+      }
+      // Connected irregular ground patches, concentrated on road verges and vacant yards.
+      const start=Math.floor(Math.max(z.left+24,left-48)/64)*64;
+      for(let x=start;x<Math.min(right+48,z.right-24);x+=64)for(let y=z.top+80;y<z.bottom-40;y+=58){
+        const k=hash(x*41+y*73+z.level*7919),cx=x+k%31-15,cy=y+(k>>>8)%27-13;
+        if(cx<z.left+25||cx>z.right-25||!safe(cx,cy,22))continue;
+        const r=16+k%15,ry=11+(k>>>10)%11;
+        const pts=Array.from({length:9},(_,i)=>{const a=i*Math.PI*2/9,f=.72+(hash(k+i*73)%29)/100;return [cx+Math.cos(a)*r*f,cy+Math.sin(a)*ry*f];});
+        if(!pts.every(([xx,yy])=>safe(xx,yy,2)))continue;
+        const green=residential||z.level===4||z.level===9;
+        if(green&&k%3!==0){polygon(pts,['#555947','#5c604c','#66634e'][k%3]);for(let i=0;i<11;i++){const n=hash(k+i*127),xx=cx+n%27-13,yy=cy+(n>>>9)%17-8;if(safe(xx,yy,2))labGrass(xx,yy,n,.7+n%4*.11);}}
+        else if(k%2===0){polygon(pts,industrial?'#474a43':'#55564c');for(let i=0;i<5;i++){const n=hash(k+i*313),xx=cx+n%23-11,yy=cy+(n>>>8)%15-7;oval(xx,yy,2+n%4,1+n%2,'#817b6a65');}}
+      }
+      // Parking and loading bays are painted only when the complete stall fits off-road.
+      for(const b of houses){if(b.zone!==z.level||b.x+b.w<left-80||b.x>right+80)continue;
+        if(!industrial&&!residential&&z.level!==4&&z.level!==5)continue;
+        const base=b.y+b.h;
+        for(let x=b.x+16;x<b.x+b.w-22;x+=25){
+          const y=base+31,w=21,h=34;
+          if(x<left-30||x>right+30||Math.abs(b.door.x-(x+w/2))<36||![[x,y],[x+w,y],[x,y+h],[x+w,y+h],[x+w/2,y+h/2]].every(([xx,yy])=>safe(xx,yy,4)))continue;
+          ctx.fillStyle='#52585455';ctx.fillRect(x,y,w,h);ctx.strokeStyle=industrial?'#c5ac7470':'#d0cbbb75';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h);ctx.stroke();
+        }
+      }
+    }
+  }
   function paintMissionTerrain(left,right){
     ctx.save();ctx.beginPath();ctx.rect(left,0,Math.max(0,right-left),worldHeight);ctx.clip();
     ctx.fillStyle='#68645e';ctx.fillRect(left,0,right-left,worldHeight);texture('lab-earth',left,0,right-left,worldHeight,.22);
@@ -4211,6 +4257,7 @@
         if(best){ctx.fillStyle='#77736b';ctx.fillRect(b.x+5,y,b.w-10,best);texture('concrete',b.x+5,y,b.w-10,best,.35);for(let x=b.x+20;x<b.x+b.w-12;x+=34){ctx.fillStyle='#393b3750';ctx.fillRect(x,y+2,3,best-2);ctx.fillRect(x+8,y+2,3,best-2);}}
       }
     }
+    if(unifiedDistrict())paintDistrictLandscape(left,right);
     paintDistrictGround(left,right);
     const roads=unifiedDistrict()?authoredMap.roads.filter(r=>Math.max(...r.pts.map(p=>p[0]))+80>=left&&Math.min(...r.pts.map(p=>p[0]))-80<=right):authoredMap.roads;const trace=r=>{ctx.beginPath();ctx.moveTo(...r.pts[0]);for(const pt of r.pts.slice(1))ctx.lineTo(...pt);};
     ctx.save();clipMissionRoads(ctx);ctx.lineCap='butt';ctx.lineJoin='round';
@@ -4801,7 +4848,7 @@
   }
   function drawMission01Evening(){
     ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
-    const trial=campaignArtActive(),sky=ctx.createLinearGradient(0,0,width,height);sky.addColorStop(0,trial?'#d6a16728':'#c18b5730');sky.addColorStop(.55,trial?'#3442530c':'#34425325');sky.addColorStop(1,trial?'#142b4224':'#142b423e');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+    const trial=campaignArtActive(),sky=ctx.createLinearGradient(0,0,width,height);sky.addColorStop(0,trial?'#bf976a22':'#c18b5730');sky.addColorStop(.55,trial?'#34425306':'#34425325');sky.addColorStop(1,trial?'#1029382e':'#142b423e');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
     // Low drifting fog with no noise filter; world-anchored so it does not slide with the camera.
     if(game.weather==='fog'){
       if(!trial){ctx.fillStyle='#a3b1b21a';ctx.fillRect(0,0,width,height);}
@@ -4849,7 +4896,33 @@
   function drawAtmosphere(){if(enhancedVisuals()&&!game.room&&profile.graphics!=='low'){labLighting();return;}if(profile.graphics==='low')return;ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);if(game.weather==='night'||game.room&&hash(game.room.id)%5===0){const cx=game.room?width/2:(game.player.x-camera)*scale,cy=game.room?height/2:game.player.y*scaleY+cameraY,r=(game.room?115:180)+gearBonus('lamp');const g=ctx.createRadialGradient(cx,cy,r*.23,cx,cy,r);g.addColorStop(0,'#07101a00');g.addColorStop(1,'#07101ab8');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);}else if(game.weather==='fog'){ctx.fillStyle='#bbc8c31b';ctx.fillRect(0,0,width,height);}else if(game.weather==='rain'&&!game.room){ctx.strokeStyle='#b8d5db36';ctx.lineWidth=.8;ctx.beginPath();for(let i=0;i<45;i++){const x=(i*83+lookTime*165)%width,y=(i*119+lookTime*290)%height;ctx.moveTo(x,y);ctx.lineTo(x-5,y+13);}ctx.stroke();}ctx.restore();}
   function drawCar(x,y,w,h,color){if(wideMission()&&h>w*1.3){ctx.save();try{ctx.translate(x+w/2,y+h/2);ctx.rotate(Math.PI/2);drawCar(-h/2,-w/2,h,w,color);}finally{ctx.restore();}return;}const mode=profile.graphics||'normal';if(mode==='low'){paintCar(x,y,w,h,color,hash(Math.round(x+y)));return;}const seed=hash(Math.round(x+y)),key=[w,h,color,seed,mode,campaignArtActive()].join(':');let c=carArtCache.get(key);if(!c){c=document.createElement('canvas');c.width=Math.ceil((w+36)*2);c.height=Math.ceil((h+36)*2);const old=ctx;try{ctx=c.getContext('2d');ctx.setTransform(2,0,0,2,24,30);paintCar(0,0,w,h,color,seed);}finally{ctx=old;}carArtCache.set(key,c);while(carArtCache.size>36)carArtCache.delete(carArtCache.keys().next().value);}ctx.drawImage(c,x-12,y-15,c.width/2,c.height/2);}
   function paintCar(x,y,w,h,color,seed){
-    ctx.save();ctx.translate(x,y);const k=seed;oval(w*.65,h*.92,w*.65,h*.66,'#09121445');oval(w*.55,h*.8,w*.62,h*.58,'#0912146a');
+    ctx.save();ctx.translate(x,y);const k=seed;
+    if(campaignArtActive()&&w/h>1.35&&w/h<4.7){
+      // A car is a low body with a separate cabin, four wheels and glass planes.
+      // Its authored collision rectangle stays unchanged.
+      const P=(u,v,z=0)=>[u*w+z*.14,v*h-z*.62];
+      const poly=(pts,c)=>polygon(pts.map(p=>P(...p)),c);
+      const height=Math.min(h*.48,13),belt=height*.55,roof=height;
+      oval(w*.52+3,h*.76,w*.56,h*.42,'#10181970');
+      for(const u of [.19,.79])for(const v of [.02,.98]){const [xx,yy]=P(u,v,1);oval(xx,yy,Math.max(3,h*.16),Math.max(2,h*.12),'#11191c');oval(xx,yy,Math.max(1.4,h*.075),Math.max(1,h*.06),'#727976');}
+      const contour=[[.03,.14],[.13,.03],[.87,.03],[.98,.15],[.98,.85],[.87,.97],[.13,.97],[.03,.86]];
+      poly(contour.map(([u,v])=>[u,v,belt]),color);
+      poly([[.03,.86,0],[.13,.97,0],[.87,.97,0],[.98,.85,0],[.98,.85,belt],[.87,.97,belt],[.13,.97,belt],[.03,.86,belt]],'#39474a');
+      poly([[.22,.13,belt],[.34,.23,roof],[.65,.23,roof],[.78,.13,belt],[.78,.87,belt],[.65,.77,roof],[.34,.77,roof],[.22,.87,belt]],'#273d46');
+      poly([[.34,.23,roof],[.65,.23,roof],[.65,.77,roof],[.34,.77,roof]],color);
+      poly([[.22,.13,belt],[.34,.23,roof],[.34,.77,roof],[.22,.87,belt]],'#68848c');
+      poly([[.65,.23,roof],[.78,.13,belt],[.78,.87,belt],[.65,.77,roof]],'#405c65');
+      poly([[.34,.77,roof],[.65,.77,roof],[.78,.87,belt],[.22,.87,belt]],'#344d57');
+      const shine=ctx.createLinearGradient(0,-height,0,h);shine.addColorStop(0,'#e8e0c74d');shine.addColorStop(1,'#111b2135');
+      poly([[.03,.14,belt],[.13,.03,belt],[.22,.13,belt],[.22,.87,belt],[.13,.97,belt],[.03,.86,belt]],shine);
+      poly([[.78,.13,belt],[.87,.03,belt],[.98,.15,belt],[.98,.85,belt],[.87,.97,belt],[.78,.87,belt]],shine);
+      for(const u of [.035,.965])for(const v of [.18,.72]){const [xx,yy]=P(u,v,belt);ctx.fillStyle=u>.5?'#dbd1af':'#a65348';ctx.fillRect(xx-1.5,yy,3,h*.13);}
+      ctx.strokeStyle='#18262c9c';ctx.lineWidth=.75;for(const u of [.34,.50,.65]){const a=P(u,.87,belt),b=P(u,.98,1);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
+      if(k%3===0){const a=P(.26,.30,belt),b=P(.31,.45,roof),c=P(.25,.63,belt);ctx.strokeStyle='#b5bdb883';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.stroke();}
+      for(let i=0;i<9;i++){const n=hash(k+i*117),a=P(.08+n%81/100,.1+(n>>>9)%80/100,belt+.2);oval(a[0],a[1],1+n%2,.8,'#69534375');}
+      ctx.restore();return;
+    }
+    oval(w*.65,h*.92,w*.65,h*.66,'#09121445');oval(w*.55,h*.8,w*.62,h*.58,'#0912146a');
     for(const xx of [w*.2,w*.78])for(const yy of [-1,h-1]){oval(xx,yy+1,4,3,'#101617');oval(xx,yy+1,2.1,1.7,'#6d7372');}
     polygon([[0,1],[w*.12,-4],[w*.88,-4],[w+1,1],[w+1,h-3],[w*.88,h+1],[w*.12,h+1],[0,h-2]],'#242d2e');
     polygon([[0,0],[w*.13,-5],[w*.88,-5],[w,-1],[w,h-5],[w*.86,h-1],[w*.13,h-1],[0,h-5]],color);
