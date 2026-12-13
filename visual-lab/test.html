@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0019</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0020</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1322,49 +1322,61 @@
   };
   // Continuous district geometry; authored zones remain immutable source data.
   function composeDistrict(maps){
-    // Two rows, with a return route below the northern row. Source maps stay unchanged.
-    const gap=560,rowH=Math.max(...maps.map(m=>m.height)),rowY=rowH+540;
+    // Compact serpentine district: lower sectors face west so their main entrances meet their neighbours.
+    const gap=300,rowH=Math.max(...maps.map(m=>m.height)),rowY=rowH+360;
     const widths=Array.from({length:5},(_,col)=>Math.max(maps[col].end,maps[9-col].end)+140);
     const columns=[0];for(let i=1;i<5;i++)columns.push(columns[i-1]+widths[i-1]+gap);
-    const result={unified:true,name:'Район 01 · Город',zones:[],roads:[],buildings:[],cars:[],surfaces:[],trees:[],lamps:[],barricades:[],bodies:[],spawn:[],stories:[],fog:[],props:[],secrets:[],links:[],height:rowY+rowH+300};
+    const result={unified:true,name:'Район 01 · Город',zones:[],roads:[],buildings:[],cars:[],surfaces:[],trees:[],lamps:[],barricades:[],bodies:[],spawn:[],stories:[],fog:[],props:[],secrets:[],links:[],transitionLots:[],height:rowY+rowH+160};
+    const rectangleKeys=new Set(['cars','surfaces','barricades','props']);
     for(const [i,m] of maps.entries()){
-      const level=i+1,col=i<5?i:9-i,offset=columns[col],dy=i<5?0:rowY;
-      const point=p=>({x:p.x+offset,y:p.y+dy}),zone={level,col,offset,dy,left:offset,right:offset+m.end+140,top:dy,bottom:dy+m.height,start:point(m.start),exit:point(m.exit),crate:point(m.crate),rescue:point(m.rescue),supply:point(m.supply),population:m.population??78,name:m.name||(level===1?'Жилой квартал':'Гаражный кооператив'),spawn:m.spawn.map(([x,y])=>[x+offset,y+dy]),roads:m.roads.map(r=>({...r,pts:r.pts.map(([x,y])=>[x+offset,y+dy])}))};
+      const level=i+1,col=i<5?i:9-i,dir=i<5?1:-1,dy=i<5?0:rowY,offset=columns[col]+(dir===1?0:widths[col]-(m.end+140));
+      const extent=m.end+140,tx=(x,w=0)=>offset+(dir===1?x:extent-x-w),point=p=>({x:tx(p.x),y:p.y+dy});
+      const zone={level,col,offset,dy,dir,left:offset,right:offset+extent,top:dy,bottom:dy+m.height,start:point(m.start),exit:point(m.exit),crate:point(m.crate),rescue:point(m.rescue),supply:point(m.supply),population:m.population??78,name:m.name||(level===1?'Жилой квартал':'Гаражный кооператив'),spawn:m.spawn.map(([x,y])=>[tx(x),y+dy]),roads:m.roads.map(r=>({...r,pts:r.pts.map(([x,y])=>[tx(x),y+dy])}))};
       result.zones.push(zone);result.roads.push(...zone.roads);
-      for(const [j,b] of m.buildings.entries()){const [x,y,w,h,z,style,enterable,name,dx,by]=b;result.buildings.push([x+offset,y+dy,w,h,z,style,enterable,name,(dx??x+w/2)+offset,(by??y+h+18)+dy,level,j]);}
-      for(const key of ['cars','surfaces','trees','lamps','barricades','bodies','spawn','stories','fog','props'])for(const item of m[key]||(key==='stories'&&level===1?missionStreetStories:[]))result[key].push([item[0]+offset,item[1]+dy,...item.slice(2)]);
-      for(const a of m.secrets||[])result.secrets.push({...a,x:a.x+offset,y:a.y+dy,id:level+':'+a.id});
+      for(const [j,b] of m.buildings.entries()){const [x,y,w,h,z,style,enterable,name,dx,by]=b;result.buildings.push([tx(x,w),y+dy,w,h,z,style,enterable,name,tx(dx??x+w/2),(by??y+h+18)+dy,level,j]);}
+      for(const key of ['cars','surfaces','trees','lamps','barricades','bodies','spawn','stories','fog','props'])for(const item of m[key]||(key==='stories'&&level===1?missionStreetStories:[]))result[key].push([tx(item[0],rectangleKeys.has(key)?item[2]:0),item[1]+dy,...item.slice(2)]);
+      for(const a of m.secrets||[])result.secrets.push({...a,x:tx(a.x),y:a.y+dy,id:level+':'+a.id});
     }
-    const addLink=(a,b,pts,w=88,shortcut=false)=>{
+    const themes=['garage','factory','hospital','market','freight','rail','residential','quarantine','evacuation'];
+    const addLink=(a,b,pts,w=88,shortcut=false,theme='service')=>{
       const clean=pts.filter((p,i)=>!i||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
-      const road={w,pts:clean,connector:true,shortcut};result.roads.push(road);result.links.push({from:a.level,to:b.level,pts:clean,shortcut});
+      const road={w,pts:clean,connector:true,shortcut};result.roads.push(road);result.links.push({from:a.level,to:b.level,pts:clean,shortcut,theme});
     };
     for(let i=0;i<9;i++){
       const a=result.zones[i],b=result.zones[i+1],A=[a.exit.x,a.exit.y],B=[b.start.x,b.start.y];
-      if(i<4){
-        const mid=(a.right+b.left)/2;addLink(a,b,[A,[mid,A[1]],[mid,B[1]],B]);
-      }else if(i===4){
-        const east=Math.max(a.right,b.right)+145,west=b.left-145,y=rowH+155;
-        addLink(a,b,[A,[east,A[1]],[east,y],[west,y],[west,B[1]],B]);
-      }else{
-        const east=a.right+125,west=Math.max(52,b.left-125),y=i%2===1?rowH+340:result.height-115;
-        // The local authored street direction is preserved; the return routes run outside the plots.
-        if(b.left===0){
-          const entryY=B[1];addLink(a,b,[A,[east,A[1]],[east,y],[52,y],[52,entryY],B]);
-        }else addLink(a,b,[A,[east,A[1]],[east,y],[west,y],[west,B[1]],B]);
-      }
+      if(i===4){const east=Math.max(a.right,b.right)+105;addLink(a,b,[A,[east,A[1]],[east,B[1]],B],88,false,themes[i]);}
+      else {const mid=i<4?(a.right+b.left)/2:(a.left+b.right)/2;addLink(a,b,[A,[mid,A[1]],[mid,B[1]],B],88,false,themes[i]);}
     }
-    // Cross connections through the service corridors, separate from mission order.
     for(const [u,v] of [[3,8],[4,7]]){
-      const a=result.zones[u-1],b=result.zones[v-1],x=Math.min(a.right+85,b.right+85);
-      addLink(a,b,[[a.exit.x,a.exit.y],[a.right+85,a.exit.y],[a.right+85,rowH+270],[x,rowH+270],[b.right+85,rowH+270],[b.right+85,b.exit.y],[b.exit.x,b.exit.y]],56,true);
-    }
-    for(const link of result.links.filter(l=>!l.shortcut)){
-      // Mark actual access roads, not a repeated road texture.
-      const p=link.pts[1];result.stories.push([p[0]+20,p[1]+68,'rubbish']);
+      const a=result.zones[u-1],b=result.zones[v-1],x=Math.max(a.right,b.right)+85,y=rowH+135;
+      // Service lanes meet the southern sector entrance, not its opposite end.
+      addLink(a,b,[[a.exit.x,a.exit.y],[x,a.exit.y],[x,y],[b.right+85,y],[b.right+85,b.start.y],[b.start.x,b.start.y]],52,true,u===3?'industrial service':'rail service');
     }
     result.start=result.zones[0].start;result.crate=result.zones[0].crate;result.rescue=result.zones[0].rescue;result.supply=result.zones[0].supply;result.exit=result.zones[9].exit;
     result.end=Math.max(...result.zones.map(z=>z.right),...result.roads.flatMap(r=>r.pts.map(p=>p[0]+90)))-140;
+    // Build transition pockets in actual free roadside lots, never across the carriageway.
+    const pointSegment=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/q)):0;return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t);};
+    const roadFree=(x,y,r)=>result.roads.every(road=>road.pts.slice(1).every((p,i)=>pointSegment(x,y,road.pts[i],p)>road.w/2+r+14));
+    const footprintFree=(x,y,w,h)=>x>35&&y>70&&x+w<result.end+105&&y+h<result.height-55&&[...result.buildings,...result.cars,...result.props,...result.barricades].every(r=>x+w+12<r[0]||x-12>r[0]+r[2]||y+h+12<r[1]||y-12>r[1]+r[3])&&roadFree(x+w/2,y+h/2,Math.hypot(w,h)/2);
+    const palettes={garage:['kiosk','machine'],factory:['container','machine'],hospital:['ambulance','medicalTent'],market:['kiosk','container'],freight:['container','container'],rail:['wagon','machine'],residential:['playset','kiosk'],quarantine:['medicalTent','blockade'],evacuation:['military','container']};
+    for(const link of result.links.filter(l=>!l.shortcut)){
+      const a=result.zones[link.from-1],b=result.zones[link.to-1],palette=palettes[link.theme];let serial=0;
+      for(let i=1;i<link.pts.length;i++){
+        const p=link.pts[i-1],q=link.pts[i],dx=q[0]-p[0],dy=q[1]-p[1],len=Math.hypot(dx,dy);if(len<100)continue;
+        for(let t=65;t<len-45;t+=108)for(const side of [-1,1]){
+          const px=p[0]+dx*t/len,py=p[1]+dy*t/len,nx=-dy/len*side,ny=dx/len*side;
+          const outside=(z,x,y)=>x<z.left||x>z.right||y<z.top||y>z.bottom;
+          if(!outside(a,px,py)||!outside(b,px,py))continue;
+          const cx=Math.round(px+nx*105),cy=Math.round(py+ny*105),kind=palette[serial++%2],w=kind==='wagon'?76:kind==='medicalTent'?58:kind==='container'?60:44,h=kind==='medicalTent'?39:24,x=cx-w/2,y=cy-h/2;
+          if(footprintFree(x,y,w,h)){
+            result.props.push([x,y,w,h,kind]);result.stories.push([Math.round(px+nx*64),Math.round(py+ny*64),link.theme==='garage'||link.theme==='factory'?'repair':'rubbish']);
+            result.transitionLots.push({x:cx-48,y:cy-40,w:96,h:80,theme:link.theme,kind,angle:Math.atan2(dy,dx)});
+            result.surfaces.push([cx-48,cy-40,96,80,'#77716a']);
+          }
+          const lx=Math.round(px+nx*54),ly=Math.round(py+ny*54);if(serial%3===0)result.lamps.push([lx,ly]);
+        }
+      }
+    }
     result.roadIndex=new Map();for(const road of result.roads){const lo=Math.floor((Math.min(...road.pts.map(p=>p[0]))-200)/1100),hi=Math.floor((Math.max(...road.pts.map(p=>p[0]))+200)/1100);for(let t=lo;t<=hi;t++){if(!result.roadIndex.has(t))result.roadIndex.set(t,[]);result.roadIndex.get(t).push(road);}}
     return result;
   }
@@ -1374,6 +1386,7 @@
   const districtZone=level=>districtWorld?.zones[level-1];
   const activeDistrictZone=()=>districtZone(game?.missionLevel||selectedLevel);
   const finalDistrictGate=()=>true;
+  const operationDir=()=>unifiedDistrict()?(activeDistrictZone()?.dir||1):1;
   const sectorAt=(x,y)=>authoredMap?.zones?.find(z=>x>=z.left&&x<=z.right&&y>=z.top&&y<=z.bottom);
   const gateFenceTop=()=>unifiedDistrict()?Math.max(55,gateY()-245):55;
   const gateFenceBottom=()=>unifiedDistrict()?Math.min(worldBottom(),gateY()+245):worldBottom();
@@ -2744,7 +2757,7 @@
   }
   function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();missionTerrainSeams.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
-    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||unifiedDistrict()&&selectedLevel!==1||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:maxHealthAt(),player:{x:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.x:authoredMap.start.x):105,y:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.y:authoredMap.start.y):300,angle:0,hp:maxHealthAt()},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
+    game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-(unifiedDistrict()?(districtZone(selectedLevel)?.dir||1):1)*160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||unifiedDistrict()&&selectedLevel!==1||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:maxHealthAt(),player:{x:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.x:authoredMap.start.x):105,y:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.y:authoredMap.start.y):300,angle:0,hp:maxHealthAt()},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
   function setMission(mission,message){
     hudText(objective,mission);
@@ -3040,7 +3053,7 @@
   }
   function infectedSite(gate=false){
     const p=game.player,n=game.nav,v=infectedView();if(!width||!height||!n||n.target<0)return null;
-    const reach=Math.max(1050,width/scale*.67+150),lo=Math.max(35,p.x-reach,n.left),hi=Math.min(game.gate.x-24,p.x+reach,n.left+(n.w-1)*NS);
+    const reach=Math.max(1050,width/scale*.67+150),lo=Math.max(35,p.x-reach,n.left,operationDir()<0?game.gate.x+24:0),hi=Math.min(operationDir()>0?game.gate.x-24:worldEnd()+110,p.x+reach,n.left+(n.w-1)*NS);
     const spots=[];
     const add=(x,y,priority)=>{
       const a={x,y};if(x<lo||x>hi||distance(a,p)<160||!outsideInfectedView(a,v)||!openAt(x,y,7)||game.people.some(e=>distance(e,a)<28))return;
@@ -3104,8 +3117,8 @@
   }
   function seedUnifiedBoss(){
     const z=activeDistrictZone();if(!z||game.gate.bossSpawned)return;
-    const a={x:z.exit.x-240,y:z.exit.y};let q=null;
-    for(const radius of [0,120,240,360,480,600]){for(let dx=-radius;dx<=radius&&!q;dx+=Math.max(20,radius/3))for(let dy=-radius;dy<=radius;dy+=Math.max(20,radius/3)){const p={x:a.x+dx,y:a.y+dy};if(p.x>z.left+40&&p.x<game.gate.x-20&&p.y>z.top+75&&p.y<z.bottom-20&&openAt(p.x,p.y,9)&&outsideInfectedView(p)){q=p;break;}}if(q)break;}
+    const a={x:z.exit.x-z.dir*240,y:z.exit.y};let q=null;
+    for(const radius of [0,120,240,360,480,600]){for(let dx=-radius;dx<=radius&&!q;dx+=Math.max(20,radius/3))for(let dy=-radius;dy<=radius;dy+=Math.max(20,radius/3)){const p={x:a.x+dx,y:a.y+dy};if(p.x>z.left+40&&p.x<z.right-40&&(game.gate.x-p.x)*z.dir>20&&p.y>z.top+75&&p.y<z.bottom-20&&openAt(p.x,p.y,9)&&outsideInfectedView(p)){q=p;break;}}if(q)break;}
     if(q){districtEnemy(q,z.level,true);game.gate.bossSpawned=true;game.gate.remaining=0;game.gate.reinforcements=0;}
   }
   function queueDistrictPopulation(){
@@ -3125,7 +3138,7 @@
     const n=game.missionLevel;if(!unifiedDistrict()||n>=10||game.stage!==2||!game.gate.open)return false;
     if(!game.rewardSettled){game.rewardSettled=true;profile.xp+=game.fieldXP;profile.totalXp+=game.fieldXP;profile.stats.kills+=game.rewardKills+(game.gate.bossDead?1:0);profile.stats.rooms+=game.roomsSearched;profile.coins+=Math.round((game.fieldCoins||0)*(game.repeatRun?1:difficulties[game.difficulty||0][2]));profile.crystals+=game.fieldGems||0;for(const [k,v] of Object.entries(game.fieldResources||{}))resourceAdd(k,v);for(const [k,v] of Object.entries(game.fieldCrates||{}))grantCrate(k,v);profile.stats.extractions++;profile.reputation+=game.repeatRun?0:game.sideRescues*3;if(!game.repeatRun)grantCrate(n%5===0?'rare':'supply');else if(Math.random()<repeatRewardFactor()*.4)grantCrate('supply');const xp=v=>{const a=Math.max(0,Math.round(v*(1+.03*skillRank('xp'))));profile.xp+=a;profile.totalXp+=a;};xp(Math.round((10+n*3)*repeatRewardFactor()));if(!profile.cleared.includes(n)){profile.cleared.push(n);profile.coins+=35+n*4;xp(90+n*13);syncBossGuns();}else{profile.coins+=Math.round((12+n)*repeatRewardFactor());xp(Math.round((30+n*2)*repeatRewardFactor()));}profile.unlocked=Math.min(100,Math.max(profile.unlocked,n+1));}
     if(game.ally){(game.rescuedAllies??=[]).push({...game.ally});game.ally=null;game.trail=[];}
-    const z=districtZone(n+1);game.missionLevel=selectedLevel=n+1;game.firstRun=false;game.repeatRun=profile.cleared.includes(n+1);game.rewardSettled=false;game.stage=0;game.task=LEVELS[n].task.kind;game.taskCount=0;game.taskBase=game.kills;game.taskPoints=[];game.samples=[];game.fieldEvent=null;game.fieldEventDone=false;game.sideRescues=0;game.fieldCoins=game.fieldGems=game.fieldXP=game.rewardKills=game.roomsSearched=0;game.fieldResources={};game.fieldCrates={};game.stock=false;game.lootIds=new Set(houses.filter(b=>b.zone===n+1&&b.enterable).slice(0,LEVELS[n].loot).map(b=>b.id));game.gate={x:z.exit.x-160,active:false,open:false,remaining:0,bossSpawned:false,bossDead:false,ammoGiven:false,reinforcements:0};game.nav=null;game.navBuild=null;game.navTimer=0;
+    const z=districtZone(n+1);game.missionLevel=selectedLevel=n+1;game.firstRun=false;game.repeatRun=profile.cleared.includes(n+1);game.rewardSettled=false;game.stage=0;game.task=LEVELS[n].task.kind;game.taskCount=0;game.taskBase=game.kills;game.taskPoints=[];game.samples=[];game.fieldEvent=null;game.fieldEventDone=false;game.sideRescues=0;game.fieldCoins=game.fieldGems=game.fieldXP=game.rewardKills=game.roomsSearched=0;game.fieldResources={};game.fieldCrates={};game.stock=false;game.lootIds=new Set(houses.filter(b=>b.zone===n+1&&b.enterable).slice(0,LEVELS[n].loot).map(b=>b.id));game.gate={x:z.exit.x-z.dir*160,active:false,open:false,remaining:0,bossSpawned:false,bossDead:false,ammoGiven:false,reinforcements:0};game.nav=null;game.navBuild=null;game.navTimer=0;
     Object.assign(crate,z.crate);Object.assign(survivor,z.rescue);Object.assign(supply,z.supply);Object.assign(exit,z.exit);game.minimapTarget={...crate};seedUnifiedBoss();queueDistrictPopulation();setMission('Припасы',districtStoryBeat()?.[1]||z.name+' · Продолжай по дороге.');chapterCard('РАЙОН 01 · '+String(n+1).padStart(2,'0'),districtStoryBeat()?.[0]||z.name,z.name,2.5);refreshWallet();save();return true;
   }
   function seedMissionPopulation(){
@@ -3172,7 +3185,7 @@
     const g=game.gate,p=game.player,c=cfg();
     if(game.stage!==2||g.open)return;if(unifiedDistrict()&&!g.bossSpawned){seedUnifiedBoss();if(!g.bossSpawned)return;}
     if(wideMission()&&!eventMode){
-      if(!g.active&&distance(p,{x:g.x-40,y:gateY()})<280){g.active=true;game.reserve+=Math.ceil(bossCfg().hp/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;tutorial('gate','БЛОКПОСТ','Уничтожь босса. На финальной операции отбей подкрепление.');transmit('Задание выполнено. Уничтожь босса у ворот.');}
+      if(!g.active&&distance(p,{x:g.x-40*operationDir(),y:gateY()})<280){g.active=true;game.reserve+=Math.ceil(bossCfg().hp/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;tutorial('gate','БЛОКПОСТ','Уничтожь босса. На финальной операции отбей подкрепление.');transmit('Задание выполнено. Уничтожь босса у ворот.');}
       if(g.active){const boss=game.people.find(e=>e.boss);if(boss)boss.aiForced=true;if((g.reinforcements||0)>0&&game.time>=(g.nextArrival||0)){if(gateSpawn()){game.people[game.people.length-1].gateWave=true;g.reinforcements--;g.nextArrival=game.time+.8;g.waveBlockedSince=null;}else{g.nextArrival=game.time+.8;g.waveBlockedSince??=game.time;if(game.time-g.waveBlockedSince>=6){const nav=game.nav;if(nav&&nav.target>=0){const reachable=e=>{const i=closestNav(e,nav);return i>=0&&nav.dist[i]>=0;};const e=game.people.filter(e=>!e.boss&&!e.gateWave&&!e.dead&&e.life>0&&reachable(e)).sort((a,b)=>Number(outsideInfectedView(b))-Number(outsideInfectedView(a))||distance(a,p)-distance(b,p))[0];if(e){e.gateWave=true;e.aiForced=true;g.reinforcements--;g.waveBlockedSince=null;}else if(g.bossDead){g.reinforcements=0;g.waveBlockedSince=null;}}}}}if(residentGateReady(g,game.stage)){g.open=true;feedback('ВОРОТА ОТКРЫТЫ');transmit(linkedOperation()?'Блокпост пройден. Дальше пешком.':'Босс уничтожен. К вертолёту!');}}
       return;
     }
@@ -3235,7 +3248,7 @@
     }
   }
   function safeTaskPoint(x){
-    if(wideMission()){if(Math.abs(x-survivor.x)<1&&openAt(survivor.x,survivor.y,8))return {...survivor};const options=[];for(const r of (unifiedDistrict()?activeDistrictZone().roads:authoredMap.roads))for(let i=1;i<r.pts.length;i++){const [a,b]=[r.pts[i-1],r.pts[i]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=20;t<d-20;t+=20){const p={x:Math.round(a[0]+(b[0]-a[0])*t/d),y:Math.round(a[1]+(b[1]-a[1])*t/d)};if(p.x<exit.x-205&&openAt(p.x,p.y,8)&&Math.hypot(p.x-survivor.x,p.y-survivor.y)>80)options.push(p);}}options.sort((a,b)=>Math.abs(a.x-x)+Math.abs(a.y-survivor.y)*.3-Math.abs(b.x-x)-Math.abs(b.y-survivor.y)*.3);if(options.length)return options[0];}
+    if(wideMission()){if(Math.abs(x-survivor.x)<1&&openAt(survivor.x,survivor.y,8))return {...survivor};const options=[];for(const r of (unifiedDistrict()?activeDistrictZone().roads:authoredMap.roads))for(let i=1;i<r.pts.length;i++){const [a,b]=[r.pts[i-1],r.pts[i]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let t=20;t<d-20;t+=20){const p={x:Math.round(a[0]+(b[0]-a[0])*t/d),y:Math.round(a[1]+(b[1]-a[1])*t/d)};if((exit.x-p.x)*operationDir()>205&&openAt(p.x,p.y,8)&&Math.hypot(p.x-survivor.x,p.y-survivor.y)>80)options.push(p);}}options.sort((a,b)=>Math.abs(a.x-x)+Math.abs(a.y-survivor.y)*.3-Math.abs(b.x-x)-Math.abs(b.y-survivor.y)*.3);if(options.length)return options[0];}
     for(const dx of [0,20,-20,40,-40,70,-70,100,-100])for(const y of [game.missionLevel%3===0?150:game.missionLevel%3===1?420:290,300,290,345,270,350,240,150,420])if(openAt(x+dx,y,8))return{x:x+dx,y};
     return {...survivor};
   }
@@ -3247,11 +3260,11 @@
   }
   function beginObjective(){
     const c=cfg();game.stage=1;game.taskBase=game.kills;game.taskCount=game.task==='loot'?(unifiedDistrict()?[...game.lootIds].filter(id=>game.looted.has(id)).length:game.looted.size):0;
-    if(['relay','cargo'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x),safeTaskPoint(Math.min(exit.x-500,survivor.x+560))];
+    if(['relay','cargo'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x),safeTaskPoint(operationDir()>0?Math.min(exit.x-500,survivor.x+560):Math.max(exit.x+500,survivor.x-560))];
     else if(['intel','clear','samples'].includes(game.task))game.taskPoints=[safeTaskPoint(survivor.x)];
     setMission(c.task.title,districtStoryBeat()?.[2]||(c.task.title+'. '+SECTORS[c.chapter].goal));tutorial('fire','ОГОНЬ','Оттяни правый джойстик в сторону заражённого. Отпусти, чтобы остановить огонь.');if(game.task==='loot'&&game.taskCount>=Math.min(2,game.lootIds.size))completeObjective();
   }
-  function updateFieldEvent(){if(eventMode||game.missionLevel<3||game.stage<1||game.room||game.fieldEventDone)return;const p=game.player;if(!game.fieldEvent&&p.x>cfg().end*.22){const kind=(isInteriorDistrict(cfg().district)?['Служебный запас','Сигнал SOS','Аварийный терминал','Миграция орды']:['Конвой','Сигнал SOS','Сбитый вертолёт','Миграция орды'])[hash(game.lootSeed)%4],a=safeTaskPoint(Math.min(game.gate.x-400,p.x+190));game.fieldEvent={...a,kind,expires:game.time+90,triggered:false};transmit('Побочное событие: '+kind+' · 90 с');}const e=game.fieldEvent;if(!e)return;if(game.time>e.expires){game.fieldEventDone=true;return;}if(distance(p,e)<70&&!e.triggered){e.triggered=true;if(['Миграция орды','Сбитый вертолёт','Аварийный терминал'].includes(e.kind))for(let i=0;i<3;i++)spawn();}if(distance(p,e)<24&&(!['Миграция орды','Сбитый вертолёт','Аварийный терминал'].includes(e.kind)||!game.people.some(z=>distance(z,e)<90))){game.fieldEventDone=true;earn(35+game.missionLevel);addXP(55+game.missionLevel*2);fieldResource(['Конвой','Служебный запас'].includes(e.kind)?'metal':'electronics',4);fieldCrate('supply');if(e.kind==='Сигнал SOS')game.sideRescues++;feedback('ПОБОЧНОЕ ЗАДАНИЕ ВЫПОЛНЕНО',3);}}
+  function updateFieldEvent(){if(eventMode||game.missionLevel<3||game.stage<1||game.room||game.fieldEventDone)return;const p=game.player;if(!game.fieldEvent&&p.x>cfg().end*.22){const kind=(isInteriorDistrict(cfg().district)?['Служебный запас','Сигнал SOS','Аварийный терминал','Миграция орды']:['Конвой','Сигнал SOS','Сбитый вертолёт','Миграция орды'])[hash(game.lootSeed)%4],a=safeTaskPoint(operationDir()>0?Math.min(game.gate.x-400,p.x+190):Math.max(game.gate.x+400,p.x-190));game.fieldEvent={...a,kind,expires:game.time+90,triggered:false};transmit('Побочное событие: '+kind+' · 90 с');}const e=game.fieldEvent;if(!e)return;if(game.time>e.expires){game.fieldEventDone=true;return;}if(distance(p,e)<70&&!e.triggered){e.triggered=true;if(['Миграция орды','Сбитый вертолёт','Аварийный терминал'].includes(e.kind))for(let i=0;i<3;i++)spawn();}if(distance(p,e)<24&&(!['Миграция орды','Сбитый вертолёт','Аварийный терминал'].includes(e.kind)||!game.people.some(z=>distance(z,e)<90))){game.fieldEventDone=true;earn(35+game.missionLevel);addXP(55+game.missionLevel*2);fieldResource(['Конвой','Служебный запас'].includes(e.kind)?'metal':'electronics',4);fieldCrate('supply');if(e.kind==='Сигнал SOS')game.sideRescues++;feedback('ПОБОЧНОЕ ЗАДАНИЕ ВЫПОЛНЕНО',3);}}
   function advanceObjective(){
     const p=game.player,c=cfg();if(game.stage!==1)return;
     if(game.task==='rescue'&&distance(p,survivor)<24){
@@ -3389,7 +3402,7 @@
       }
     }
     const activeBoss=wideMission()&&game.gate.active&&!game.gate.open?game.people.find(e=>e.boss):null;
-    const target=activeBoss|| (game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit:{x:game.gate.x-25,y:gateY()});
+    const target=activeBoss|| (game.stage===0?crate:game.stage===1?(game.task==='rescue'?survivor:game.taskPoints[0]|| (game.task==='loot'?houses.find(b=>game.lootIds.has(b.id)&&!game.looted.has(b.id))?.door:game.samples[0])||p):game.gate.open?exit :{x:game.gate.x-25*operationDir(),y:gateY()});
     directionTo(target);if(game.clip<=2&&game.reserve>0)tutorial('reload','ПЕРЕЗАРЯДКА','Нажми ↻, чтобы сменить магазин.',3.5);
     const meters=Math.ceil(distance(p,target)/10);
     if(!(game.gate.active&&!game.gate.open))hudText(objective,eventMode?'Событие · Уровень '+(1+Math.floor(game.kills/5))+' · Побед: '+game.kills:(game.stage===0?'Припасы':game.stage===1?cfg().task.title+(game.task==='clear'?' '+Math.min(cfg().killGoal,game.kills-game.taskBase)+'/'+cfg().killGoal:game.task==='samples'?' '+game.taskCount+'/'+Math.min(6,2+Math.floor(game.missionLevel/15)):game.task==='loot'?' '+game.taskCount+'/'+Math.min(2,game.lootIds.size):''):'Эвакуация')+' · Ур. '+game.missionLevel+' · '+meters+' м '+(target.x>=p.x?'→':'←'));
@@ -3990,7 +4003,7 @@
     ctx.restore();
   }
   function paintDistrictGround(left,right){
-    if(unifiedDistrict()){for(const z of authoredMap.zones){if(z.right<left||z.left>right)continue;if(z.level===6){const a=Math.max(left,z.left),b=Math.min(right,z.right);ctx.fillStyle='#344d57';ctx.fillRect(a,z.dy,b-a,48);ctx.fillStyle='#777e76';ctx.fillRect(a,z.dy+48,b-a,7);}if(z.level===7){const y=z.dy+1474,a=z.offset+60,b=z.offset+1690;ctx.fillStyle='#5c574d';ctx.fillRect(a,y-23,b-a,46);ctx.strokeStyle='#393c37';ctx.lineWidth=3;for(let x=a;x<b;x+=15){ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();}for(const yy of [y-13,y+13]){ctx.strokeStyle='#8e928c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.stroke();}}}return;}
+    if(unifiedDistrict()){for(const z of authoredMap.zones){if(z.right<left||z.left>right)continue;if(z.level===6){const a=Math.max(left,z.left),b=Math.min(right,z.right);ctx.fillStyle='#344d57';ctx.fillRect(a,z.dy,b-a,48);ctx.fillStyle='#777e76';ctx.fillRect(a,z.dy+48,b-a,7);}if(z.level===7){const y=z.dy+1474,a=z.dir<0?z.right-1690:z.offset+60,b=z.dir<0?z.right-60:z.offset+1690;ctx.fillStyle='#5c574d';ctx.fillRect(a,y-23,b-a,46);ctx.strokeStyle='#393c37';ctx.lineWidth=3;for(let x=a;x<b;x+=15){ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();}for(const yy of [y-13,y+13]){ctx.strokeStyle='#8e928c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.stroke();}}}return;}
     const n=levelIdForMap();if(n===6){ctx.fillStyle='#344d57';ctx.fillRect(left,0,right-left,48);ctx.fillStyle='#777e76';ctx.fillRect(left,48,right-left,7);ctx.strokeStyle='#687d7b80';ctx.lineWidth=1;for(let y=8;y<45;y+=9){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}}
     if(n===7){const y=1474,a=60,b=1690;ctx.fillStyle='#5c574d';ctx.fillRect(a,y-23,b-a,46);ctx.strokeStyle='#393c37';ctx.lineWidth=3;for(let x=a;x<b;x+=15){ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x,y+20);ctx.stroke();}for(const yy of [y-13,y+13]){ctx.strokeStyle='#8e928c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.stroke();}}
   }
