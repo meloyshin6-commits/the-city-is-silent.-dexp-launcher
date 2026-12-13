@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0030</title>
-  <meta name="vars-build" content="0.5.0-test+0030">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0031</title>
+  <meta name="vars-build" content="0.5.0-test+0031">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0030</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0031</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2436,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0030',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0031',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -3080,9 +3080,28 @@
   const groundProjectionRatio=()=>playing?(game?.room&&!roomWorldFrame()?DISTRICT_VIEW.roomGround:unifiedDistrict()?DISTRICT_VIEW.ground:1):1;
   // Input uses the full local-to-screen transform, not only the street tilt.
   const controlProjectionRatio=()=>{const frame=roomWorldFrame();return groundProjectionRatio()*(frame?frame.sy/frame.sx:1);};
+  // Orthographic camera: ground axes rotated around the world vertical, elevation applied separately.
+  // The legacy mesh lift (0.2,-0.56) maps onto the screen vertical at this azimuth.
+  const districtYaw=-Math.atan2(.2,.56),districtCos=Math.cos(districtYaw),districtSin=Math.sin(districtYaw);
+  const obliqueView=()=>playing&&unifiedDistrict();
+  function screenGroundVector(x,y){
+    const tilt=groundProjectionRatio(),f=roomWorldFrame();
+    const u=obliqueView()?districtCos*x+districtSin*y/tilt:x;
+    const v=obliqueView()?-districtSin*x+districtCos*y/tilt:y/tilt;
+    return {x:u/(f?f.sx:1),y:v/(f?f.sy:1)};
+  }
+  function groundScreenVector(x,y){
+    const f=roomWorldFrame();x*=f?f.sx:1;y*=f?f.sy:1;
+    return obliqueView()?{x:districtCos*x-districtSin*y,y:groundProjectionRatio()*(districtSin*x+districtCos*y)}:{x,y:y*groundProjectionRatio()};
+  }
+  function screenPoint(x,y){
+    const m=lastWorldView?.matrix;
+    return m?{x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}:{x:(x-camera)*scale,y:y*scaleY+cameraY};
+  }
   let lastWorldView=null;
   function infectedView(){
     const frame=roomWorldFrame(),p=frame?roomWorldPoint(frame):game.player,k=worldCameraScale(),ky=k*groundProjectionRatio(),view=width/Math.max(.01,k),left=clamp(p.x-view*.46,wideMission()?-145:-46,Math.max(wideMission()?-145:-46,worldEnd()+(wideMission()?285:150)-view)),top=clamp(height*.52-p.y*ky,Math.min(0,height-(wideMission()?worldHeight+110:565)*ky),wideMission()?110*ky:Math.max(0,(height-565*ky)*.5));
+    if(obliqueView()){const a=k*districtCos,b=ky*districtSin,c=-k*districtSin,d=ky*districtCos,e=width*.46-a*p.x-c*p.y,f=height*.52-b*p.x-d*p.y,det=a*d-b*c;const points=[[0,0],[width,0],[width,height],[0,height]].map(([x,y])=>({x:(d*(x-e)-c*(y-f))/det,y:(-b*(x-e)+a*(y-f))/det}));const l=Math.min(...points.map(q=>q.x)),r=Math.max(...points.map(q=>q.x)),t=Math.min(...points.map(q=>q.y)),bot=Math.max(...points.map(q=>q.y));return {left:l,right:r,top:t,bottom:bot,offsetY:-t*ky,scale:k,scaleY:ky,matrix:{a,b,c,d,e,f},yaw:districtYaw};}
     return {left,right:left+view,top:-top/ky,bottom:(height-top)/ky,offsetY:top,scale:k,scaleY:ky};
   }
   function outsideInfectedView(a,v=infectedView()){
@@ -3256,7 +3275,7 @@
     shoot(manualTarget(actual),actual);game.aimHeat=Math.min(1,burst+.20);
   }
   let aimAxis={x:0,y:0};
-  function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y/controlProjectionRatio(),aimAxis.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
+  function fireManual(){if(firing!==null&&aimActive){const v=screenGroundVector(aimAxis.x,aimAxis.y),a=Math.atan2(v.y,v.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
   function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(!target.boss&&!target.elite&&target.life>0&&crit&&anatomyVariant(target)==='limp'){beginStumble(target);}if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}advanceMajorBossPhase(target);target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
@@ -3336,8 +3355,8 @@
     p.gait=Math.max(0,(p.gait||0)-dt*8);p.recoil=Math.max(0,(p.recoil||0)-dt*6);
     game.time+=dt;game.travelLock=Math.max(0,(game.travelLock||0)-dt);game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-    const dx=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
-    const dy=(axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'))/controlProjectionRatio();
+    const input=screenGroundVector(axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'));
+    const dx=input.x,dy=input.y;
     const length=Math.hypot(dx,dy);
     if(game.boarding){
       const b=game.boarding;
@@ -3854,7 +3873,7 @@
     const dx=(x2-x1)/length,dy=(y2-y1)/length,step=280;
     for(let t=0;t<length;t+=step){const end=Math.min(length,t+step),a=x1+dx*t,b=y1+dy*t,u=x1+dx*end,v=y1+dy*end;
       const x=Math.floor(Math.min(a,u))-8,y=Math.floor(Math.min(b,v))-30,w=Math.ceil(Math.abs(u-a))+20,h=Math.ceil(Math.abs(v-b))+42;
-      if(x+w<camera||x>camera+width/scale||y+h<-cameraY/scaleY||y>(height-cameraY)/scaleY)continue;
+      const bounds=lastWorldView||infectedView();if(x+w<bounds.left||x>bounds.right||y+h<bounds.top||y>bounds.bottom)continue;
       const key=[a,b,u,v].join(':');let c=missionFenceCache.get(key);if(!c){c=document.createElement('canvas');c.width=w*2;c.height=h*2;const old=ctx;try{ctx=c.getContext('2d');ctx.setTransform(2,0,0,2,-x*2,-y*2);paintMissionFence(a,b,u,v);}finally{ctx=old;}missionFenceCache.set(key,c);while(missionFenceCache.size>32)missionFenceCache.delete(missionFenceCache.keys().next().value);}
       ctx.drawImage(c,x,y,w,h);
     }
@@ -3868,7 +3887,7 @@
   }
   // The world continues beyond the playable collision bounds; background never participates in navigation.
   function missionOuterWorld(){
-    const left=camera-8,right=camera+width/scale+8,top=-cameraY/scaleY-8,bottom=(height-cameraY)/scaleY+8,S=380,mapW=worldEnd()+140,mapH=worldHeight;
+    const bounds=lastWorldView||infectedView(),left=bounds.left-8,right=bounds.right+8,top=bounds.top-8,bottom=bounds.bottom+8,S=380,mapW=worldEnd()+140,mapH=worldHeight;
     if(left>=0&&right<=mapW&&top>=0&&bottom<=mapH)return;
     const variant=hash(authoredMap.end*31+authoredMap.height*17)%4,far=100000;
     const exteriorRoads=variant===0?[[-far,-104,far*2,54],[mapW+118,-104,54,far]]:variant===1?[[-far,mapH+66,far*2,58],[-134,-far,54,far*2]]:variant===2?[[-far,-136,far*2,64],[-far,mapH+95,far*2,48]]:[[-148,-far,54,far*2],[mapW+108,-far,60,far*2]];
@@ -3941,7 +3960,7 @@
     for(const b of houses){const x=b.x+b.w*.7,y=b.y+b.h+16,k=hash(b.id*17);if(x<left-40||x>right+40)continue;if(missionRoadEdge(x,y)>17&&missionLotFree(x,y,10)&&distance(b.door,{x,y})>35){missionStoryProp(x,y,k%2?'bin':'case',k);missionStoryProp(x+12,y+6,'paper',k+1);}}
   }
   function missionLivingStreet(){
-    const left=camera,right=camera+width/scale,top=-cameraY/scaleY,bottom=(height-cameraY)/scaleY;
+    const bounds=lastWorldView||infectedView(),left=bounds.left,right=bounds.right,top=bounds.top,bottom=bounds.bottom;
     const stories=authoredMap.stories||missionStreetStories;for(let i=0;i<stories.length;i++){const [ox,oy]=stories[i],k=hash(i*193+91),t=(lookTime*.065+k%100*.01)%1,x=ox+(t-.5)*38,y=oy+Math.sin(t*6.28+i)*9;
       if(x<left-10||x>right+10||y<top-10||y>bottom+10||!missionLotFree(x,y,3))continue;
       ctx.save();ctx.globalAlpha=.65*Math.sin(t*Math.PI);ctx.translate(x,y);ctx.rotate(t*7+i);ctx.fillStyle='#b8b4a4';ctx.fillRect(-3,-1.5,6,3);ctx.restore();
@@ -4271,8 +4290,9 @@
   function drawDistrictBands(tile,district,theme,chapter,p){
     const mode=profile.graphics||'normal',k=mode==='low'?.75:mode==='high'?1.5:1.25;
     const x=tile*1100-4,bandH=768,pad=4;
-    const left=Math.max(0,x,camera-2),right=Math.min(worldEnd()+140,x+1108,camera+width/scale+2);
-    const top=Math.max(0,-cameraY/scaleY-2),bottom=Math.min(worldHeight,(height-cameraY)/scaleY+2);
+    const bounds=lastWorldView||infectedView();
+    const left=Math.max(0,x,bounds.left-2),right=Math.min(worldEnd()+140,x+1108,bounds.right+2);
+    const top=Math.max(0,bounds.top-2),bottom=Math.min(worldHeight,bounds.bottom+2);
     if(right<=left||bottom<=top)return;
     for(let band=Math.floor(top/bandH);band<=Math.floor((bottom-.001)/bandH);band++){
       const y=band*bandH,by=Math.min(worldHeight,y+bandH),from=Math.max(top,y),to=Math.min(bottom,by);
@@ -4405,12 +4425,12 @@
     const themes=[['#74736b','#53616a','#829081'],['#8a7260','#60564e','#ac9275'],['#b0b6ac','#778988','#a5b8b2'],['#666d78','#464b54','#8b98a5'],['#86795a','#686553','#b4a57b'],['#526773','#4b6068','#86a1b0'],['#80615a','#684d4b','#b98268'],['#abbcc2','#879da6','#d1dce0'],['#817b6e','#696b61','#b8ae91'],['#92adad','#6f898b','#b3c9c7']];
     const theme=themes[district];const chapter=cfg().chapter;
     const districtSigns=SECTORS.map(z=>z.name.toUpperCase());
-    const projection=infectedView();scale=projection.scale;scaleY=projection.scaleY;const view=width/scale;
+    const projection=infectedView();scale=projection.scale;scaleY=projection.scaleY;const view=projection.right-projection.left;
     camera=playing?projection.left:clamp(493+Math.sin(lookTime*.19)*83-view*.46,-46,Math.max(-46,exit.x+150-view));
     cameraY=projection.offsetY;if(playing)lastWorldView=projection;
     ctx.setTransform(ratio,0,0,ratio,0,0);
     ctx.fillStyle='#161a1b'; ctx.fillRect(0,0,width,height);
-    ctx.translate(-camera*scale,cameraY); ctx.scale(scale,scaleY);
+    if(projection.matrix){const m=projection.matrix;ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);}else{ctx.translate(-camera*scale,cameraY);ctx.scale(scale,scaleY);}
     missionPoseBudget=2;
     const first=Math.max(0,Math.floor((camera-160)/1100)), last=Math.min(tileCount-1,Math.floor((camera+view+160)/1100));
     if(playing&&wideMission())missionOuterWorld();
@@ -4713,14 +4733,14 @@
     if(game.weather==='fog'){
       if(!trial){ctx.fillStyle='#a3b1b21a';ctx.fillRect(0,0,width,height);}
       for(const [wx,wy,r,seed] of (authoredMap.fog||[[250,1140,240,1],[650,740,280,2],[890,310,250,3],[1330,1000,310,4],[1710,820,250,5]])){
-        const x=(wx+Math.sin(lookTime*.16+seed)*30-camera)*scale,y=wy*scaleY+cameraY,rad=r*scale;if(x+rad<0||x-rad>width||y+rad*.46<0||y-rad*.46>height)continue;
+        const pt=screenPoint(wx+Math.sin(lookTime*.16+seed)*30,wy),x=pt.x,y=pt.y,rad=r*scale;if(x+rad<0||x-rad>width||y+rad*.46<0||y-rad*.46>height)continue;
         ctx.save();if(trial)ctx.globalAlpha=.55;ctx.drawImage(missionEffect('fog'),x-rad,y-rad*.46,rad*2,rad*.92);ctx.restore();
       }
     }
     if(profile.graphics!=='low'){
       ctx.globalCompositeOperation='screen';
 
-      if(tierOf('lamp')){const x=(game.player.x-camera)*scale,y=game.player.y*scaleY+cameraY,r=(48+gearBonus('lamp'))*scale,g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'#ffedb02c');g.addColorStop(1,'#ffedb000');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}ctx.globalCompositeOperation='source-over';
+      if(tierOf('lamp')){const pt=screenPoint(game.player.x,game.player.y),x=pt.x,y=pt.y,r=(48+gearBonus('lamp'))*scale,g=ctx.createRadialGradient(x,y,2,x,y,r);g.addColorStop(0,'#ffedb02c');g.addColorStop(1,'#ffedb000');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}ctx.globalCompositeOperation='source-over';
     }ctx.restore();
   }
   function labLighting(){
@@ -5202,6 +5222,7 @@ function paintInfectedBody(e,v,fallen=false){
       viewZone(n,where='rescue'){if(!unifiedDistrict())throw Error('world missing');if(game.room)exitBuilding();const z=districtZone(n);const t=z[where];if(!t||!openAt(t.x,t.y,8))throw Error('blocked QA point '+n+' '+where);Object.assign(game.player,t);game.flight=0;game.landing=null;game.boarding=null;lastWorldView=null;render();return this.state();},
       room(n,index=0){if(game.room)exitBuilding();const b=houses.filter(b=>b.zone===n&&b.enterable)[index];if(!b)throw Error('missing room');Object.assign(game.player,b.door);game.flight=0;game.landing=null;if(!enterBuilding(b))throw Error('room entry failed');render();return {name:b.name,theme:labRoomTheme(roomLayout(b),b.id),open:roomOpen(game.rx,game.ry,6)};},
       roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
+      projectionAudit(){const m=infectedView().matrix;if(!m)return {pass:false};const vertical={x:m.a*.2-m.c*.56,y:m.b*.2-m.d*.56};const v=screenGroundVector(.37,.81),q=groundScreenVector(v.x,v.y);return {yaw:districtYaw,vertical,error:Math.hypot(q.x-.37,q.y-.81),pass:Math.abs(vertical.x)<1e-9&&vertical.y<0&&Math.abs(m.b)>.1&&Math.abs(m.c)>.1&&Math.hypot(q.x-.37,q.y-.81)<1e-9};},
       scaleAudit(){const factory=houses.filter(b=>b.zone===3&&/Литейный|Цех сборки|Проходная/.test(b.name)).map(b=>({name:b.name,height:buildingVisualHeight(b,0)}));const water=portWaterBounds();return {factory,water,waterBlocked:!!water&&!openAt(water.x+water.w/2,water.y+water.h/2,8),pass:factory.some(b=>b.height>=125&&b.height<=165)&&factory.every(b=>b.height<=165)&&!!water&&water.h>=170&&!openAt(water.x+water.w/2,water.y+water.h/2,8)};},
       roomInventory(){return houses.filter(b=>b.enterable).map(b=>({zone:b.zone,id:b.id,name:b.name}));},
       auditRoom(id){
@@ -5211,7 +5232,7 @@ function paintInfectedBody(e,v,fallen=false){
         if(!openAt(b.door.x,b.door.y,8))throw Error('blocked outside door '+id);
         if(!enterBuilding(b))throw Error('room entry failed '+id);
         const frame=roomWorldFrame(),entry=roomOpen(game.rx,game.ry,6),theme=labRoomTheme(roomLayout(b),b.id);
-        render();const ratio=controlProjectionRatio(),directions=[-2.3,-.9,.6,2.2].map(a=>{const local=Math.atan2(Math.sin(a)/ratio,Math.cos(a)),projected=Math.atan2(Math.sin(local)*ratio,Math.cos(local));return Math.abs(Math.atan2(Math.sin(projected-a),Math.cos(projected-a)));});
+        render();const ratio=controlProjectionRatio(),directions=[-2.3,-.9,.6,2.2].map(a=>{const v=screenGroundVector(Math.cos(a),Math.sin(a)),q=groundScreenVector(v.x,v.y),projected=Math.atan2(q.y,q.x);return Math.abs(Math.atan2(Math.sin(projected-a),Math.cos(projected-a)));});
         const rp={x:game.rx,y:game.ry};for(let i=0;i<20&&rp.y<68;i++)roomMove(rp,0,2);
         game.rx=rp.x;game.ry=rp.y;const exitReached=rp.y>=68&&Math.abs(rp.x)<19;
         exitBuilding();render();
