@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0020</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0021</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2658,7 +2658,7 @@
     const source=sound.createBufferSource(),g=sound.createGain();source.buffer=buf;source.playbackRate.value=.93+Math.random()*.14;g.gain.value=volume;source.connect(g);
     if(sound.createStereoPanner){const p=sound.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();p.disconnect();};}else{g.connect(sound.destination);source.onended=()=>{source.disconnect();g.disconnect();};}source.start();
   }
-  function footstep(dt,inside){game.step-=dt;if(game.step<=0){foley(inside?'inside':'step',.10);game.step=.35;}}
+  function footstep(before,after,inside){if(Math.floor(after/Math.PI)>Math.floor(before/Math.PI))foley(inside?'inside':'step',.10);}
   function weaponSound(){foley(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],.38);}
   function ambience(){
     if(!sound||sound.state!=='running'||!sound.createBuffer)return;
@@ -3331,7 +3331,7 @@
     }
     if(game.room){
       game.shots=game.shots.filter(v=>(v.ttl-=dt)>0);game.helperShots=game.helperShots.filter(v=>(v.ttl-=dt)>0);game.particles=game.particles.filter(v=>(v.ttl-=dt)>0);
-      const ox=game.rx,oy=game.ry,rp0={x:ox,y:oy};const roomPace=moveSpeedAt(profile.speedLevel,true)*(game.stimTime>0?1.18:1)*(game.dashTime>0?2.25:1)*dt/Math.max(1,length);roomMove(rp0,dx*roomPace,dy*roomPace);game.rx=rp0.x;game.ry=rp0.y;const moved=Math.hypot(game.rx-ox,game.ry-oy);if(moved>.01){p.walk=(p.walk||0)+moved*.24;p.gait=1;footstep(dt,true);}
+      const ox=game.rx,oy=game.ry,rp0={x:ox,y:oy};const roomPace=moveSpeedAt(profile.speedLevel,true)*(game.stimTime>0?1.18:1)*(game.dashTime>0?2.25:1)*dt/Math.max(1,length);roomMove(rp0,dx*roomPace,dy*roomPace);game.rx=rp0.x;game.ry=rp0.y;const moved=Math.hypot(game.rx-ox,game.ry-oy);if(moved>.01){const before=p.walk||0;p.walk=before+moved*.24;p.gait=1;footstep(before,p.walk,true);}
       if(game.doorCooldown<=0&&dy>.04&&Math.abs(game.rx)<19&&game.ry>=68){exitBuilding();return;}interact.hidden=!nearestSearchable(roomLayout(game.room));interact.textContent='Обыскать';get('[data-target-direction]').hidden=true;
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04){p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;}
@@ -3345,8 +3345,8 @@
     if(length>.04){
       p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;
       const pace=moveSpeedAt()*(game.stimTime>0?1.18:1)*(game.dashTime>0?2.25:1)*dt/Math.max(1,length);
-      const ox=p.x,oy=p.y;move(p,dx*pace,dy*pace,8);const moved=Math.hypot(p.x-ox,p.y-oy);if(moved>.01){p.walk=(p.walk||0)+moved*.24;p.gait=1;}
-      if(moved>.01)footstep(dt,isInteriorDistrict(cfg().district));if(autoEnterDoor(p,moved>.01))return;
+      const ox=p.x,oy=p.y,beforeWalk=p.walk||0;move(p,dx*pace,dy*pace,8);const moved=Math.hypot(p.x-ox,p.y-oy);if(moved>.01){p.walk=(p.walk||0)+moved*.24;p.gait=1;}
+      if(moved>.01)footstep(beforeWalk,p.walk,isInteriorDistrict(cfg().district));if(autoEnterDoor(p,moved>.01))return;
       if(!game.signal && p.x>155){game.signal=true;transmit('Связь установлена. '+cfg().task.title+'.');}
 
     }
@@ -4698,6 +4698,13 @@
     if(cap)polygon([[x-w*.8,y-h*.25],[x-w*.67,y-h*.85],[x-w*.26,y-h],[x+w*.46,y-h*.91],[x+w*.82,y-h*.35],[x+w*.78,y-h*.18]],cap);
     if(ay>-.6){ctx.fillStyle='#b8b59b';ctx.fillRect(x+shift-.8,y+.4,1.3,1.4);}
   }
+  // Ground contact follows distance, not wall-clock time; swing has a separate lift.
+  function gaitContact(phase,side,motion,scale=1,rate=.24,stance=.62,lift=3.8){
+    const tau=Math.PI*2,u=((phase/tau+(side===1?.5:0))%1+1)%1,s=clamp(motion,0,1),travel=tau/rate/Math.max(.1,scale),range=travel*stance;
+    if(u<stance)return {forward:(range*.5-travel*u)*s,lift:0,planted:s>.01};
+    const t=(u-stance)/(1-stance),ease=t*t*(3-2*t);
+    return {forward:(-range*.5+range*ease)*s,lift:Math.sin(Math.PI*t)*lift*s,planted:false};
+  }
   function drawPlayer(x,y,angle,walk=0,motion=0,recoil=0,options={}){
     const name=options.skin??profile.skin,[cloth,vest,helmet]=skinColors[name]||skinColors['Разведчик'];
     const stride=Math.sin(walk)*(enhancedVisuals()?4.1:3.3)*motion;
@@ -4706,7 +4713,7 @@
     if(profile.graphics!=='low')polygon([[x-5,y-1],[x+5,y-1],[x+20,y+10],[x+15,y+13],[x+7,y+9]],'#080c103d');oval(x+3,y+3,12,5,'#080b0bb5');ctx.save();ctx.translate(x,y);
     function seg(a,b,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
     function joint(a,b,k,w,c){limbChain([a,b,k],[w*.52,w*.40,w*.28],c);}
-    const legs=[-1,1].map(side=>{const hip=[sx*side*3,-12+sy*side*1.6],f=[hip[0]+mx*stride*side,2+my*stride*side-Math.max(0,stride*side)*.24],k=options.preview?[(hip[0]+f[0])/2+mx*1.2,(hip[1]+f[1])/2]:actorJoint(hip,f,mx<0?-1:1,7.5,7.5);return{hip,f,k};}).sort((a,b)=>a.f[1]-b.f[1]);
+    const legs=[-1,1].map(side=>{const g=gaitContact(walk,side,motion,options.preview?1:worldActorScale()),hip=[-my*side*3,-12+mx*side*1.6],f=[hip[0]+mx*g.forward,2+mx*side*1.6+my*g.forward-g.lift],k=actorJoint(hip,f,mx<0?-1:1,8,8);return{hip,f,k};}).sort((a,b)=>a.f[1]-b.f[1]);
     for(const l of legs){joint(l.hip,l.k,l.f,enhancedVisuals()?5.9:5.6,vest);if(name==='Спецназ'||enhancedVisuals())oval(l.k[0],l.k[1],2.3,1.9,name==='Спецназ'?'#59616a':'#414a43');if(enhancedVisuals()){seg([l.hip[0]+1,l.hip[1]+2],[l.k[0]+.8,l.k[1]-.5],.65,'#b3b8a54c');anatomy([l.f[0],l.f[1]-3],[l.f[0]+mx*1.2,l.f[1]+.6],1.6,2,'#2d3431');}oval(l.f[0]+mx*1.5,l.f[1]+.5,3.8,2.2,'#141b1c');}
     const sh=[0,-17],gunName=options.gun??profile.gun;
     const reloadPhase=!options.preview&&playing&&game.reload>0?Math.sin(Math.PI*game.reload/(game.reloadDuration||.7)):0;
@@ -4823,7 +4830,7 @@ function meleeSpec(e,indoor=false){const k=anatomyVariant(e);if(k==='crawl'||k==
     // Use the actual gait phase, with a separate sway phase where its period differs.
     const walk=e.walk||0,phase=Math.round(walk*12/TAU)*TAU/12,breath=Math.round(((lookTime*3+v.seed%71)%TAU)/TAU*8),poseTime=(breath*TAU/8-v.seed%71)/3;
     const stridePhase=Math.round(Math.sin(phase*traits.pace)*100),swayPhase=Math.round(Math.sin(phase*.5+v.seed%11)*100),handPhase=Math.round(Math.sin(phase-1)*100)+':'+Math.round(Math.sin(phase+1)*100);
-    const key=[profile.graphics||'normal',enhancedVisuals(),v.seed,v.detail,v.cloth,v.pants,v.skin,v.size,direction,motion,motion?stridePhase:0,motion?swayPhase:0,motion?handPhase:0,breath%8].join(':');
+    const key=[profile.graphics||'normal',enhancedVisuals(),v.seed,v.detail,v.cloth,v.pants,v.skin,v.size,direction,motion,motion?Math.round(phase*12/TAU)%12:0,motion?stridePhase:0,motion?swayPhase:0,motion?handPhase:0,breath%8].join(':');
     let c=missionPoseCache.get(key);
     if(c){missionPoseHits++;missionPoseCache.delete(key);missionPoseCache.set(key,c);}
     else {missionPoseMisses++;if(missionPoseBudget<=0)return false;missionPoseBudget--;missionPoseBuilds++;
@@ -4868,7 +4875,7 @@ function paintInfectedBody(e,v,fallen=false){
     ctx.translate(-ax*hit*2,-ay*hit*1.1);const bob=fallen?0:Math.abs(stride)*.18+breath+(injury==='limp'?Math.sin(phase)*1.1:0);
     const segment=(a,b,l,c)=>{ctx.strokeStyle=c;ctx.lineWidth=l;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();};
     const limb=(a,b,c,width,col)=>limbChain([a,b,c],[width*.62,width*.46,width*.30],col);
-    for(const side of [-1,1]){const hip=[sx*side*3*w,-12*h+sy*side*1.5],foot=[hip[0]+ax*stride*side*(injury==='limp'&&side===badSide?.28:1),2+ay*stride*side*.66],knee=[(hip[0]+foot[0])/2+ax,(hip[1]+foot[1])/2];if(injury==='crawl'||(injury==='oneLeg'&&side===badSide)){anatomy(hip,knee,2.4*w,1.4*w,pants);anatomy(knee,[knee[0]+ax*.8,knee[1]+2.5],1.05,.55,'#c8c2a7');oval(knee[0],knee[1],1.6,1.3,'#665047');continue;}limb(hip,knee,foot,(enhancedVisuals()?4.7:4.3)*w,pants);if(enhancedVisuals()){segment([knee[0]+.5,knee[1]],[foot[0]+.4,foot[1]-1],.55,'#90968a66');oval(knee[0],knee[1],1.45*w,1.3,'#454a40');}oval(foot[0]+ax,foot[1],3.2*w,1.8,'#202727');}
+    for(const side of [-1,1]){const weak=injury==='limp'&&side===badSide,g=gaitContact(phase,side,fallen?0:m,size,.25,weak?.76:.66,weak?1.1:detail==='hunter'?4.5:2.8),hip=[sx*side*3*w,-12*h+sy*side*1.5],foot=[hip[0]+ax*g.forward*(weak?.7:1),2+sy*side*1.5+ay*g.forward*(weak?.7:1)-g.lift],knee=actorJoint(hip,foot,ax<0?-1:1,7.6*h,7.6*h);if(injury==='crawl'||(injury==='oneLeg'&&side===badSide)){anatomy(hip,knee,2.4*w,1.4*w,pants);anatomy(knee,[knee[0]+ax*.8,knee[1]+2.5],1.05,.55,'#c8c2a7');oval(knee[0],knee[1],1.6,1.3,'#665047');continue;}limb(hip,knee,foot,(enhancedVisuals()?4.7:4.3)*w,pants);if(enhancedVisuals()){segment([knee[0]+.5,knee[1]],[foot[0]+.4,foot[1]-1],.55,'#90968a66');oval(knee[0],knee[1],1.45*w,1.3,'#454a40');}oval(foot[0]+ax,foot[1],3.2*w,1.8,'#202727');}
     ctx.translate(0,-bob);const lean=enhancedVisuals()?traits.lean:detail==='hunter'||detail==='hood'?3:1.6,tx=ax*(lean+attack*4-wind*2)+(enhancedVisuals()&&!fallen?Math.sin(phase*.5+seed%11)*traits.sway*m:0),ty=-17*h+ay*1.2;
     const leadArm=infectedLeadArm(injury,badSide);const arms=[-1,1].map(side=>{const lead=side===leadArm,shoulder=[tx+sx*side*5.2*w,ty+sy*side*1.6],reach=2.8+attack*(lead?9:4)-wind*(lead?4:1)+(detail==='hunter'?2:0),hand=[shoulder[0]+ax*reach+sx*side*1.5,shoulder[1]+5+ay*reach*.55-attack*3-wind*(lead?5:1)+Math.sin(phase+side)*m];return{shoulder,hand,elbow:[(shoulder[0]+hand[0])/2+sx*side*1.8,Math.max(shoulder[1]+2,(shoulder[1]+hand[1])/2+1.8)],side};}).sort((a,b)=>a.shoulder[1]-b.shoulder[1]);
     function arm(a){if(injury==='oneArm'&&a.side===badSide){anatomy(a.shoulder,a.elbow,2.3*w,1.25*w,cloth);oval(a.elbow[0],a.elbow[1],1.35,1.25,'#69554c');anatomy(a.elbow,[a.elbow[0]+ax*1.5,a.elbow[1]+2.2],.8,.42,'#cdc5ac');return;}const aw=enhancedVisuals()?traits.arm*(detail==='growth'&&a.side===1?1.18:1):1;limb(a.shoulder,a.elbow,a.hand,3.8*w*aw,cloth);segment(a.elbow,a.hand,2.4*w*aw,skin);oval(a.hand[0],a.hand[1],(enhancedVisuals()?1.8:2.2)*w*aw,1.8,skin);if(enhancedVisuals()){segment([a.elbow[0]-.7,a.elbow[1]],[a.hand[0]-.5,a.hand[1]-.5],.55,'#b3b79a75');}if(detail==='armor'||detail==='colossus')oval(a.shoulder[0],a.shoulder[1],3.8*w,3.2,'#48555a');}
@@ -4921,7 +4928,7 @@ function paintInfectedBody(e,v,fallen=false){
     ctx.save();ctx.translate(x,y);const k=worldActorScale();ctx.scale(k,k);
     oval(3,3,11,4.4,'#080d10a0');polygon([[-4,0],[4,0],[17,9],[9,11]],'#08101428');
     const seg=(p,q,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();};
-    const legs=[-1,1].map(side=>{const hip=[sx*side*2.8,-11+sy*side*1.1],foot=[hip[0]+ax*stride*side,2+ay*stride*side*.7],knee=actorJoint(hip,foot,ax<0?-1:1,7,7);return{hip,foot,knee};}).sort((p,q)=>p.foot[1]-q.foot[1]);
+    const legs=[-1,1].map(side=>{const g=gaitContact(phase,side,gait,k,.25,.64,3.3),hip=[sx*side*2.8,-11+sy*side*1.1],foot=[hip[0]+ax*g.forward,2+sy*side*1.1+ay*g.forward-g.lift],knee=actorJoint(hip,foot,ax<0?-1:1,7.5,7.5);return{hip,foot,knee};}).sort((p,q)=>p.foot[1]-q.foot[1]);
     for(const l of legs){limbChain([l.hip,l.knee,l.foot],[2.6,1.9,1.3],pants);seg([l.knee[0]+.5,l.knee[1]],[l.foot[0]+.4,l.foot[1]-1],.5,'#c7c7ba45');oval(l.foot[0]+ax*.9,l.foot[1]+.3,2.9,1.6,'#282e2e');}
     ctx.translate(0,-bob);
     const arms=[-1,1].map(side=>{const sh=[sx*side*4.5,-17+sy*side*1.6],sw=Math.sin(phase+side*Math.PI/2)*3*gait,el=[sh[0]-ax*sw*.4+sx*side*.7,sh[1]+4],hand=[sh[0]-ax*sw,sh[1]+8+ay*sw*.4];return{sh,el,hand};}).sort((p,q)=>p.sh[1]-q.sh[1]);
