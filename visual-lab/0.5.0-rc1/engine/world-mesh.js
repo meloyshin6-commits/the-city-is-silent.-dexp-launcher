@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r26', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r27', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -377,10 +377,10 @@ function ship(m,x,y,L,W,i,shore){
  for(const f of [.12,.89]){const a=[x+L*f,y+W*.92,8],b=[x+L*f+5,shore+4,3];beam(m,a,b,.6,'#948570');}
 }
 function fallenHuman(m,e){
- const a=e.angle||0,x=e.x,y=e.y,p=(u,v,z)=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a),z];
- capsule(m,p(-4,0,2.4),p(4,0,2.2),2.5,2.2,'#585e53',9);
+ const a=e.settleAngle??e.angle??0,x=e.x,y=e.y,settle=e.fall==null?1:Math.min(1,e.fall/.38),pitch=(1-settle)*(1-settle)*1.25,seed=e.visualSeed||hash(x*31+y*17),p=(u,v,z)=>{const k=u*Math.cos(pitch)+z*Math.sin(pitch),H=z*Math.cos(pitch)-u*Math.sin(pitch);return [x+k*Math.cos(a)-v*Math.sin(a),y+k*Math.sin(a)+v*Math.cos(a),Math.max(.2,H+Math.sin(pitch)*10)];};
+ const cloth=['#585e53','#676258','#586667','#716b60'][seed%4];capsule(m,p(-4,0,2.4),p(4,0,2.2),2.5,2.2,cloth,9);
  for(const t of [-1,1]){capsule(m,p(4,t*1.7,1.8),p(8,t*2.1,1.35),1.3,.95,'#444d49',8);capsule(m,p(8,t*2.1,1.35),p(11,t*2.6,1.1),.95,.7,'#444d49',8);capsule(m,p(-3,t*2,2),p(-5,t*3.4,1.5),1.1,.8,'#77776a',8);capsule(m,p(-5,t*3.4,1.5),p(-7,t*4,1),.8,.6,'#77776a',8);}
- const q=p(-7,0,0);ellipsoid(m,q[0],q[1],1.9,2.1,1.8,1.6,'#a39583',19);for(let i=0;i<3;i++){const a0=p(-1+i*3,2,0);disc(m,a0[0],a0[1],2+i,.015,'#654a41',9);}
+ const q=p(-7,0,0);ellipsoid(m,q[0],q[1],Math.max(1.9,q[2]+1.9),2.1,1.8,1.6,'#a39583',19);if(settle>.8)for(let i=0;i<3;i++){const a0=p(-1+i*3,2,0);disc(m,a0[0],a0[1],2+i,.015,'#654a41',9);}
 }
 // Native small world objects use the same depth buffer as characters and buildings.
 // Accessories derive from the player's existing game-art data, never change item stats.
@@ -640,7 +640,7 @@ function create(glCanvas,labelCanvas){
   }
   for(const e of s.companions||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)companionModel(d,e,s.clock||0);for(const t of s.helperShots||[])beam(d,[t.x,t.y,t.z||25],[t.xx,t.yy,12],.35,'#9bc7cd');
   for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
-  if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);if(s.helicopter)helicopterModel(d,s.helicopter,s.clock);for(const e of s.effects||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)impactModel(d,e);
+  if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);if(s.helicopter){helicopterModel(d,s.helicopter,s.clock);if(s.helicopter.alt<.45){const e=s.helicopter,k=Math.max(0,1-e.alt/.45);for(let j=0;j<18;j++){const a=j*2.399+(s.clock||0)*.4,r=24+((j*13+(s.clock||0)*31)%45),x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r;const q=2+k*(j%3);tri(d,[x-q,y,1],[x+q,y,1],[x,y+q,1+k*2],'#928d7e');}}}for(const e of s.effects||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)impactModel(d,e);
   for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event'&&t.kind!=='hint')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
   for(const t of s.shots){const dx=t.xx-t.x,dy=t.yy-t.y,q=Math.hypot(dx,dy);if(q<.01)continue;const z=t.z??15,age=1-Math.max(0,Math.min(1,(t.ttl??.1)/(t.duration??.13))),tip=Math.min(1,age*3+.25),tail=Math.max(0,tip-Math.min(.45,65/q));beam(d,[t.x+dx*tail,t.y+dy*tail,z],[t.x+dx*tip,t.y+dy*tip,z],.40,'#ead19a');if(age<.45)beam(d,[t.x,t.y,z],[t.x+dx/q*3,t.y+dy/q*3,z],1.15,'#ffdf9e');}
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/10});}
