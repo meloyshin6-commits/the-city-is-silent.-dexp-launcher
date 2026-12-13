@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r7', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r8', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -222,7 +222,7 @@ function create(glCanvas,labelCanvas){
  const loc=['p','n','c','materialId'].map(n=>gl.getAttribLocation(program,n)),uniform=Object.fromEntries(['focus','viewport','zoom','shadowMap','waterRect','clock','opacity','actorTransform','ambientTint','daylight','fogAmount','wetness','lamps[0]','asphaltTex','brickTex','concreteTex'].map(n=>[n,gl.getUniformLocation(program,n)]));
  const sv=shader(gl.VERTEX_SHADER,`#version 300 es
  precision highp float;in vec3 p;uniform vec4 actorTransform;uniform vec2 focus;
- void main(){vec2 R=actorTransform.zw;vec2 w=vec2(dot(p.xy,vec2(R.x,-R.y)),dot(p.xy,vec2(R.y,R.x)))+actorTransform.xy;vec3 d=vec3(w-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);gl_Position=vec4(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.,1.);}`);
+ void main(){vec2 rotation=actorTransform.zw;vec2 w=vec2(dot(p.xy,vec2(rotation.x,-rotation.y)),dot(p.xy,vec2(rotation.y,rotation.x)))+actorTransform.xy;vec3 d=vec3(w-focus,p.z);vec3 L=normalize(vec3(-.55,-.38,.74));vec3 R=normalize(cross(vec3(0.,0.,1.),L));vec3 U=cross(L,R);gl_Position=vec4(dot(d,R)/1050.,dot(d,U)/1050.,-dot(d,L)/1800.,1.);}`);
  const sf=shader(gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;void main(){}`),sp=gl.createProgram();gl.attachShader(sp,sv);gl.attachShader(sp,sf);gl.linkProgram(sp);if(!gl.getProgramParameter(sp,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(sp));gl.deleteShader(sv);gl.deleteShader(sf);
  const sloc=gl.getAttribLocation(sp,'p'),sfocus=gl.getUniformLocation(sp,'focus'),stransform=gl.getUniformLocation(sp,'actorTransform'),shadowTexture=gl.createTexture(),shadowFbo=gl.createFramebuffer();

@@ -39,16 +39,19 @@ jobs:
               await page.goto('http://127.0.0.1:8765/visual-lab/test.html?mapQA=1',{waitUntil:'domcontentloaded',timeout:60000});
               await page.waitForFunction(()=>typeof window.VarsDistrictQA?.start==='function',null,{timeout:60000});
               const start=await page.evaluate(()=>VarsDistrictQA.start(1));report.start=start;
-              assert.equal(start.unified,true);assert.equal(start.zones,10);assert.equal(start.buildings,175);assert.equal(start.worldWidth,17535);
+              assert.equal(start.unified,true);assert.equal(start.zones,10);assert.ok(start.buildings>=215,'district infill missing');assert.equal(start.worldWidth,17535);
               assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.60)<.001);
               await page.waitForTimeout(800);
               const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:30000});
+              report.urban=await page.evaluate(()=>VarsDistrictQA.urbanOverview());assert.ok(report.urban.pass,JSON.stringify(report.urban));
+              await page.screenshot({path:'/tmp/visual-qa/district-masterplan.png',timeout:30000});
+              await page.evaluate(()=>document.getElementById('vars-urban-overview').remove());
               // Capture actual native geometry in the existing game before switching back.
               await page.evaluate(()=>VarsDistrictQA.start(1));
               report.spatial=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
               assert.ok(report.spatial.active&&report.spatial.visible,JSON.stringify(report.spatial));
               assert.equal(report.spatial.stats.glError,0);assert.equal(report.spatial.stats.depth,true);
-              assert.equal(report.spatial.stats.version,'world-mesh-r7');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
+              assert.equal(report.spatial.stats.version,'world-mesh-r8');assert.equal(report.spatial.stats.siteStats.length,10);assert.ok(report.spatial.stats.siteStats.every(z=>z.plots>0&&z.approaches>0),JSON.stringify(report.spatial.stats.siteStats));
               await page.waitForFunction(()=>VarsDistrictQA.spatialStatus().stats?.materials?.every(x=>x.loaded&&!x.error),null,{timeout:20000});
               await page.waitForFunction(()=>{const s=VarsDistrictQA.spatialStatus().stats;return s?.actorModels?.length===4&&s.actorModels.every(x=>x.loaded||x.error);},null,{timeout:90000});
               report.actorAssets=(await page.evaluate(()=>VarsDistrictQA.spatialStatus())).stats.actorModels;
