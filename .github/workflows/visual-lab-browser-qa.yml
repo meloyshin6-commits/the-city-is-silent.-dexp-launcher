@@ -40,7 +40,7 @@ jobs:
               await page.waitForFunction(()=>typeof window.VarsDistrictQA?.start==='function',null,{timeout:60000});
               const start=await page.evaluate(()=>VarsDistrictQA.start(1));report.start=start;
               assert.equal(start.unified,true);assert.equal(start.zones,10);assert.equal(start.buildings,175);assert.equal(start.worldWidth,17535);
-              assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.60)<.001);
+              assert.ok(Math.abs(start.projection.scaleY/start.projection.scale-.49)<.001);
               await page.waitForTimeout(800);
               const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:30000});
               for(let n=1;n<=10;n++){
@@ -59,6 +59,12 @@ jobs:
                 report.rooms.push(result);assert.ok(result.open);await page.waitForTimeout(450);await snap('room-'+n+'-'+index);
               }
               report.roof=await page.evaluate(()=>VarsDistrictQA.roofAudit());assert.ok(report.roof.pass);
+              report.scale=await page.evaluate(()=>VarsDistrictQA.scaleAudit());assert.ok(report.scale.pass,JSON.stringify(report.scale));
+              for(const n of [3,6]){
+                await page.evaluate(n=>VarsDistrictQA.landmark(n),n);
+                await page.waitForTimeout(650);
+                await snap('landmark-'+n);
+              }
               const inventory=await page.evaluate(()=>VarsDistrictQA.roomInventory());
               report.allRooms=[];report.roomFailures=[];
               assert.ok(inventory.length>=55,'room inventory incomplete');
