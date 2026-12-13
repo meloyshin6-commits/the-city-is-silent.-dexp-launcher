@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0049</title>
-  <meta name="vars-build" content="0.5.0-test+0049">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0050</title>
+  <meta name="vars-build" content="0.5.0-test+0050">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0049</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0050</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1102,7 +1102,7 @@
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"./reborn-preview/vendor/three/build/three.module.js","three/addons/":"./reborn-preview/vendor/three/examples/jsm/"}}</script>
-<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=12"></script>
+<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=13"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -1437,6 +1437,30 @@
     for(const road of streets)for(let i=1;i<road.pts.length;i++){const a=road.pts[i-1],b=road.pts[i];if(a[0]===b[0]&&middle>=Math.min(a[1],b[1])&&middle<=Math.max(a[1],b[1]))crossings.push(a[0]);}
     const nodes=[...new Set(crossings)].sort((a,b)=>a-b);
     for(let i=1;i<nodes.length;i++)if(nodes[i]-nodes[i-1]>55)urbanStreet([nodes[i-1],middle],[nodes[i],middle],64,'collector');
+    // Local street loops connect separate existing streets, allowing side routes
+    // through neighborhood blocks rather than forcing travel on the mission spine.
+    for(const z of result.zones){
+      const seg=z.roads.flatMap(r=>r.pts.slice(1).map((b,i)=>({a:r.pts[i],b,w:r.w})));
+      const candidates=[];
+      for(const axis of [0,1]){
+        const other=1-axis,min=axis===0?z.left:z.top,max=axis===0?z.right:z.bottom;
+        for(let fixed=Math.ceil((min+100)/35)*35;fixed<max-100;fixed+=35){
+          const hits=[];
+          for(const {a,b,w} of seg){const d=b[axis]-a[axis];if(Math.abs(d)<10||fixed<Math.min(a[axis],b[axis])+10||fixed>Math.max(a[axis],b[axis])-10)continue;hits.push({v:a[other]+(b[other]-a[other])*(fixed-a[axis])/d,w});}
+          hits.sort((a,b)=>a.v-b.v);
+          for(let i=1;i<hits.length;i++){const l=hits[i-1],r=hits[i],len=r.v-l.v;if(len<150||len>560)continue;const A=axis===0?[fixed,l.v]:[l.v,fixed],B=axis===0?[fixed,r.v]:[r.v,fixed];
+            if(!safeRoad(A,B,32))continue;
+            const mid=[(A[0]+B[0])/2,(A[1]+B[1])/2];
+            if(streets.some(road=>road.pts.slice(1).some((p,j)=>{const a=road.pts[j],dx=p[0]-a[0],dy=p[1]-a[1],q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((mid[0]-a[0])*dx+(mid[1]-a[1])*dy)/q)):0;return Math.hypot(mid[0]-a[0]-dx*t,mid[1]-a[1]-dy*t)<road.w/2+48;})))continue;
+            candidates.push({A,B,mid,score:Math.abs(len-300)+hash(fixed*37+Math.round(l.v)*71)%55});
+          }
+        }
+      }
+      candidates.sort((a,b)=>a.score-b.score);const chosen=[];
+      for(const p of candidates){if(chosen.some(q=>Math.hypot(q[0]-p.mid[0],q[1]-p.mid[1])<240))continue;
+       if(urbanStreet(p.A,p.B,32,'local-loop')){chosen.push(p.mid);if(chosen.length>=2)break;}
+      }
+    }
     // Build transition pockets in actual free roadside lots, never across the carriageway.
     const pointSegment=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],q=dx*dx+dy*dy,t=q?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/q)):0;return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t);};
     const roadFree=(x,y,r)=>result.roads.every(road=>road.pts.slice(1).every((p,i)=>pointSegment(x,y,road.pts[i],p)>road.w/2+r+14));
@@ -2664,7 +2688,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0049',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0050',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -5529,7 +5553,7 @@ function paintInfectedBody(e,v,fallen=false){
         const plan=authoredMap.urbanPlan,added=houses.filter(b=>b.id>=50000),ids=new Set(houses.map(b=>b.id)),lots=plan.parcels.concat(plan.parks);
         const violations=lots.filter(l=>missionRoadEdge(l.x+l.w/2,l.y+l.h/2)<Math.hypot(l.w,l.h)/2+5);
         const blockedRoads=[];for(const road of plan.roads){const [a,b]=road.pts;for(let t=0;t<=1;t+=.025){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(houses.some(q=>x>q.x-6&&x<q.x+q.w+6&&y>q.y-6&&y<q.y+q.h+6)){blockedRoads.push({x,y});break;}}}
-        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,frontages:plan.frontages.length,streetCells:plan.cells.length,newInteriors:plan.parcels.filter(p=>p.enterable).length,newRoads:plan.roads.length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=20&&plan.frontages.length===lots.length&&plan.cells.length>=12&&lots.filter(l=>l.outside).length>=80&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
+        return {sourceBuildings:plan.sourceBuildings,added:added.length,parks:plan.parks.length,frontages:plan.frontages.length,streetCells:plan.cells.length,newInteriors:plan.parcels.filter(p=>p.enterable).length,newRoads:plan.roads.length,localLoops:plan.roads.filter(r=>r.kind==='local-loop').length,byZone:authoredMap.zones.map(z=>({zone:z.level,lots:lots.filter(l=>l.zone===z.level).length})),outsideLots:lots.filter(l=>l.outside).length,violations:violations.length,blockedRoads,uniqueIds:ids.size===houses.length,pass:added.length>=40&&plan.roads.length>=35&&plan.roads.filter(r=>r.kind==='local-loop').length>=12&&plan.frontages.length===lots.length&&plan.cells.length>=12&&lots.filter(l=>l.outside).length>=80&&!violations.length&&!blockedRoads.length&&ids.size===houses.length};
       },
       urbanOverview(){
         const g=document.createElement('canvas');g.width=1800;g.height=Math.ceil(1800*authoredMap.height/(authoredMap.end+140));g.id='vars-urban-overview';g.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain;background:#141c20;z-index:2147483647';document.body.append(g);

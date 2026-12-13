@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r12', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r13', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -393,11 +393,34 @@ function create(glCanvas,labelCanvas){
   const chunks=new Map(),chunk=(x,y)=>{const k=Math.floor(x/512)+':'+Math.floor(y/512);if(!chunks.has(k))chunks.set(k,mesh());return chunks.get(k);};
   for(let x=0;x<s.map.end+140;x+=512)for(let y=0;y<s.map.height;y+=512){const z=s.map.zones.find(q=>x+256>=q.left&&x+256<=q.right&&y+256>=q.top&&y+256<=q.bottom),col=districtStyle(z?.level).ground;floor(chunk(x,y),x,y,Math.min(512,s.map.end+140-x),Math.min(512,s.map.height-y),-1,col);}
   for(const [x,y,w,h,col] of s.map.surfaces){{const p=s.map.zones.find(z=>x+w/2>=z.left&&x+w/2<=z.right&&y+h/2>=z.top&&y+h/2<=z.bottom);material(chunk(x+w/2,y+h/2),col==='#52634c'?0:3,()=>floor(chunk(x+w/2,y+h/2),x,y,w,h,-.8,col==='#52634c'?'#677c51':districtStyle(p?.level).paving));}}
-  for(const r of s.map.roads)for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(!l)continue;const N=Math.ceil(l/220);for(let j=0;j<N;j++){const p=[a[0]+dx*j/N,a[1]+dy*j/N],q=[a[0]+dx*(j+1)/N,a[1]+dy*(j+1)/N],m=chunk((p[0]+q[0])/2,(p[1]+q[1])/2);material(m,3,()=>strip(m,p,q,r.w+28,-.4,'#999184'));material(m,1,()=>strip(m,p,q,r.w,-.2,'#39454b'));}for(let t=50;t<l-40;t+=44){const x=a[0]+dx*t/l,y=a[1]+dy*t/l;if(r.w>=60)strip(chunk(x,y),[x,y],[x+dx/l*16,y+dy/l*16],1.3,-.10,'#b4ad96');for(const side of [-1,1]){const nx=-dy/l*side,ny=dx/l*side,o=r.w/2+1.6;strip(chunk(x,y),[x+nx*o,y+ny*o],[x+dx/l*40+nx*o,y+dy/l*40+ny*o],1.6,-.12,'#aaa99c');}}}
+  // Street-union geometry. Avoid drawing lane stripes or curbs through the
+  // intersection of two carriageways. Local lanes use a narrower sidewalk.
+  const segments=s.map.roads.flatMap(r=>r.pts.slice(1).map((b,i)=>({r,a:r.pts[i],b})));
+  const otherRoad=(r,x,y,pad)=>segments.some(o=>o.r!==r&&x>=Math.min(o.a[0],o.b[0])-o.r.w/2-pad&&x<=Math.max(o.a[0],o.b[0])+o.r.w/2+pad&&y>=Math.min(o.a[1],o.b[1])-o.r.w/2-pad&&y<=Math.max(o.a[1],o.b[1])+o.r.w/2+pad&&segmentDistance(x,y,o.a,o.b)<o.r.w/2+pad);
+  let crossings=0,curbs=0;
+  for(const {r,a,b} of segments){
+   const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(!l)continue;
+   const ux=dx/l,uy=dy/l,walk=r.w<45?7:14,N=Math.ceil(l/220);
+   for(let j=0;j<N;j++){const p=[a[0]+dx*j/N,a[1]+dy*j/N],q=[a[0]+dx*(j+1)/N,a[1]+dy*(j+1)/N],m=chunk((p[0]+q[0])/2,(p[1]+q[1])/2);material(m,3,()=>strip(m,p,q,r.w+walk*2,-.4,'#999184'));material(m,1,()=>strip(m,p,q,r.w,-.2,'#39454b'));}
+   for(let t=18;t<l-12;t+=20){const x=a[0]+ux*t,y=a[1]+uy*t;
+    if(r.w>=60&&Math.floor(t/20)%2===0&&!otherRoad(r,x,y,18))strip(chunk(x,y),[x,y],[x+ux*13,y+uy*13],1.2,-.10,'#aaa58f');
+    for(const side of [-1,1]){const nx=-uy*side,ny=ux*side,o=r.w/2+1.3,xx=x+nx*o,yy=y+ny*o;if(otherRoad(r,xx,yy,15)||otherRoad(r,xx+ux*16,yy+uy*16,12))continue;strip(chunk(xx,yy),[xx,yy],[xx+ux*18,yy+uy*18],1.9,-.12,'#a7a698');curbs++;}
+   }
+  }
+  // Crosswalks at orthogonal street junctions, only on the minor street approach.
+  const seenJunction=new Set();
+  for(const A of segments)for(const B of segments){if(A.r===B.r||A.r.w>=B.r.w||B.r.w-A.r.w<12)continue;
+   const dx=A.b[0]-A.a[0],dy=A.b[1]-A.a[1],ex=B.b[0]-B.a[0],ey=B.b[1]-B.a[1],la=Math.hypot(dx,dy),lb=Math.hypot(ex,ey),den=dx*ey-dy*ex;if(!la||!lb||Math.abs(den)<la*lb*.9)continue;
+   const ax=B.a[0]-A.a[0],ay=B.a[1]-A.a[1],t=(ax*ey-ay*ex)/den,u=(ax*dy-ay*dx)/den;if(t<-.001||t>1.001||u<-.001||u>1.001)continue;
+   const x=A.a[0]+dx*t,y=A.a[1]+dy*t,ux=dx/la,uy=dy/la,key=Math.round(x/12)+':'+Math.round(y/12);if(seenJunction.has(key))continue;seenJunction.add(key);
+   for(const side of [-1,1]){const offset=B.r.w/2+8,available=(side<0?t:1-t)*la;if(available<offset+10)continue;const cx=x+ux*side*offset,cy=y+uy*side*offset;if(otherRoad(A.r,cx,cy,0))continue;
+    for(let v=-A.r.w/2+5;v<A.r.w/2-3;v+=6){const px=cx-uy*v,py=cy+ux*v;strip(chunk(px,py),[px-ux*4,py-uy*4],[px+ux*4,py+uy*4],3.3,-.075,'#b4ad96');}crossings++;
+   }
+  }
   // Fill geometric wedges between road strips at bends, at matching surface heights.
   for(const r of s.map.roads)for(let i=1;i<r.pts.length-1;i++){
    const [x,y]=r.pts[i],m=chunk(x,y);
-   material(m,3,()=>disc(m,x,y,(r.w+28)*.5,-.4,'#999184',32));
+   material(m,3,()=>disc(m,x,y,(r.w+(r.w<45?14:28))*.5,-.4,'#999184',32));
    material(m,1,()=>disc(m,x,y,r.w*.5,-.2,'#39454b',32));roadJoins++;
   }
   for(const b of s.houses){const m=mesh();building(m,b);facadeDetails(m,b);buildingMeshes.push({...upload(m),id:b.id,footprint:b});}
@@ -406,7 +429,7 @@ function create(glCanvas,labelCanvas){
   for(const [x,y,nx,ny] of s.lamps){const m=chunk(x,y);cylinder(m,x,y,1.5,0,43,'#7b8780',8);beam(m,[x,y,42],[x+nx*12,y+ny*12,46],1.7,'#78817b');box(m,x+nx*12-3,y+ny*12-2,6,4,45,2,'#e1c28a');}
   if(s.water){const {x,y,w,h}=s.water,shore=y+h;floor(chunk(x+w/2,y+h/2),x,y,w,h,.05,'#415f6d');box(chunk(x+w/2,shore),x,shore,w,9,0,2,'#8d8e80');for(let i=0;i<3;i++){const L=[184,222,154][i],W=[23,27,21][i],xx=x+125+i*(w-300)/3,yy=shore-W-22,m=chunk(xx+L/2,yy);ship(m,xx,yy,L,W,i,shore);}
  for(let xx=x+12;xx<x+w-10;xx+=42){const m=chunk(xx,shore);cylinder(m,xx,shore+4,2,0,4,'#4f5a58',8);box(m,xx-2,shore-1,4,3,0,1.2,'#77796a');}}
-  siteStats=sitePlans(s,chunk);environmentStats=abandonment(s,chunk);
+  siteStats=sitePlans(s,chunk);environmentStats=abandonment(s,chunk);environmentStats.crosswalks=crossings;environmentStats.curbs=curbs;
   let groundCover=0;
   const edge=(x,y)=>Math.min(...(s.map.roadIndex?.get(Math.floor(x/1100))||s.map.roads).flatMap(r=>r.pts.slice(1).map((p,i)=>segmentDistance(x,y,r.pts[i],p)-r.w/2)));
   const free=(x,y)=>edge(x,y)>28&&!s.houses.some(b=>x>b.x-12&&x<b.x+b.w+12&&y>b.y-12&&y<b.y+b.h+12)&&!s.props.some(b=>x>b[0]-8&&x<b[0]+b[2]+8&&y>b[1]-8&&y<b[1]+b[3]+8)&&!s.map.surfaces.some(([a,b,w,h,c])=>c!=='#52634c'&&x>a&&x<a+w&&y>b&&y<b+h)&&(!s.water||x<s.water.x||x>s.water.x+s.water.w||y<s.water.y||y>s.water.y+s.water.h);
