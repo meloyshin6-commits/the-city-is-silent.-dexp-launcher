@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r10', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r11', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -53,7 +53,7 @@ function building(m,b){
  material(m,industrial?3:2,()=>box(m,x,y,w,h,0,z,wall,roof));
  const base=2.6;box(m,x-.6,y-.6,w+1.2,h+1.2,0,base,'#626660');
  const glass=style.glass,rim='#b3b6ae';
- const rows=b.style===0?Math.max(2,Math.floor(z/28)):1;
+ const rows=b.style===0?Math.max(2,Math.floor(z/28)):1,damage=hash(b.id*131+57)%5;
  for(const side of [0,1,2,3]){
   const len=side%2?h:w,N=Math.max(1,Math.floor(len/(industrial?38:26))),step=len/N;
   for(let j=0;j<rows;j++)for(let i=0;i<N;i++){
@@ -63,7 +63,12 @@ function building(m,b){
    const p=(t,H)=>side===0?[x+t,y+h+layer,H]:side===1?[x+w+layer,y+t,H]:side===2?[x+t,y-layer,H]:[x-layer,y+t,H];
    const panel=(u0,u1,z0,z1,c)=>{const pts=[p(u0,z0),p(u1,z0),p(u1,z1),p(u0,z1)];quad(m,...(side===0||side===3?pts.reverse():pts),c);layer+=.18;};
    panel(u-ww*.5-1,u+ww*.5+1,zz-1,zz+hh+1,rim);
-   panel(u-ww*.5,u+ww*.5,zz,zz+hh,hash(b.id*19+i*13+j*31+side)%9===0?'#8a8264':glass);
+   const k=hash(b.id*19+i*13+j*31+side*179),broken=k%11<2&&damage>1;
+   panel(u-ww*.5,u+ww*.5,zz,zz+hh,broken?'#242b2a':k%9===0?'#8a8264':glass);
+   if(broken){const left=u-ww*.5,right=u+ww*.5;
+    panel(left,left+ww*.16,zz,zz+hh*.63,'#536568');panel(right-ww*.20,right,zz+hh*.34,zz+hh,'#56666a');
+    if(k%2===0){panel(left,right,zz+hh*.12,zz+hh*.27,'#756653');panel(left,right,zz+hh*.65,zz+hh*.80,'#8a7660');}
+   }
    panel(u-.6,u+.6,zz,zz+hh,'#777d76');
    if(industrial)panel(u-ww*.5,u+ww*.5,zz+hh*.45,zz+hh*.45+.7,'#737b77');
   }
@@ -76,7 +81,10 @@ function building(m,b){
   if(b.zone===3&&/Котельная|Литейный/.test(b.name)){for(const f of [.22,.70]){cylinder(m,x+w*f,y+h*.23,6,z+7,39,'#77736a',12,5);cylinder(m,x+w*f,y+h*.23,6.4,z+44,2,'#484e4b');}}
  }else{
   for(const [xx,yy,ww,hh] of [[x,y,w,2],[x,y+h-2,w,2],[x,y,2,h],[x+w-2,y,2,h]])box(m,xx,yy,ww,hh,z,3,'#97978a');
-  for(const f of [.25,.68])box(m,x+w*f,y+h*.27,12,9,z,5,'#838c85','#a0a295');
+  for(const f of [.25,.68]){const xx=x+w*f,yy=y+h*.27;box(m,xx,yy,12,9,z,5,'#838c85','#a0a295');for(let j=1;j<8;j+=2)box(m,xx+2,yy+j,8,.6,z+5,.4,'#485652');}
+  if(w>55&&h>35){const a=x+w*.15,b0=y+h*.59;box(m,a,b0,Math.min(20,w*.25),Math.min(16,h*.30),z,9,'#82847a','#a19e90');box(m,a-1,b0-1,Math.min(22,w*.25+2),Math.min(18,h*.30+2),z+9,1.5,'#666f6a');}
+  for(let i=0;i<Math.min(7,Math.floor(w/30));i++){const k=hash(b.id*31+i*71),xx=x+6+k%Math.max(1,Math.floor(w-19)),yy=y+6+(k>>>9)%Math.max(1,Math.floor(h-17));floor(m,xx,yy,Math.min(10+k%7,x+w-3-xx),Math.min(7+k%5,y+h-3-yy),z+.025,k%2?'#696a62':'#5f6765');}
+  if(b.zone===1||b.zone===8){for(const f of [.35,.65]){const xx=x+w*f,yy=y+h*.76;box(m,xx,yy,5,5,z,7,'#82867e');box(m,xx-.8,yy-.8,6.6,6.6,z+7,1,'#575f5d');}}
  }
  if(b.style===0&&b.id%3===0){const ax=x+w*.62,ay=y+h*.3;beam(m,[ax,ay,z],[ax,ay,z+20],1.2,'#535e5d');beam(m,[ax-7,ay,z+17],[ax+7,ay,z+17],.8,'#909c94');}
 }
@@ -165,6 +173,33 @@ function human(m,e,type){const x=e.x,y=e.y,a=e.angle||0,walk=e.walk||0,g=e.gait|
 }
 // Site plans share the authored roads and collision footprints. Only walkable ground art
 // is added in free lots; solid scenery comes from the simulation's existing obstacle list.
+// Ground-level evidence of evacuation and abandonment. Nothing here creates
+// invisible obstacles; raised clutter is restricted to existing physical props.
+function abandonment(s,chunk){
+ const map=s.map,segments=map.roads.flatMap(r=>r.pts.slice(1).map((b,i)=>({a:r.pts[i],b,w:r.w,road:r})));
+ const obstacles=(x,y,r)=>s.houses.some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)||s.props.some(b=>x>b[0]-r&&x<b[0]+b[2]+r&&y>b[1]-r&&y<b[1]+b[3]+r)||s.water&&x>s.water.x-r&&x<s.water.x+s.water.w+r&&y>s.water.y-r&&y<s.water.y+s.water.h+r;
+ let details=0,scenes=0,roadWear=0;
+ function fleck(m,x,y,z,k){const a=k%628/100,l=2+k%5,w=.8+(k>>>7)%3,dx=Math.cos(a),dy=Math.sin(a);quad(m,[x-dx*l-dy*w,y-dy*l+dx*w,z],[x+dx*l-dy*w,y+dy*l+dx*w,z],[x+dx*l+dy*w,y+dy*l-dx*w,z],[x-dx*l+dy*w,y-dy*l-dx*w,z],['#aaa292','#706d61','#4d514d','#8b7d66','#626861'][k%5]);}
+ // Story locations concentrate debris around a plausible source, not uniform random speckles.
+ for(const [x,y,kind] of map.stories||[]){
+  if(obstacles(x,y,5))continue;scenes++;const m=chunk(x,y),k=hash(x*19+y*31);
+  for(let i=0;i<20;i++){const n=hash(k+i*313),a=n%628/100,r=5+(n>>>9)%30,xx=x+Math.cos(a)*r,yy=y+Math.sin(a)*r;if(obstacles(xx,yy,3))continue;fleck(m,xx,yy,.01,n);details++;}
+  if(kind==='checkpoint'||kind==='evacuation'||kind==='medical'){
+   const n=hash(k+83),a=n%628/100,dx=Math.cos(a),dy=Math.sin(a);
+   for(let i=0;i<3;i++){const xx=x+dx*i*4,yy=y+dy*i*4;disc(m,xx,yy,3+(n+i)%4,.014,'#624b43',8);}
+  }
+ }
+ for(const seg of segments){const {a,b,w}=seg,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<70)continue;
+  const ux=dx/l,uy=dy/l;
+  for(let t=35;t<l-28;t+=56){const k=hash(Math.round(a[0]+ux*t)*71+Math.round(a[1]+uy*t)*41),side=k%2?1:-1,o=(w*.19+(k%9))*side,x=a[0]+ux*t-uy*o,y=a[1]+uy*t+ux*o;
+   if(obstacles(x,y,4))continue;const m=chunk(x,y);
+   if(k%3===0){const len=9+k%18;strip(m,[x-ux*len,y-uy*len],[x+ux*len,y+uy*len],1.3,-.095,'#303a3b');strip(m,[x+uy*3,y-ux*3],[x+ux*len*.6+uy*3,y+uy*len*.6-ux*3],.8,-.094,'#626660');roadWear++;}
+   if(k%7===0){const p=[x,y];for(let j=0;j<5;j++){const n=hash(k+j*97),xx=p[0]+ux*(3+n%8)+uy*((n>>>9)%9-4),yy=p[1]+uy*(3+n%8)-ux*((n>>>9)%9-4);strip(m,p,[xx,yy],.65,-.09,'#242d30');p[0]=xx;p[1]=yy;}roadWear++;}
+   if(k%4===0){const xx=a[0]+ux*t-uy*(w/2+9)*side,yy=a[1]+uy*t+ux*(w/2+9)*side;if(!obstacles(xx,yy,3)){for(let j=0;j<4;j++){const n=hash(k+j*131);fleck(m,xx+ux*j*4,yy+uy*j*4,-.075,n);details++;}}}
+  }
+ }
+ return {details,scenes,roadWear};
+}
 function sitePlans(s,chunk){
  const map=s.map,roads=map.roads,edge=(x,y)=>Math.min(...(map.roadIndex?.get(Math.floor(x/1100))||roads).flatMap(r=>r.pts.slice(1).map((p,i)=>segmentDistance(x,y,r.pts[i],p)-r.w/2)));
  const free=(x,y,r)=>edge(x,y)>r+18&&!s.houses.some(b=>x>b.x-r&&x<b.x+b.w+r&&y>b.y-r&&y<b.y+b.h+r)&&!s.props.some(b=>x>b[0]-r&&x<b[0]+b[2]+r&&y>b[1]-r&&y<b[1]+b[3]+r)&&(!s.water||x+r<s.water.x||x-r>s.water.x+s.water.w||y+r<s.water.y||y-r>s.water.y+s.water.h);
@@ -230,7 +265,7 @@ function fallenHuman(m,e){
  const a=e.angle||0,x=e.x,y=e.y,p=(u,v,z)=>[x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a),z];
  beam(m,p(-4,0,2),p(5,0,2),5,'#585e53');
  for(const t of [-1,1]){beam(m,p(4,t*1.7,1.8),p(11,t*2.6,1.1),2.2,'#444d49');beam(m,p(-3,t*2,2),p(-7,t*4,1),1.8,'#77776a');}
- const q=p(-7,0,0);cylinder(m,q[0],q[1],2.3,.4,3,'#a39583',8);
+ const q=p(-7,0,0);cylinder(m,q[0],q[1],2.3,.4,3,'#a39583',8);for(let i=0;i<3;i++){const a0=p(-1+i*3,2,0);disc(m,a0[0],a0[1],2+i,.015,'#654a41',9);}
 }
 function gateGeometry(m,g){
  const {x,top,bottom,lo,hi,open}=g;
@@ -329,7 +364,7 @@ function create(glCanvas,labelCanvas){
  const pu=Object.fromEntries(['image','depthImage','pixel','time','rain','fog','quality'].map(n=>[n,gl.getUniformLocation(post,n)]));
  function composite(w,h,s){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(post);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,sceneColor);gl.uniform1i(pu.image,7);gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,sceneDepth);gl.uniform1i(pu.depthImage,8);gl.uniform2f(pu.pixel,1/w,1/h);gl.uniform1f(pu.time,s.clock||0);gl.uniform1f(pu.rain,s.weather==='rain'&&!s.room?1:0);gl.uniform1f(pu.fog,s.weather==='fog'&&!s.room?1:0);gl.uniform1f(pu.quality,1);gl.bindVertexArray(postVao);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.enable(gl.DEPTH_TEST);}
 
- const staticMeshes=[],buildingMeshes=[],actorBuffers=new Map();let actorAssets=null,actorLoadError=null;import('./actor-assets.js?v=1').then(v=>{actorAssets=v;}).catch(e=>{actorLoadError=String(e);});const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[],roadJoins=0;let lost=false;
+ const staticMeshes=[],buildingMeshes=[],actorBuffers=new Map();let actorAssets=null,actorLoadError=null;import('./actor-assets.js?v=1').then(v=>{actorAssets=v;}).catch(e=>{actorLoadError=String(e);});const dyn=gl.createBuffer();let scene=null,stats={},siteStats=[],roadJoins=0,environmentStats={};let lost=false;
  glCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});
  function upload(m){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.STATIC_DRAW);return {buffer:b,count:m.v.length/10,minX:m.minX,maxX:m.maxX,minY:m.minY,maxY:m.maxY};}
  function clear(){for(const b of [...staticMeshes,...buildingMeshes])gl.deleteBuffer(b.buffer);staticMeshes.length=buildingMeshes.length=0;scene=null;}
@@ -350,7 +385,7 @@ function create(glCanvas,labelCanvas){
   for(const [x,y,nx,ny] of s.lamps){const m=chunk(x,y);cylinder(m,x,y,1.5,0,43,'#7b8780',8);beam(m,[x,y,42],[x+nx*12,y+ny*12,46],1.7,'#78817b');box(m,x+nx*12-3,y+ny*12-2,6,4,45,2,'#e1c28a');}
   if(s.water){const {x,y,w,h}=s.water,shore=y+h;floor(chunk(x+w/2,y+h/2),x,y,w,h,.05,'#415f6d');box(chunk(x+w/2,shore),x,shore,w,9,0,2,'#8d8e80');for(let i=0;i<3;i++){const L=[184,222,154][i],W=[23,27,21][i],xx=x+125+i*(w-300)/3,yy=shore-W-22,m=chunk(xx+L/2,yy);ship(m,xx,yy,L,W,i,shore);}
  for(let xx=x+12;xx<x+w-10;xx+=42){const m=chunk(xx,shore);cylinder(m,xx,shore+4,2,0,4,'#4f5a58',8);box(m,xx-2,shore-1,4,3,0,1.2,'#77796a');}}
-  siteStats=sitePlans(s,chunk);boundaryArt(s,chunk);
+  siteStats=sitePlans(s,chunk);environmentStats=abandonment(s,chunk);boundaryArt(s,chunk);
   for(const m of chunks.values())if(m.v.length)staticMeshes.push(upload(m));
  }
  function actorBuffer(pose){if(actorBuffers.has(pose))return actorBuffers.get(pose);const buffer=gl.createBuffer(),index=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,pose.v,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,pose.indices,gl.STATIC_DRAW);const b={buffer,index,count:pose.indices.length};actorBuffers.set(pose,b);return b;}
@@ -392,7 +427,7 @@ function create(glCanvas,labelCanvas){
   const g=labelCanvas.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);g.font='600 11px system-ui';g.textAlign='center';
   for(const e of s.actors){if(e.kind!=='infected'||!Number.isFinite(e.life)||e.x<b.left||e.x>b.right||e.y<b.top||e.y>b.bottom)continue;const p=cam.project(e.x,e.y,30);if(p.x<0||p.x>w||p.y<0||p.y>h)continue;const bw=e.boss?44:23;g.fillStyle='#151b1e';g.fillRect(p.x-bw/2,p.y-5,bw,3);g.fillStyle=e.boss?'#bd6552':'#bba05f';g.fillRect(p.x-bw/2,p.y-5,bw*Math.max(0,Math.min(1,e.life/Math.max(1,e.maxLife||e.life))),3);if(e.hitLabelTime>0){g.fillStyle=e.hitColor||'#f1dfc3';g.fillText(e.hitLabel||'',p.x,p.y-10);}}
   for(const t of s.markers){const p=cam.project(t.x,t.y,18);if(p.x<0||p.x>w||p.y<0||p.y>h)continue;g.fillStyle='#17272bdc';g.fillRect(p.x-35,p.y-15,70,15);g.fillStyle='#e4c98e';g.fillText(t.label,p.x,p.y-4);}
-  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,roadJoins,nativeActors,fallbackActors,actorModels:actorAssets?.getStatus()||[],actorLoadError,postProcessing:{active:true,width:W,height:H,depthAO:true},materials:materials.map(({name,loaded,error,normalLoaded,normalError})=>({name,loaded,error,normalLoaded,normalError})),occludedBuildings:faded.map(m=>m.id),glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
+  stats={version:VERSION,drawCalls:calls,vertices,staticMeshes:staticMeshes.length,buildings:buildingMeshes.length,depth:gl.getContextAttributes().depth,shadowMap:1024,siteStats,roadJoins,environmentStats,nativeActors,fallbackActors,actorModels:actorAssets?.getStatus()||[],actorLoadError,postProcessing:{active:true,width:W,height:H,depthAO:true},materials:materials.map(({name,loaded,error,normalLoaded,normalError})=>({name,loaded,error,normalLoaded,normalError})),occludedBuildings:faded.map(m=>m.id),glError:gl.getError(),yaw:YAW*180/Math.PI,elevation:ELEV*180/Math.PI};
   return stats;
  }
  return {render,invalidate:clear,stats:()=>stats,dispose(){clear();gl.deleteBuffer(dyn);for(const b of actorBuffers.values()){gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.index);}actorBuffers.clear();gl.deleteProgram(program);gl.deleteProgram(sp);gl.deleteFramebuffer(shadowFbo);gl.deleteTexture(shadowTexture);for(const entry of materials){gl.deleteTexture(entry.texture);gl.deleteTexture(entry.normalTexture);}gl.deleteFramebuffer(sceneFbo);gl.deleteTexture(sceneColor);gl.deleteTexture(sceneDepth);gl.deleteProgram(post);gl.deleteVertexArray(postVao);}};
