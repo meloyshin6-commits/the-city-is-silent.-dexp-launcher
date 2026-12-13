@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0024</title>
-  <meta name="vars-build" content="0.5.0-test+0024">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0025</title>
+  <meta name="vars-build" content="0.5.0-test+0025">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0024</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0025</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2436,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0024',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0025',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -2588,8 +2588,8 @@
       const d=furnitureReach(p,o,room.items,r);if(d<bestDistance){bestDistance=d;best={o,i};}
     }return best;
   }
-  function enterBuilding(b){if(!b||!playing||game.room||eventMode||game.flight||game.boarding||game.landing)return false;release();game.room=b;game.rx=0;game.ry=49;game.roomShots=[];game.doorCooldown=.5;game.lastDoor=b.id;if(!game.roomEnemies.has(b.id)){const count=(authoredMap===mission02||b.zone===2)?(roomLayout(b).type===1?3:2):(b.zone||game.missionLevel)===1?0:hash(b.id+game.missionLevel*121)%Math.min(4,2+Math.floor(game.missionLevel/25));const spots=(authoredMap===mission02||b.zone===2?[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10],[0,10]]:[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10]]).filter(([x,y])=>roomOpen(x,y,7));game.roomEnemies.set(b.id,spots.slice(0,count).map(([x,y],i)=>({x,y,life:cfg().hp,maxLife:cfg().hp,angle:0,visualSeed:hash(b.id+i*67)})));}interact.hidden=true;transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');return true;}
-  function exitBuilding(){const b=game.room;if(!b)return false;release();game.room=null;game.roomShots=[];game.lastDoor=b.id;game.doorCooldown=.6;const p=game.player,away=b.door.y>b.y+b.h/2?1:-1;let found=false;for(const d of [24,18,12,6,0]){for(const dx of [0,-12,12,-24,24])if(openAt(b.door.x+dx,b.door.y+away*d,8)){p.x=b.door.x+dx;p.y=b.door.y+away*d;found=true;break;}if(found)break;}p.angle=away>0?Math.PI/2:-Math.PI/2;p.visualAngle=p.angle;interact.hidden=true;transmit('Возвращаюсь на улицу.');return true;}
+  function enterBuilding(b){if(!b||!playing||game.room||eventMode||game.flight||game.boarding||game.landing)return false;release();game.room=b;game.roomOpenedAt=lookTime;game.rx=0;game.ry=49;game.roomShots=[];game.doorCooldown=.5;game.lastDoor=b.id;if(!game.roomEnemies.has(b.id)){const count=(authoredMap===mission02||b.zone===2)?(roomLayout(b).type===1?3:2):(b.zone||game.missionLevel)===1?0:hash(b.id+game.missionLevel*121)%Math.min(4,2+Math.floor(game.missionLevel/25));const spots=(authoredMap===mission02||b.zone===2?[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10],[0,10]]:[[20,-53],[-35,-34],[45,-45],[-15,-10],[25,-10]]).filter(([x,y])=>roomOpen(x,y,7));game.roomEnemies.set(b.id,spots.slice(0,count).map(([x,y],i)=>({x,y,life:cfg().hp,maxLife:cfg().hp,angle:0,visualSeed:hash(b.id+i*67)})));}interact.hidden=true;transmit(game.roomEnemies.get(b.id).length?'Внимание, заражённый внутри.':'Обыскиваю здание.');return true;}
+  function exitBuilding(){const b=game.room;if(!b)return false;release();game.room=null;game.roomClosedAt={id:b.id,time:lookTime};game.roomShots=[];game.lastDoor=b.id;game.doorCooldown=.6;const p=game.player,away=b.door.y>b.y+b.h/2?1:-1;let found=false;for(const d of [24,18,12,6,0]){for(const dx of [0,-12,12,-24,24])if(openAt(b.door.x+dx,b.door.y+away*d,8)){p.x=b.door.x+dx;p.y=b.door.y+away*d;found=true;break;}if(found)break;}p.angle=away>0?Math.PI/2:-Math.PI/2;p.visualAngle=p.angle;interact.hidden=true;transmit('Возвращаюсь на улицу.');return true;}
   function useDoor(){if(!playing||gamePaused||!game.room||game.flight||game.boarding||game.landing||eventMode)return;const room=roomLayout(game.room),near=nearestSearchable(room);if(near){const i=near.i;game.roomSearches.add(game.room.id+':'+i);const k=Object.keys(resourceNames)[hash(game.room.id*17+i+game.lootSeed)%5],n=1+(profile.pet==='Крыса-мародёр'?1:0)+scavengerTraining();const received=fieldResource(k,n);addXP(5);feedback(received?resourceNames[k]+' +'+received:'ТАЙНИК ПУСТ');}}
   function autoEnterDoor(p,moving){if(isInteriorDistrict(cfg().district)||eventMode||!moving||game.doorCooldown>0)return false;const b=nearDoor(p);return !!b&&b.id!==game.lastDoor&&enterBuilding(b);}
   interact.onclick=useDoor;
@@ -3368,7 +3368,7 @@
     }
     if(game.room){
       game.shots=game.shots.filter(v=>(v.ttl-=dt)>0);game.helperShots=game.helperShots.filter(v=>(v.ttl-=dt)>0);game.particles=game.particles.filter(v=>(v.ttl-=dt)>0);
-      const ox=game.rx,oy=game.ry,rp0={x:ox,y:oy};const roomPace=moveSpeedAt(profile.speedLevel,true)*(game.stimTime>0?1.18:1)*(game.dashTime>0?2.25:1)*dt/Math.max(1,length);roomMove(rp0,dx*roomPace,dy*roomPace);game.rx=rp0.x;game.ry=rp0.y;const moved=Math.hypot(game.rx-ox,game.ry-oy);if(moved>.01){const before=p.walk||0;p.walk=before+moved*.24;p.gait=1;footstep(before,p.walk,true);}
+      const ox=game.rx,oy=game.ry,rp0={x:ox,y:oy};const frame=roomWorldFrame(),worldLength=frame?Math.hypot(dx*frame.sx,dy*frame.sy):length;const roomPace=moveSpeedAt(profile.speedLevel,true)*(game.stimTime>0?1.18:1)*(game.dashTime>0?2.25:1)*dt/Math.max(frame?frame.sx:1,worldLength);roomMove(rp0,dx*roomPace,dy*roomPace);game.rx=rp0.x;game.ry=rp0.y;const moved=Math.hypot(game.rx-ox,game.ry-oy);if(moved>.01){const before=p.walk||0;p.walk=before+moved*.24;p.gait=1;footstep(before,p.walk,true);}
       if(game.doorCooldown<=0&&dy>.04&&Math.abs(game.rx)<19&&game.ry>=68){exitBuilding();return;}interact.hidden=!nearestSearchable(roomLayout(game.room));interact.textContent='Обыскать';get('[data-target-direction]').hidden=true;
       const enemies=game.roomEnemies.get(game.room.id)||[];const rp={x:game.rx,y:game.ry};
       if(length>.04){p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;}
@@ -4300,10 +4300,24 @@
     ctx.strokeStyle='#9da49a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-16);ctx.moveTo(x-7,y-14);ctx.lineTo(x+7,y-18);ctx.moveTo(x-5,y-9);ctx.lineTo(x+5,y-12);ctx.stroke();
     ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x-5,y);ctx.moveTo(x,y-11);ctx.lineTo(x+5,y);ctx.stroke();ctx.restore();
   }
-  function missionHouseSprite(b,theme,chapter,p){
+  // The roof dissolves on entry; nearby facades ease instead of flashing at the occlusion boundary.
+  const houseFadeState=new WeakMap();
+  const roomRoofAlpha=(elapsed)=>{const t=clamp(elapsed/.24,0,1);return 1-t*t*(3-2*t);};
+  function easedHouseAlpha(b,p){
+    const target=missionHouseFade(b,p)?.47:1;
+    const previous=houseFadeState.get(b);
+    const closing=game?.roomClosedAt;
+    if(closing?.id===b.id&&lookTime-closing.time<.24){
+      const alpha=target*(1-roomRoofAlpha(lookTime-closing.time));houseFadeState.set(b,{alpha,time:lookTime});return alpha;
+    }
+    const dt=previous?Math.max(0,lookTime-previous.time):0;
+    const alpha=!previous||dt>.5?target:target+(previous.alpha-target)*Math.exp(-dt*14);
+    houseFadeState.set(b,{alpha,time:lookTime});return alpha;
+  }
+  function missionHouseSprite(b,theme,chapter,p,overrideAlpha=null){
     const z=buildingVisualHeight(b,0),tile=Math.floor(b.x/1100),pad=48,x=b.x-pad,y=b.y-z*.56-pad,w=b.w+z*.2+pad*2,h=b.h+z*.56+pad*2,k=profile.graphics==='high'?2:1.5,key=b.id+':'+profile.graphics;
     const c=missionSprite(missionBuildingArt,key,w,h,pad-b.x+tile*1100,pad+z*.56-b.y,()=>paintStaticTile(tile,0,theme,chapter,p,true,b),28,k);
-    ctx.save();ctx.globalAlpha*=missionHouseFade(b,p)?.47:1;ctx.drawImage(c,x,y,w,h);drawRoofAntenna(b,z);drawMissionSign(b);ctx.restore();
+    ctx.save();ctx.globalAlpha*=overrideAlpha??easedHouseAlpha(b,p);ctx.drawImage(c,x,y,w,h);drawRoofAntenna(b,z);drawMissionSign(b);ctx.restore();
   }
   function drawMissionMinimap(){
     const show=playing&&wideMission()&&!eventMode&&!game.room&&!game.flight&&!game.landing&&!game.boarding&&!game.evacuating;
@@ -4363,7 +4377,7 @@
       }else {if(enhancedVisuals()&&profile.graphics!=='low')labCarReflection(x,y,w,h,color);drawCar(x,y,w,h,color);}};
       if(worldDepth)depth.push({y:y+h,draw});else draw();
     }
-    if(worldDepth){for(const b of houses){const z=buildingVisualHeight(b,0);if(b.x+b.w+z*.2<camera-50||b.x>camera+view+50||(b.y+b.h)*scaleY+cameraY<-60||(b.y-z*.56)*scaleY+cameraY>height+60)continue;depth.push({y:b.y+b.h,draw:()=>{if(roomFrame&&b.id===game.room.id)renderRoom(p,roomFrame);else missionHouseSprite(b,theme,chapter,roomFrame?roomWorldPoint(roomFrame):p);}});}for(const [x,y] of missionTrees){if(x<camera-60||x>camera+view+60||y*scaleY+cameraY<-30||(y-110)*scaleY+cameraY>height+30)continue;const k=hash(x+y*37);depth.push({y,draw:()=>missionTree(x,y,k,.84+(k%7)*.065,'crown')});}}
+    if(worldDepth){for(const b of houses){const z=buildingVisualHeight(b,0);if(b.x+b.w+z*.2<camera-50||b.x>camera+view+50||(b.y+b.h)*scaleY+cameraY<-60||(b.y-z*.56)*scaleY+cameraY>height+60)continue;depth.push({y:b.y+b.h,draw:()=>{if(roomFrame&&b.id===game.room.id){renderRoom(p,roomFrame);const roof=roomRoofAlpha(lookTime-(game.roomOpenedAt??lookTime));if(roof>.001)missionHouseSprite(b,theme,chapter,roomWorldPoint(roomFrame),roof);}else missionHouseSprite(b,theme,chapter,roomFrame?roomWorldPoint(roomFrame):p);}});}for(const [x,y] of missionTrees){if(x<camera-60||x>camera+view+60||y*scaleY+cameraY<-30||(y-110)*scaleY+cameraY>height+30)continue;const k=hash(x+y*37);depth.push({y,draw:()=>missionTree(x,y,k,.84+(k%7)*.065,'crown')});}}
     if(playing&&authoredMap?.secrets&&!eventMode){for(const a of authoredMap.secrets){if(game.secretTaken.has(a.id)||a.x<camera-30||a.x>camera+view+30||a.y*scaleY+cameraY<-30||a.y*scaleY+cameraY>height+30)continue;depth.push({y:a.y,draw:()=>labLoot(a.x,a.y,a.kind,18,12)});}}
     if(bus[0]<camera+view+200 && bus[0]>camera-450){
       block(...barrier,8,'#676760','#494840','#373936');
@@ -5124,6 +5138,7 @@ function paintInfectedBody(e,v,fallen=false){
       state(){return {playing,unified:unifiedDistrict(),level:game.missionLevel,position:{x:game.player.x,y:game.player.y},worldWidth:worldEnd()+140,height:worldHeight,zones:authoredMap.zones?.length,buildings:houses.length,roadCount:authoredMap.roads.length,tiles:tileCache.size,projection:infectedView(),fps:perfSummary(),cache:missionCacheStats(),room:game.room?.name||null};},
       viewZone(n,where='rescue'){if(!unifiedDistrict())throw Error('world missing');if(game.room)exitBuilding();const z=districtZone(n);const t=z[where];if(!t||!openAt(t.x,t.y,8))throw Error('blocked QA point '+n+' '+where);Object.assign(game.player,t);game.flight=0;game.landing=null;game.boarding=null;lastWorldView=null;render();return this.state();},
       room(n,index=0){if(game.room)exitBuilding();const b=houses.filter(b=>b.zone===n&&b.enterable)[index];if(!b)throw Error('missing room');Object.assign(game.player,b.door);game.flight=0;game.landing=null;if(!enterBuilding(b))throw Error('room entry failed');render();return {name:b.name,theme:labRoomTheme(roomLayout(b),b.id),open:roomOpen(game.rx,game.ry,6)};},
+      roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
       roomInventory(){return houses.filter(b=>b.enterable).map(b=>({zone:b.zone,id:b.id,name:b.name}));},
       auditRoom(id){
         if(game.room)exitBuilding();const b=houses.find(b=>b.id===id&&b.enterable);if(!b)throw Error('missing room '+id);
