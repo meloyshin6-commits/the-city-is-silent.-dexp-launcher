@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r17', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r18', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -340,7 +340,7 @@ function fallenHuman(m,e){
 }
 // Native small world objects use the same depth buffer as characters and buildings.
 function lootModel(m,t){
- const {x,y}=t,k=t.kind||'supply';
+ const {x,y}=t,k=t.kind||'supply';if(k==='shelfLoot'){const z=t.z||9;box(m,x-2,y-1.5,4,3,z,1.3,'#b0a28b');box(m,x-1.5,y-.3,3,.6,z+1.3,.2,'#d2c6a8');return;}
  if(k==='cash'){box(m,x-3,y-2,6,4,0,1.2,'#a4a77b');box(m,x-1,y-2.1,2,4.2,1.2,.25,'#c8be95');return;}
  if(k==='med'){box(m,x-5,y-3.5,10,7,0,4,'#b1b9ac');box(m,x-2.5,y-.6,5,1.2,4,.2,'#a55b51');box(m,x-.6,y-2.5,1.2,5,4,.2,'#a55b51');return;}
  if(k==='intel'){box(m,x-4,y-3,8,6,0,.7,'#b0a184');for(let i=0;i<3;i++)box(m,x-2.5,y-1.8+i*1.6,5,.3,.7,.1,'#777365');return;}
@@ -529,8 +529,8 @@ function create(glCanvas,labelCanvas){
   }
   for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
   if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);
-  for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
-  for(const t of s.shots){beam(d,[t.x,t.y,15],[t.xx,t.yy,15],.40,'#ead19a');const q=Math.hypot(t.xx-t.x,t.yy-t.y);if(q>2){const dx=(t.xx-t.x)/q,dy=(t.yy-t.y)/q;beam(d,[t.x,t.y,15],[t.x+dx*3,t.y+dy*3,15],1.15,'#ffdf9e');}}
+  for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event'&&t.kind!=='hint')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
+  for(const t of s.shots){const dx=t.xx-t.x,dy=t.yy-t.y,q=Math.hypot(dx,dy);if(q<.01)continue;const age=1-Math.max(0,Math.min(1,(t.ttl??.1)/(t.duration??.13))),tip=Math.min(1,age*3+.25),tail=Math.max(0,tip-Math.min(.45,65/q));beam(d,[t.x+dx*tail,t.y+dy*tail,15],[t.x+dx*tip,t.y+dy*tip,15],.40,'#ead19a');if(age<.45)beam(d,[t.x,t.y,15],[t.x+dx/q*3,t.y+dy/q*3,15],1.15,'#ffdf9e');}
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/10});}
   // The same geometry writes light-space depth, then camera-space depth.
   gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);gl.viewport(0,0,1024,1024);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sp);gl.uniform2f(sfocus,cam.x,cam.y);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.0,1.0);
