@@ -72,6 +72,28 @@ jobs:
               assert.ok(afterMesh.position.x>beforeMesh.position.x,'mesh camera movement failed');
               const meshEnd=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
               assert.ok(meshEnd.active&&meshEnd.visible,JSON.stringify(meshEnd));assert.equal(meshEnd.stats.glError,0);
+              // Test the same renderer that actually draws the playable scene, not only the fallback.
+              const nativeState=async()=>{const s=await page.evaluate(()=>VarsDistrictQA.spatialStatus());assert.ok(s.active&&s.visible,JSON.stringify(s));assert.equal(s.stats.glError,0);return s;};
+              report.nativeControls=[await page.evaluate(()=>VarsDistrictQA.spatialControlAudit())];
+              assert.ok(report.nativeControls[0].pass);
+              report.nativeLinks=[];
+              for(let n=1;n<=9;n++)for(const back of [false,true]){
+                const result=await page.evaluate(({n,back})=>VarsDistrictQA.walkLink(n,back),{n,back});
+                assert.ok(result.pass,JSON.stringify(result));await nativeState();report.nativeLinks.push(result);
+              }
+              report.nativeRooms=[];
+              for(const [n,index] of [[1,0],[2,0],[3,6],[3,7],[3,8],[3,9],[3,10]]){
+                const result=await page.evaluate(({n,index})=>VarsDistrictQA.room(n,index),{n,index});assert.ok(result.open);
+                await nativeState();
+                const controls=await page.evaluate(()=>VarsDistrictQA.spatialControlAudit());
+                assert.ok(controls.inside&&controls.pass,JSON.stringify(controls));report.nativeRooms.push({n,index,result,controls});
+                await snap('native-room-'+n+'-'+index);
+              }
+              await page.evaluate(()=>VarsDistrictQA.start(1));
+              report.nativeStages=[];
+              for(let n=1;n<=9;n++){
+                const result=await page.evaluate(()=>VarsDistrictQA.advance());assert.ok(result.pass,JSON.stringify(result));await nativeState();report.nativeStages.push(result);
+              }
               await page.evaluate(()=>VarsDistrictQA.spatialPreview(false));
               await page.evaluate(()=>VarsDistrictQA.start(1));
               for(let n=1;n<=10;n++){

@@ -1116,14 +1116,15 @@
   const canvas = get('.gm-screen>canvas');
   let ctx = canvas.getContext('2d');
   // Developer-only candidate, same canonical game and simulation; no public second mode.
-  let spatialCandidate=false,spatialRenderer=null,spatialCanvas=null,spatialLabels=null,spatialFailure=null;
+  let spatialCandidate=false,spatialActive=false,spatialRenderer=null,spatialCanvas=null,spatialLabels=null,spatialFailure=null;
   function spatialVisible(on){
+    spatialActive=!!on;
     if(spatialCanvas)spatialCanvas.style.display=on?'block':'none';
     if(spatialLabels)spatialLabels.style.display=on?'block':'none';
     canvas.style.visibility=on?'hidden':'';
   }
   function renderSpatialCandidate(){
-    if(!spatialCandidate||!playing||!unifiedDistrict()||game.flight||game.landing||game.boarding||game.evacuating){spatialVisible(false);return false;}
+    if(!spatialCandidate||!playing||!unifiedDistrict()||game.flight||game.landing||game.boarding||game.evacuating||(game.room&&!roomWorldFrame())){spatialVisible(false);return false;}
     try{
       if(!spatialRenderer){
         spatialCanvas=document.createElement('canvas');spatialLabels=document.createElement('canvas');
@@ -3197,7 +3198,7 @@
     return {left,right:left+view,top:-top/ky,bottom:(height-top)/ky,offsetY:top,scale:k,scaleY:ky};
   }
   function outsideInfectedView(a,v=infectedView()){
-    if(spatialCandidate&&unifiedDistrict()&&globalThis.VarsWorldMesh){const f=roomWorldFrame(),p=f?roomWorldPoint(f):game.player,b=globalThis.VarsWorldMesh.bounds(globalThis.VarsWorldMesh.camera(p.x,p.y,width,height,worldCameraScale()));return a.x<b.left-100||a.x>b.right+100||a.y<b.top-100||a.y>b.bottom+100;}
+    if(spatialActive&&unifiedDistrict()&&globalThis.VarsWorldMesh){const f=roomWorldFrame(),p=f?roomWorldPoint(f):game.player,b=globalThis.VarsWorldMesh.bounds(globalThis.VarsWorldMesh.camera(p.x,p.y,width,height,worldCameraScale()));return a.x<b.left-100||a.x>b.right+100||a.y<b.top-100||a.y>b.bottom+100;}
     const clear=q=>{const pad=Math.max(100,110/q.scale);return a.x<q.left-pad||a.x>q.right+pad||a.y<q.top-pad||a.y>q.bottom+pad;};
     return clear(v)&&(!lastWorldView||clear(lastWorldView));
   }
@@ -3368,7 +3369,7 @@
     shoot(manualTarget(actual),actual);game.aimHeat=Math.min(1,burst+.20);
   }
   let aimAxis={x:0,y:0};
-  function fireManual(){if(firing!==null&&aimActive){const v=spatialCandidate&&unifiedDistrict()?spatialInput(aimAxis.x,aimAxis.y):{x:aimAxis.x,y:aimAxis.y/controlProjectionRatio()},a=Math.atan2(v.y,v.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
+  function fireManual(){if(firing!==null&&aimActive){const v=spatialActive&&unifiedDistrict()?spatialInput(aimAxis.x,aimAxis.y):{x:aimAxis.x,y:aimAxis.y/controlProjectionRatio()},a=Math.atan2(v.y,v.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
   function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(!target.boss&&!target.elite&&target.life>0&&crit&&anatomyVariant(target)==='limp'){beginStumble(target);}if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}advanceMajorBossPhase(target);target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
@@ -3449,7 +3450,7 @@
     game.time+=dt;game.travelLock=Math.max(0,(game.travelLock||0)-dt);game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
     const sx=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),sy=axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
-    const input=spatialCandidate&&unifiedDistrict()?spatialInput(sx,sy):{x:sx,y:sy/controlProjectionRatio()};
+    const input=spatialActive&&unifiedDistrict()?spatialInput(sx,sy):{x:sx,y:sy/controlProjectionRatio()};
     const dx=input.x,dy=input.y;
     const length=Math.hypot(dx,dy);
     if(game.boarding){
@@ -5409,6 +5410,15 @@ function paintInfectedBody(e,v,fallen=false){
       roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
       scaleAudit(){const factory=houses.filter(b=>b.zone===3&&/Литейный|Цех сборки|Проходная/.test(b.name)).map(b=>({name:b.name,height:buildingVisualHeight(b,0)}));const water=portWaterBounds();return {factory,water,waterBlocked:!!water&&!openAt(water.x+water.w/2,water.y+water.h/2,8),pass:factory.some(b=>b.height>=125&&b.height<=165)&&factory.every(b=>b.height<=165)&&!!water&&water.h>=170&&!openAt(water.x+water.w/2,water.y+water.h/2,8)};},
       dressingAudit(){const counts=authoredMap.zones.map(z=>({zone:z.level,count:districtDressing.filter(a=>a.zone===z.level).length}));const invalid=districtDressing.filter(a=>{const [x,y,w,h]=a.prop;return missionRoadEdge(x+w/2,y+h/2)<=Math.hypot(w,h)/2+22||openAt(x+w/2,y+h/2,3);});return {counts,total:districtDressing.length,invalid:invalid.length,pass:counts.every(z=>z.count>=8)&&invalid.length===0};},
+      spatialStatus(){return {active:spatialActive,requested:spatialCandidate,visible:spatialCanvas?.style.display==='block',failure:spatialFailure,stats:spatialRenderer?.stats()||null};},
+      spatialControlAudit(){
+        if(!spatialActive)throw Error('native renderer inactive');
+        const f=roomWorldFrame(),cam=VarsWorldMesh.camera(0,0,100,100,1),o=cam.project(0,0);
+        const errors=[[1,0],[0,1],[-1,0],[0,-1],[.6,-.8]].map(([x,y])=>{
+          const p=spatialInput(x,y),v=cam.project(p.x*(f?f.sx:1),p.y*(f?f.sy:1));return Math.hypot(v.x-o.x-x,v.y-o.y-y);
+        });
+        return {inside:!!f,error:Math.max(...errors),pass:Math.max(...errors)<1e-8};
+      },
       spatialPreview(on=true){spatialCandidate=!!on;spatialFailure=null;spatialVisible(false);render();return {active:spatialCandidate,visible:spatialCanvas?.style.display==='block',failure:spatialFailure,stats:spatialRenderer?.stats()||null};},
       roomInventory(){return houses.filter(b=>b.enterable).map(b=>({zone:b.zone,id:b.id,name:b.name}));},
       auditRoom(id){
