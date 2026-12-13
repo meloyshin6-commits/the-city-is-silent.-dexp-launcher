@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0028</title>
-  <meta name="vars-build" content="0.5.0-test+0028">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0029</title>
+  <meta name="vars-build" content="0.5.0-test+0029">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0028</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0029</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2436,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0028',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0029',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -4061,7 +4061,7 @@
     else{block(x,y,w,h,kind==='kiosk'?20:kind==='blockade'?9:13,kind==='kiosk'?'#7d7566':'#858276','#4b5350','#303a3a');ctx.strokeStyle='#a6a28c';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,w-6,h-6);if(kind==='kiosk'){ctx.fillStyle='#384b50';ctx.fillRect(x+6,y+h-10,w-12,7);}else if(kind==='blockade'){ctx.fillStyle='#b69f65';for(let i=5;i<w-5;i+=10)ctx.fillRect(x+i,y+h-4,4,3);}else{ctx.fillStyle='#323d3c';ctx.fillRect(x+w*.25,y+h*.3,w*.5,5);}}
     ctx.restore();
   }
-  function portWaterBounds(){if(!unifiedDistrict())return null;const z=districtZone(6);if(!z)return null;return {x:z.left+72,y:z.top-124,w:z.right-z.left-144,h:179};}
+  function portWaterBounds(){if(!unifiedDistrict())return null;const z=districtZone(6);if(!z)return null;return {x:z.left+72,y:z.top-124,w:z.right-z.left-332,h:179};}
   function paintPortWater(left,right){
     const q=portWaterBounds();if(!q||q.x+q.w<left||q.x>right)return;
     const {x,y,w,h}=q,shore=y+h;
@@ -5190,7 +5190,7 @@ function paintInfectedBody(e,v,fallen=false){
         return this.state();
       },
       state(){return {playing,unified:unifiedDistrict(),level:game.missionLevel,position:{x:game.player.x,y:game.player.y},worldWidth:worldEnd()+140,height:worldHeight,zones:authoredMap.zones?.length,buildings:houses.length,roadCount:authoredMap.roads.length,tiles:tileCache.size,projection:infectedView(),fps:perfSummary(),cache:missionCacheStats(),room:game.room?.name||null};},
-      landmark(n){if(game.room)exitBuilding();const z=districtZone(n);const b=n===3?houses.find(b=>b.zone===3&&b.name==='Литейный цех'):null;const water=n===6?portWaterBounds():null;const point=b?{x:b.x+b.w*.55,y:b.y+b.h+42}:water?{x:water.x+water.w*.5,y:water.y+water.h+28}:z.rescue;if(!openAt(point.x,point.y,8))throw Error('blocked landmark '+n);Object.assign(game.player,point);game.flight=0;game.landing=null;lastWorldView=null;render();return this.state();},
+      landmark(n){if(game.room)exitBuilding();const z=districtZone(n);const b=n===3?houses.find(b=>b.zone===3&&b.name==='Литейный цех'):null;const water=n===6?portWaterBounds():null;const target=b?{x:b.x+b.w*.55,y:b.y+b.h+42}:water?{x:water.x+water.w*.5,y:water.y+water.h+28}:z.rescue;const point=[0,12,-12,24,-24,48,-48].flatMap(dx=>[0,10,-10,20].map(dy=>({x:target.x+dx,y:target.y+dy}))).find(p=>openAt(p.x,p.y,8));if(!point)throw Error('blocked landmark '+n);Object.assign(game.player,point);game.flight=0;game.landing=null;lastWorldView=null;render();return this.state();},
       viewZone(n,where='rescue'){if(!unifiedDistrict())throw Error('world missing');if(game.room)exitBuilding();const z=districtZone(n);const t=z[where];if(!t||!openAt(t.x,t.y,8))throw Error('blocked QA point '+n+' '+where);Object.assign(game.player,t);game.flight=0;game.landing=null;game.boarding=null;lastWorldView=null;render();return this.state();},
       room(n,index=0){if(game.room)exitBuilding();const b=houses.filter(b=>b.zone===n&&b.enterable)[index];if(!b)throw Error('missing room');Object.assign(game.player,b.door);game.flight=0;game.landing=null;if(!enterBuilding(b))throw Error('room entry failed');render();return {name:b.name,theme:labRoomTheme(roomLayout(b),b.id),open:roomOpen(game.rx,game.ry,6)};},
       roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
