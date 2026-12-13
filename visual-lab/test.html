@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0014</title>
-  <meta name="vars-build" content="0.5.0-test+0014">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0015</title>
+  <meta name="vars-build" content="0.5.0-test+0015">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0014</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0015</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1091,7 +1091,7 @@
 #gorod-molchit .gm-minimap:not([aria-expanded="true"]){top:var(--safe-t);right:calc(var(--safe-r) + 42px);width:calc(var(--public-map-dock) - 48px);max-width:none}
 #gorod-molchit .gm-hud-top .gm-navigation{min-width:0;max-width:100%;justify-self:end}
 #gorod-molchit .gm-hud-top .gm-interact{margin-top:44px;justify-self:end}
-#gorod-molchit .gm-minimap[aria-expanded="true"]{z-index:30}
+#gorod-molchit .gm-minimap[aria-expanded="true"]{z-index:30;top:var(--safe-t);right:calc(var(--safe-r) + 42px);transform:none;width:clamp(112px,calc(var(--public-map-dock) + 8px),196px);max-width:36vw}
 #gorod-molchit .gm-menu>.gm-panel.gm-campaign{grid-template-rows:auto auto minmax(0,1fr) auto auto}
 #gorod-molchit .gm-campaign>.gm-map-tools{position:static;grid-column:1/-1;grid-row:4;display:flex;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
 #gorod-molchit .gm-campaign>.gm-map-tools button{min-height:26px;flex:0 1 auto;white-space:nowrap;padding:4px 8px}
@@ -1362,7 +1362,7 @@
           const x=Math.round(a[0]+dx*t/d-dy/d*(road.w/2+10)*side),y=Math.round(a[1]+dy*t/d+dx/d*(road.w/2+10)*side);
           if(Math.hypot(x-ox,y-oy)>=150||x<25||x>authoredMap.end-190||y<75||y>authoredMap.height-80||!missionLotFree(x,y,12)||missionLamps.some(p=>Math.hypot(x-p[0],y-p[1])<115)||authoredMap.buildings.some(q=>q[6]&&Math.hypot(x-q[8],y-q[9])<35))continue;
           const edge=missionRoadEdge(x,y);if(edge<8||edge>12||[[-4,0],[4,0],[0,-4],[0,4]].some(([u,v])=>missionRoadEdge(x+u,y+v)<4))continue;
-          const s=Math.hypot(x-ox,y-oy);if(s<score&&s<150){score=s;best=[x,y];}
+          const s=Math.hypot(x-ox,y-oy);if(s<score&&s<150){score=s;best=[x,y,dy/d*side,-dx/d*side,road.w];}
         }
       }if(best)missionLamps.push(best);
     }
@@ -2333,7 +2333,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0014',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0015',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -3823,14 +3823,14 @@
     // A handful of drifting leaves on the ground, not a full-screen particle system.
     for(let i=0;i<missionTrees.length;i++){const [x,y]=missionTrees[i];if(x<left-35||x>right+35||y<top-35||y>bottom+35)continue;const t=(lookTime*.15+i*.37)%1;ctx.save();ctx.globalAlpha=.55*Math.sin(t*Math.PI);oval(x+t*23-8,y-15+t*19,1.4,.7,'#a0996b');ctx.restore();}
   }
-  function paintGarageYard(){
-    for(const [x,y] of [[205,575],[630,1075],[1410,575],[1680,575],[950,545],[1470,1100],[1985,1170]]){
+  function paintGarageYard(offset=0){
+    for(const [lx,y] of [[205,575],[630,1075],[1410,575],[1680,575],[950,545],[1470,1100],[1985,1170]]){const x=lx+offset;
       if(!missionLotFree(x,y,16))continue;const k=hash(x*31+y);
       for(let i=0;i<7;i++){const a=hash(k+i*97);oval(x+a%34-17,y+(a>>>9)%19-9,4+a%10,2+a%4,'#25282555');}
       ctx.strokeStyle='#a5a28b80';ctx.lineWidth=1.2;ctx.strokeRect(x-20,y-10,40,20);
       for(const j of [-1,1]){ctx.fillStyle='#777064';ctx.fillRect(x+j*14-2,y-12,4,24);}
     }
-    for(const [x,y] of [[290,570],[1050,550],[1490,570],[1760,590],[725,1070],[1060,1045],[1440,1020],[1760,1050]]){
+    for(const [lx,y] of [[290,570],[1050,550],[1490,570],[1760,590],[725,1070],[1060,1045],[1440,1020],[1760,1050]]){const x=lx+offset;
       if(!missionLotFree(x,y,13))continue;for(let j=0;j<3;j++){oval(x,y-j*2,8,4,'#292e2e');oval(x,y-j*2-1,3.7,1.8,'#656760');}
       ctx.fillStyle='#49433a';ctx.fillRect(x+10,y-7,7,8);ctx.strokeStyle='#97917b';ctx.strokeRect(x+10,y-7,7,8);
     }
@@ -3868,7 +3868,22 @@
     }
   }
   function missionLampPower(x,y,t=lookTime){const seed=hash(x+y),first=x===missionLamps[0]?.[0]&&y===missionLamps[0]?.[1];if(seed%5===0&&!first)return 0;const faulty=first||seed%3===1,u=(t+seed%17*.19)%6;return faulty?(u<.12||u>.29&&u<.46||u>3.7&&u<4.1?.08:u<.7?.5:1):1;}
-  function drawMissionPole(x,y){ctx.save();ctx.fillStyle='#605e56';ctx.fillRect(x-4,y-3,8,5);const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-37,4,37);ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-36);ctx.quadraticCurveTo(x,y-42,x+9,y-41);ctx.stroke();ctx.fillStyle='#333b3c';ctx.fillRect(x+5,y-44,11,4);ctx.fillStyle='#85867b';ctx.fillRect(x+6,y-40,9,2);const power=missionLampPower(x,y);if(power>0){ctx.globalAlpha=power;if(profile.graphics!=='low'&&power>.1){ctx.globalCompositeOperation='screen';globalThis.VarsRoomLighting?.streetLamp(ctx,x+9,y-41,y,1);}ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(x+10,y-40,4,1.4,0,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  // Ground pools are rendered below vehicles and walls, not painted over facades.
+  function drawMissionLampPool(x,y,nx,ny,roadWidth){
+    const power=missionLampPower(x,y);if(power<=.08||profile.graphics==='low')return;
+    const strength=(labNight?1:.32)*power,reach=10+roadWidth*.34,rad=Math.max(24,roadWidth*.57);
+    ctx.save();ctx.translate(x+nx*reach,y+ny*reach);ctx.rotate(Math.atan2(ny,nx));ctx.scale(.82,1.22);ctx.globalCompositeOperation='screen';ctx.globalAlpha=strength;
+    const g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,'#efbf7588');g.addColorStop(.48,'#e6b36348');g.addColorStop(1,'#e6b36300');ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
+  }
+  function drawMissionPole(x,y,nx=1,ny=0){
+    ctx.save();const bx=x+nx*19,by=y-41+ny*19;
+    ctx.fillStyle='#605e56';ctx.fillRect(x-4,y-3,8,5);
+    const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-37,4,37);
+    ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-36);ctx.quadraticCurveTo(x,y-43,bx,by);ctx.stroke();
+    ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan2(ny,nx));ctx.fillStyle='#333b3c';ctx.fillRect(-5,-3,13,5);ctx.fillStyle='#85867b';ctx.fillRect(-3,1,9,2);const power=missionLampPower(x,y);
+    if(power>0){ctx.globalAlpha=power;ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(2,2,4,1.4,0,0,Math.PI*2);ctx.fill();}
+    ctx.restore();ctx.restore();
+  }
   function drawDistrictProp(x,y,w,h,kind){
     ctx.save();oval(x+w*.52,y+h,w*.57,Math.max(3,h*.25),'#121b1e68');
     if(kind==='fence'){
@@ -3956,7 +3971,7 @@
     // Actual playground equipment and courtyard planting, not empty rectangles.
     for(const [x,y] of [[595,585],[670,600],[790,690],[850,800]]){oval(x,y,12,5,'#14231b66');ctx.strokeStyle='#8c9180';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x-7,y-18);ctx.lineTo(x+7,y-18);ctx.lineTo(x+10,y);ctx.moveTo(x-7,y-18);ctx.lineTo(x+7,y-18);ctx.stroke();ctx.strokeStyle='#67574a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-3,y-18);ctx.lineTo(x-3,y-5);ctx.moveTo(x+3,y-18);ctx.lineTo(x+3,y-5);ctx.stroke();ctx.fillStyle='#8d795b';ctx.fillRect(x-4,y-6,8,3);}
     for(const [x,y] of [[575,720],[640,820],[805,610],[860,710],[300,700],[1400,580],[1665,1115]])for(let j=0;j<12;j++){const k=hash(x+y*19+j*31),xx=x+k%35-17,yy=y+(k>>>9)%23-11;if(roadEdge(xx,yy)<24||!missionLotFree(xx,yy,8))continue;oval(xx,yy,5+k%4,3+k%3,['#36483b','#475b40','#62704d'][j%3]);}
-    }else{if(authoredMap===mission02)paintGarageYard();for(const [x,y] of missionTrees){if(x<left-120||x>right+120)continue;paintGarageTreeBed(x,y);const k=hash(x+y*37);missionTree(x,y,k,.84+(k%7)*.065,'shadow');}}
+    }else{const garage=unifiedDistrict()?districtZone(2):null;if(authoredMap===mission02)paintGarageYard();else if(garage&&garage.left<=right&&garage.right>=left)paintGarageYard(garage.offset);for(const [x,y] of missionTrees){if(x<left-120||x>right+120)continue;paintGarageTreeBed(x,y);const k=hash(x+y*37);missionTree(x,y,k,.84+(k%7)*.065,'shadow');}}
     paintMissionStreetStories(left,right);
     // Permanent environmental casualties are decorative, never living enemies or rewards.
     for(const [x,y,angle] of authoredMap.bodies){if(x<left-30||x>right+30||!missionLotFree(x,y,13)||[crate,survivor,supply,exit].some(p=>distance(p,{x,y})<25))continue;ctx.save();ctx.translate(x,y);ctx.rotate(angle);oval(0,2,16,6,'#39272565');oval(-5,1,7,3,'#532f2c88');ctx.fillStyle='#2d3335';ctx.fillRect(-5,-4,12,8);ctx.strokeStyle='#45494a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(5,-2);ctx.lineTo(12,-5);ctx.moveTo(5,2);ctx.lineTo(14,4);ctx.moveTo(-2,-3);ctx.lineTo(-6,-10);ctx.moveTo(-2,3);ctx.lineTo(-9,7);ctx.stroke();oval(-9,0,3.8,3.4,'#908679');ctx.restore();}
@@ -4131,7 +4146,7 @@
     const show=playing&&wideMission()&&!eventMode&&!game.room&&!game.flight&&!game.landing&&!game.boarding&&!game.evacuating;
     miniMap.hidden=!show;if(!show){if(miniMap.getAttribute('aria-expanded')==='true')setMinimapExpanded(false);return;}
     if(game.time-miniMapLast<.10)return;miniMapLast=game.time;
-    const w=miniMap.width,h=miniMap.height,p=game.player,expanded=miniMap.getAttribute('aria-expanded')==='true',span=expanded?2400:820,k=w/span,ox=w/2-p.x*k,oy=h/2-p.y*k,X=x=>ox+x*k,Y=y=>oy+y*k;
+    const w=miniMap.width,h=miniMap.height,p=game.player,expanded=miniMap.getAttribute('aria-expanded')==='true',span=expanded?1200:820,k=w/span,ox=w/2-p.x*k,oy=h/2-p.y*k,X=x=>ox+x*k,Y=y=>oy+y*k;
     const left=p.x-span/2,right=p.x+span/2,top=p.y-h/(2*k),bottom=p.y+h/(2*k);
     const g=miniMap.getContext('2d');g.fillStyle='#101819';g.fillRect(0,0,w,h);
     const bounds=(x,y,bw,bh)=>x+bw>=left&&x<=right&&y+bh>=top&&y<=bottom;
@@ -4147,7 +4162,7 @@
     const t=game.minimapTarget||(game.stage===0?crate:game.stage===1?survivor:exit);
     if(t){const tx=X(t.x),ty=Y(t.y),dx=tx-w/2,dy=ty-h/2,f=Math.min(1,(w/2-28)/Math.max(1,Math.abs(dx)),(h/2-35)/Math.max(1,Math.abs(dy))),gx=w/2+dx*f,gy=h/2+dy*f;g.save();g.translate(gx,gy);g.fillStyle='#efc879';g.strokeStyle='#17221f';g.lineWidth=3;g.beginPath();if(f<1){g.rotate(Math.atan2(dy,dx));g.moveTo(12,0);g.lineTo(-8,-7);g.lineTo(-8,7);}else{g.moveTo(0,-9);g.lineTo(9,0);g.lineTo(0,9);g.lineTo(-9,0);}g.closePath();g.fill();g.stroke();g.restore();}
     g.save();g.translate(w/2,h/2);g.rotate(p.angle||0);g.fillStyle='#b1f7e5';g.strokeStyle='#142724';g.lineWidth=3;g.beginPath();g.moveTo(15,0);g.lineTo(-9,-9);g.lineTo(-4,0);g.lineTo(-9,9);g.closePath();g.fill();g.stroke();g.restore();
-    g.fillStyle='#111a1be8';g.fillRect(0,0,w,35);g.fillRect(0,h-36,w,36);g.fillStyle='#e0e7dd';g.font='600 20px system-ui';g.textAlign='left';g.fillText('СЕВЕР ↑',12,25);g.textAlign='right';g.fillText('СЕКТОР '+String(game.missionLevel).padStart(2,'0'),w-12,25);
+    g.fillStyle='#111a1be8';g.fillRect(0,0,w,35);g.fillRect(0,h-36,w,36);g.fillStyle='#e0e7dd';g.font='600 20px system-ui';g.textAlign='left';g.fillText('СЕВЕР ↑',12,25);g.textAlign='right';const here=unifiedDistrict()?authoredMap.zones.find(z=>p.x>=z.left&&p.x<=z.right):null;g.fillText(unifiedDistrict()&&!here?'ПЕРЕХОД':'ЗОНА '+String(here?.level??game.missionLevel).padStart(2,'0'),w-12,25);
     g.textAlign='left';g.fillStyle='#efc879';g.fillText(t?'ЦЕЛЬ '+Math.ceil(Math.hypot(t.x-p.x,t.y-p.y)/10)+' м':'РАЙОН',12,h-12);g.textAlign='right';g.fillStyle='#e0e7dd';g.fillText(expanded?'−':'＋',w-13,h-10);
   }
   function render(){
@@ -4170,7 +4185,7 @@
     if(playing&&wideMission())missionOuterWorld();
     for(let tile=first;tile<=last;tile++)drawCachedTile(tile,district,theme,chapter,p);
     if(playing&&wideMission()){const edge=worldEnd()+140;missionFence(19,55,edge,55);missionFence(19,worldBottom(),edge,worldBottom());missionFence(19,55,19,worldBottom());missionFence(edge,55,edge,worldBottom());}
-    const depth=[];const worldDepth=wideMission();if(worldDepth)for(const [x,y] of missionLamps){if(x<camera-55||x>camera+view+55||y*scaleY+cameraY<-45||(y-48)*scaleY+cameraY>height+50)continue;depth.push({y,draw:()=>drawMissionPole(x,y)});}
+    const depth=[];const worldDepth=wideMission();if(worldDepth)for(const [x,y,nx=1,ny=0,rw=88] of missionLamps){if(x<camera-130||x>camera+view+130||y*scaleY+cameraY<-130||(y-48)*scaleY+cameraY>height+130)continue;drawMissionLampPool(x,y,nx,ny,rw);depth.push({y,draw:()=>drawMissionPole(x,y,nx,ny)});}
     for(const [x,y,w,h,color,kind] of roadCars){
       if(x+w<camera-80||x>camera+view+80||(wideMission()&&(y+h)*scaleY+cameraY<-80)||(wideMission()&&y*scaleY+cameraY>height+100))continue;
       const draw=()=>{if(kind?.startsWith('prop:')){drawDistrictProp(x,y,w,h,kind.slice(5));}else if(kind==='blockade'){
