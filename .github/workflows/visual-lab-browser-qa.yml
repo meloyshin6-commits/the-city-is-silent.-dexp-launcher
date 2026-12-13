@@ -59,7 +59,7 @@ jobs:
                 report.rooms.push(result);assert.ok(result.open);await page.waitForTimeout(450);await snap('room-'+n+'-'+index);
               }
               report.roof=await page.evaluate(()=>VarsDistrictQA.roofAudit());assert.ok(report.roof.pass);
-              report.camera=await page.evaluate(()=>VarsDistrictQA.projectionAudit());assert.ok(report.camera.pass,JSON.stringify(report.camera));
+              assert.equal(start.projection.matrix,undefined,'rejected affine camera must not be active');
               report.scale=await page.evaluate(()=>VarsDistrictQA.scaleAudit());assert.ok(report.scale.pass,JSON.stringify(report.scale));
               for(const n of [3,6]){
                 await page.evaluate(n=>VarsDistrictQA.landmark(n),n);
