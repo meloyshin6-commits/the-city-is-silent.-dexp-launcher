@@ -58,6 +58,16 @@ jobs:
                 const result=await page.evaluate(({n,index})=>VarsDistrictQA.room(n,index),{n,index});
                 report.rooms.push(result);assert.ok(result.open);await snap('room-'+n+'-'+index);
               }
+              const inventory=await page.evaluate(()=>VarsDistrictQA.roomInventory());
+              report.allRooms=[];report.roomFailures=[];
+              assert.ok(inventory.length>=55,'room inventory incomplete');
+              for(const {id,zone,name} of inventory){
+                try{
+                  const result=await page.evaluate(id=>VarsDistrictQA.auditRoom(id),id);
+                  report.allRooms.push(result);if(!result.pass)report.roomFailures.push({id,zone,name,result});
+                }catch(e){report.roomFailures.push({id,zone,name,error:String(e)});}
+              }
+              assert.equal(report.roomFailures.length,0,JSON.stringify(report.roomFailures));
               await page.evaluate(()=>VarsDistrictQA.start(1));
               for(let n=1;n<=9;n++){
                 const result=await page.evaluate(()=>VarsDistrictQA.advance());
