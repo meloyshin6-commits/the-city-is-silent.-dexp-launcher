@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0029</title>
-  <meta name="vars-build" content="0.5.0-test+0029">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0030</title>
+  <meta name="vars-build" content="0.5.0-test+0030">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0029</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0030</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1417,7 +1417,7 @@
   }
   let worldHeight=570;
   const wideMission=()=>authoredMap!==null;
-  const worldActorScale=()=>wideMission()&&playing&&!game?.room&&!cinematic ? 0.78 : 1;
+  const worldActorScale=()=>wideMission()&&playing&&(!game?.room||unifiedDistrict())&&!cinematic ? 0.78 : 1;
   const gateY=()=>wideMission()?exit.y:290;
   const gateTop=()=>wideMission()?gateY()-68:230;
   const gateBottom=()=>wideMission()?gateY()+68:365;
@@ -2436,7 +2436,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0029',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0030',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -3066,7 +3066,7 @@
   const baseCameraScale=()=>Math.max(.66,Math.min(1.22,height/440));
   // The tilted world plane and vertical architecture use separate scales.
   // Physics remains in unprojected XY; input and visibility use the same ground transform.
-  const DISTRICT_VIEW={ground:.49,roomGround:.68,zoom:1.40};
+  const DISTRICT_VIEW={ground:.60,roomGround:.68,zoom:1.40};
   const worldCameraScale=()=>baseCameraScale()*(wideMission()&&playing?(unifiedDistrict()?DISTRICT_VIEW.zoom:1.24):1);
   // Map the existing room coordinates into the authored footprint. Keep the legacy
   // view for non-campaign maps or door geometry that does not match the room's south exit.
@@ -3536,8 +3536,8 @@
     if((b.zone===2||authoredMap===mission02)&&b.id>=9100)return Math.max(25,b.z*1.6);
     if(wideMission()&&b.id>=9000&&b.id<9100)return b.style===0?(b.z>=24?155:105):b.style===3?58:Math.max(32,b.z*2.7);
     // Human-scale industrial hierarchy: gatehouses remain low; halls and terminal structures dominate.
-    if(unifiedDistrict()&&b.zone===3){if(/Литейный|Цех сборки/.test(b.name))return 250;if(/Котельная/.test(b.name))return 215;if(/Механический|Погрузочный|Логистический/.test(b.name))return 185;if(/Склад металла|Ангар/.test(b.name))return 135;}
-    if(unifiedDistrict()&&b.zone===6&&/Терминал|Крановое депо/.test(b.name))return 145;
+    if(unifiedDistrict()&&b.zone===3){if(/Литейный|Цех сборки/.test(b.name))return 125;if(/Котельная/.test(b.name))return 115;if(/Механический|Погрузочный|Логистический/.test(b.name))return 95;if(/Склад металла|Ангар/.test(b.name))return 78;}
+    if(unifiedDistrict()&&b.zone===6&&/Терминал|Крановое депо/.test(b.name))return 92;
     const f=factors[district]||2;
     return Math.round(Math.min(95,Math.max(b.z+10,b.z*f+(hash(b.id+district*991)%12))));
   }
@@ -4002,10 +4002,10 @@
     const g=ctx.createRadialGradient(0,0,0,0,0,rad);g.addColorStop(0,'#efbf7588');g.addColorStop(.48,'#e6b36348');g.addColorStop(1,'#e6b36300');ctx.fillStyle=g;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
   }
   function drawMissionPole(x,y,nx=1,ny=0){
-    ctx.save();const bx=x+nx*19,by=y-41+ny*19;
+    ctx.save();const rise=unifiedDistrict()?1/DISTRICT_VIEW.ground:1,bx=x+nx*13,by=y-32*rise+ny*13;
     ctx.fillStyle='#605e56';ctx.fillRect(x-4,y-3,8,5);
-    const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-37,4,37);
-    ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-36);ctx.quadraticCurveTo(x,y-43,bx,by);ctx.stroke();
+    const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-29*rise,4,29*rise);
+    ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-28*rise);ctx.quadraticCurveTo(x,y-34*rise,bx,by);ctx.stroke();
     ctx.save();ctx.translate(bx,by);ctx.rotate(Math.atan2(ny,nx));ctx.fillStyle='#333b3c';ctx.fillRect(-5,-3,13,5);ctx.fillStyle='#85867b';ctx.fillRect(-3,1,9,2);const power=missionLampPower(x,y);
     if(power>0){ctx.globalAlpha=power;ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(2,2,4,1.4,0,0,Math.PI*2);ctx.fill();}
     ctx.restore();ctx.restore();
@@ -4350,7 +4350,7 @@
     const name=String(b.name||''),residential=/жилой|квартир|дом|корпус|общежит/i.test(name),technical=/связь|штаб|администра|диспетчер|радио|станци/i.test(name);
     const seed=hash(b.id*193+17);if(!technical&&(!residential||seed%3!==0))return;
     const x=b.x+z*.2+b.w*(.28+(seed%35)/100),y=b.y-z*.56+b.h*.34;
-    ctx.save();ctx.strokeStyle='#303b3b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-15);ctx.stroke();
+    ctx.save();ctx.translate(x,y);ctx.scale(1,unifiedDistrict()?1/DISTRICT_VIEW.ground:1);ctx.translate(-x,-y);ctx.strokeStyle='#303b3b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-15);ctx.stroke();
     ctx.strokeStyle='#9da49a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-16);ctx.moveTo(x-7,y-14);ctx.lineTo(x+7,y-18);ctx.moveTo(x-5,y-9);ctx.lineTo(x+5,y-12);ctx.stroke();
     ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y-11);ctx.lineTo(x-5,y);ctx.moveTo(x,y-11);ctx.lineTo(x+5,y);ctx.stroke();ctx.restore();
   }
@@ -4687,8 +4687,16 @@
           if(entry.kind==='furniture')labRoomFurniture(entry.o,key,roomId,entry.i);
           else if(entry.kind==='loot'){const site=entry.site;if(site.source){const x=site.visualX,y=site.visualY;if(key==='pharmacy'){for(const dx of [-5,3]){ctx.fillStyle='#d0d6c9';ctx.fillRect(x+dx,y-4,6,8);ctx.fillStyle='#a96d62';ctx.fillRect(x+dx+1,y-1,4,2);ctx.strokeStyle='#475c58';ctx.lineWidth=.5;ctx.strokeRect(x+dx,y-4,6,8);}}else{ctx.fillStyle='#b8a48a';ctx.fillRect(x-6,y-4,12,8);ctx.strokeStyle='#4a4034';ctx.lineWidth=.7;ctx.strokeRect(x-6,y-4,12,8);ctx.fillStyle='#6e604a';ctx.fillRect(x-6,y,12,1);}}else labIndoorCrate(site.x,site.y,labLootKind(lootContents(roomId).name));}
           else if(entry.kind==='fallen')drawFallen(entry.e);
-          else if(entry.kind==='enemy')drawInfected(entry.e);
-          else actor(game.rx,game.ry,p.angle,'player',p.walk,p.gait,p.recoil);
+          else if(entry.kind==='enemy'||entry.kind==='player'){
+            // Room furniture is authored in local coordinates; humans retain their outdoor world size.
+            const e=entry.kind==='enemy'?entry.e:{x:game.rx,y:game.ry,angle:p.angle};
+            if(frame){ctx.save();try{ctx.translate(e.x,e.y);ctx.scale(1/frame.sx,1/frame.sy);
+              const worldAngle=a=>Math.atan2(Math.sin(a)*frame.sy,Math.cos(a)*frame.sx);
+              if(entry.kind==='enemy')drawInfected({...e,x:0,y:0,angle:worldAngle(e.angle||0),visualAngle:worldAngle(e.visualAngle??e.angle??0)});
+              else {ctx.scale(worldActorScale(),worldActorScale());drawPlayer(0,0,worldAngle(p.visualAngle??p.angle),p.walk,p.gait,p.recoil);}
+            }finally{ctx.restore();}}else if(entry.kind==='enemy')drawInfected(e);
+            else actor(e.x,e.y,p.angle,'player',p.walk,p.gait,p.recoil);
+          }
         }
         if(enhancedVisuals())labRoomLighting(room);
         for(const shot of game.roomShots)renderPlayerShot(shot);
@@ -5194,7 +5202,7 @@ function paintInfectedBody(e,v,fallen=false){
       viewZone(n,where='rescue'){if(!unifiedDistrict())throw Error('world missing');if(game.room)exitBuilding();const z=districtZone(n);const t=z[where];if(!t||!openAt(t.x,t.y,8))throw Error('blocked QA point '+n+' '+where);Object.assign(game.player,t);game.flight=0;game.landing=null;game.boarding=null;lastWorldView=null;render();return this.state();},
       room(n,index=0){if(game.room)exitBuilding();const b=houses.filter(b=>b.zone===n&&b.enterable)[index];if(!b)throw Error('missing room');Object.assign(game.player,b.door);game.flight=0;game.landing=null;if(!enterBuilding(b))throw Error('room entry failed');render();return {name:b.name,theme:labRoomTheme(roomLayout(b),b.id),open:roomOpen(game.rx,game.ry,6)};},
       roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
-      scaleAudit(){const factory=houses.filter(b=>b.zone===3&&/Литейный|Цех сборки|Проходная/.test(b.name)).map(b=>({name:b.name,height:buildingVisualHeight(b,0)}));const water=portWaterBounds();return {factory,water,waterBlocked:!!water&&!openAt(water.x+water.w/2,water.y+water.h/2,8),pass:factory.some(b=>b.height>300)&&!!water&&water.h>=170&&!openAt(water.x+water.w/2,water.y+water.h/2,8)};},
+      scaleAudit(){const factory=houses.filter(b=>b.zone===3&&/Литейный|Цех сборки|Проходная/.test(b.name)).map(b=>({name:b.name,height:buildingVisualHeight(b,0)}));const water=portWaterBounds();return {factory,water,waterBlocked:!!water&&!openAt(water.x+water.w/2,water.y+water.h/2,8),pass:factory.some(b=>b.height>=125&&b.height<=165)&&factory.every(b=>b.height<=165)&&!!water&&water.h>=170&&!openAt(water.x+water.w/2,water.y+water.h/2,8)};},
       roomInventory(){return houses.filter(b=>b.enterable).map(b=>({zone:b.zone,id:b.id,name:b.name}));},
       auditRoom(id){
         if(game.room)exitBuilding();const b=houses.find(b=>b.id===id&&b.enterable);if(!b)throw Error('missing room '+id);
