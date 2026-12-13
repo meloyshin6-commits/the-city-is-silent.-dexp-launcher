@@ -32,6 +32,11 @@ function extract(root,parts,scale,minY){
   offset+=count;geo.dispose();
  }
  if(!offset||!indices.length)throw Error('Empty rig geometry');if(!verts.every(Number.isFinite))throw Error('Non-finite baked vertex attributes');
+ // A clip may carry vertical root offsets. Anchor the supporting foot
+ // independently per pose, keeping relative lift of the swinging leg.
+ let ground=Infinity;
+ for(let i=2;i<verts.length;i+=10)ground=Math.min(ground,verts[i]);
+ for(let i=2;i<verts.length;i+=10)verts[i]-=ground;
  return {v:new Float32Array(verts),indices:new Uint32Array(indices)};
 }
 async function load(name,entry){
@@ -41,10 +46,15 @@ async function load(name,entry){
   const parts=[];root.traverse(o=>{if(o.isMesh&&o.geometry?.getAttribute('position')){const count=o.geometry.getAttribute('position').count;parts.push({o,count,col:colors(o,count)});}});
   if(!parts.some(p=>p.o.isSkinnedMesh)||!data.animations.length)throw Error('Missing skeleton or animation');
   const count=parts.reduce((n,p)=>n+p.count,0);if(count>65000)throw Error('Rig exceeds mobile vertex budget: '+count);
-  const mixer=new T.AnimationMixer(root),find=k=>data.animations.find(c=>c.name.toLowerCase()===k)||data.animations.find(c=>c.name.toLowerCase().includes(k)),idle=find('idle')||data.animations[0],walk=find('walk')||find('run')||idle,attack=find('attack')||idle;
+  const mixer=new T.AnimationMixer(root),find=k=>data.animations.find(c=>c.name.toLowerCase()===k)||data.animations.find(c=>c.name.toLowerCase().includes(k)),idle=find('idle')||data.animations[0],walk=find('walk')||find('run')||idle,attack=find('attack'),run=find('run'),fall=find('death');
   const pose=(clip,t)=>{mixer.stopAllAction();const a=mixer.clipAction(clip);a.reset().play();mixer.setTime(Math.max(0,Math.min(clip.duration*.99,t*clip.duration)));return extract(root,parts,(name==='zombie-woman'?24:26)/height,box.min.y);};
-  const poses={idle:[pose(idle,.12)],walk:[0,1/6,2/6,3/6,4/6,5/6].map(t=>pose(walk,t)),attack:[pose(attack,.18),pose(attack,.40),pose(attack,.69)]};
-  models.set(name,poses);entry.loaded=true;entry.poses=10;entry.vertices=count;entry.clips=[idle.name,walk.name,attack.name];mixer.stopAllAction();
+  const cycle=clip=>Array.from({length:6},(_,i)=>pose(clip,i/6));
+  const poses={idle:[pose(idle,.12)],walk:cycle(walk)};
+  if(name==='soldier'&&run)poses.run=cycle(run);
+  if(attack)poses.attack=[.18,.40,.69].map(t=>pose(attack,t));
+  if(fall)poses.fall=[.18,.38,.65,.94].map(t=>pose(fall,t));
+  models.set(name,poses);entry.loaded=true;entry.poses=Object.values(poses).flat().length;
+  entry.vertices=count;entry.clips=Object.keys(poses);mixer.stopAllAction();
   root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material]){mat?.map?.dispose();mat?.dispose();}}});
  }catch(e){entry.error=String(e);}
 }
@@ -52,10 +62,44 @@ export const ready=(async()=>{for(let i=0;i<names.length;i++){await load(names[i
 export function getStatus(){return status.map(e=>({...e}));}
 export function select(e){
  const seed=Math.abs(e.visualSeed??e.residentId??Math.round(e.x*31+e.y*17)),name=e.kind==='player'||e.kind==='ally'||e.type==='armored'?'soldier':names[1+seed%3];
+ if(e.stumble>0&&e.kind==='infected'&&name==='soldier')return null;
  if(e.injury==='oneArm'||e.injury==='oneLeg'||e.injury==='crawl')return null;
  const p=models.get(name);if(!p)return null;
- const attacking=!!e.melee||e.attack>0,walking=(e.gait||e.motion||0)>.12,key=attacking?'attack':walking?'walk':'idle';
+ const weight=Math.min(1,Math.max(0,e.gait||e.motion||0));
+ // A live stumble plays the collapse forward, rests, then reverses
+ // during recovery. Its duration is owned by the existing simulation.
+ if(e.stumble>0&&p.fall){
+  const t=Math.max(0,Math.min(1,(1.35-e.stumble)/.31,e.stumble/.51));
+  const f=t*t*(3-2*t)*4,i=Math.floor(f);
+  return {first:i?p.fall[i-1]:p.idle[0],second:p.fall[Math.min(3,i)],blend:f-i};
+ }
+ const attacking=!!p.attack&&(!!e.melee||e.attack>0);
+ const walking=weight>.01,key=attacking?'attack':walking?(e.running&&p.run?'run':'walk'):'idle';
  const raw=attacking?Math.max(0,Math.min(2,(e.melee?.elapsed||0)*7)):walking?(((e.walk||0)*3/Math.PI%6)+6)%6:0;
  const phase=Math.floor(raw),next=attacking?Math.min(2,phase+1):walking?(phase+1)%6:0;
+ if(walking&&!attacking&&weight<1)return {first:p.idle[0],second:p[key][(phase+Math.round(raw-phase))%6],blend:weight*weight*(3-2*weight)};
  return {first:p[key][phase],second:p[key][next],blend:raw-phase};
+}
+
+// Exact bottom of the interpolated mesh. A vertex higher at both endpoints
+// cannot be the supporting point. Cache only the non-dominated pairs.
+const supports=new WeakMap();
+export function groundOffset({first,second,blend}){
+ if(!blend||first===second)return 0;
+ if(!supports.has(first))supports.set(first,new WeakMap());
+ const cache=supports.get(first);
+ let pairs=cache.get(second);
+ if(!pairs){
+  pairs=[];
+  outer:for(let i=2;i<first.v.length;i+=10){
+   const a=first.v[i],b=second.v[i];
+   for(let j=0;j<pairs.length;j+=2)if(pairs[j]<=a&&pairs[j+1]<=b)continue outer;
+   for(let j=pairs.length-2;j>=0;j-=2)if(pairs[j]>=a&&pairs[j+1]>=b)pairs.splice(j,2);
+   pairs.push(a,b);
+  }
+  cache.set(second,pairs);
+ }
+ let z=Infinity;
+ for(let j=0;j<pairs.length;j+=2)z=Math.min(z,pairs[j]*(1-blend)+pairs[j+1]*blend);
+ return z;
 }
