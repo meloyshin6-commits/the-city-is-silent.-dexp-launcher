@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0007</title>
+  <title>The City Is Silent — 0.5.0 TEST · Build 0008</title>
   <meta name="vars-build" content="0.5.0-test+0006">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0007</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0008</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -2583,6 +2583,40 @@
   }
   let game, playing=false, lastTime=0, lookTime=0, width=0, height=0, scale=1, camera=0, cameraY=0, ratio=1, firing=null, drag=null, axis={x:0,y:0};
 
+  // A connected district keeps previously visited operations in memory until this run ends.
+  const districtVisits=new Map();
+  function linkedOperation(level=game?.missionLevel){return !eventMode&&Number.isInteger(level)&&level>=1&&level<10&&!!(level<=2||globalThis.VarsCampaignMaps?.[level])&&!!(level+1<=2||globalThis.VarsCampaignMaps?.[level+1]);}
+  function travelDirection(dx,dy){if(!wideMission()||eventMode||game.room||game.flight||game.landing||game.boarding||game.evacuating||game.travelLock>0)return 0;const p=game.player;if(dx<-.12&&Math.abs(dx)>=Math.abs(dy)*.6&&districtVisits.has(game.missionLevel-1)&&distance(p,authoredMap.start)<36)return -1;if(linkedOperation()&&game.gate.open&&game.stage===2&&distance(p,exit)<23&&(!game.ally||distance(game.ally,exit)<52))return 1;return 0;}
+  function carryFieldPlayer(g){return {hp:g.player.hp,clip:g.clip,reserve:g.reserve,magByGun:{...g.magByGun},secondary:g.secondary,reload:g.reload,cooldown:g.cooldown,stimTime:g.stimTime,dashTime:g.dashTime,dashCooldown:g.dashCooldown,hit:g.hit};}
+  function applyFieldPlayer(g,c){g.player.hp=Math.min(g.maxHp,c.hp);for(const k of ['clip','reserve','magByGun','secondary','reload','cooldown','stimTime','dashTime','dashCooldown','hit'])g[k]=c[k];}
+  function bankRevisitedField(g){if(!g.rewardSettled)return;profile.xp+=g.fieldXP||0;profile.totalXp+=g.fieldXP||0;profile.stats.kills+=g.rewardKills||0;profile.stats.rooms+=g.roomsSearched||0;profile.coins+=Math.round((g.fieldCoins||0)*(g.repeatRun?1:difficulties[g.difficulty||0][2]));profile.crystals+=g.fieldGems||0;for(const [k,n] of Object.entries(g.fieldResources||{}))resourceAdd(k,n);for(const [k,n] of Object.entries(g.fieldCrates||{}))grantCrate(k,n);g.fieldCoins=g.fieldGems=g.fieldXP=g.rewardKills=g.roomsSearched=0;g.fieldResources={};g.fieldCrates={};save();}
+  function travelOperation(dir){
+    const old=game,next=old.missionLevel+dir;if(dir!==1&&dir!==-1||next<1||next>10||!wideMission()||eventMode||old.room||old.flight||old.landing||old.boarding||old.evacuating)return false;
+    if(dir<0&&!districtVisits.has(next)||dir>0&&(!linkedOperation()||!old.gate.open||old.stage!==2))return false;
+    const carry=carryFieldPlayer(old),stored=districtVisits.get(next);
+    release();
+    if(dir>0&&!old.rewardSettled){showMenu(true);old.rewardKills=0;old.roomsSearched=0;old.ally=null;old.trail=[];}
+    else if(old.rewardSettled)bankRevisitedField(old);
+    districtVisits.set(old.missionLevel,old);
+    playing=false;selectedLevel=next;reset();
+    if(stored){game=stored;game.nav=null;game.navBuild=null;game.navTimer=0;for(const e of game.people){e.route=null;e.routeTarget=null;}}
+    game.flight=0;game.landing=null;game.boarding=null;game.evacuating=false;game.travelLock=.9;game.room=null;game.roomShots=[];game.shots=[];game.helperShots=[];game.particles=[];game.doorCooldown=.6;
+    playing=true;
+    const anchor=dir>0?authoredMap.start:exit;
+    const offsets=dir>0?[0,16,28,40,-16]:[-38,-52,-24,0,16];
+    let arrival=null;for(const x of offsets){for(const y of [0,12,-12,24,-24])if(openAt(anchor.x+x,anchor.y+y,8)){arrival={x:anchor.x+x,y:anchor.y+y};break;}if(arrival)break;}
+    Object.assign(game.player,arrival||anchor,{angle:dir>0?0:Math.PI,visualAngle:dir>0?0:Math.PI});
+    if(game.ally){Object.assign(game.ally,game.player);game.trail=[{x:game.player.x,y:game.player.y}];}
+    applyFieldPlayer(game,carry);
+    if(!stored)seedMissionPopulation();
+    districtVisits.set(next,game);
+    screen.dataset.scene='playing';menu.hidden=true;hud.hidden=false;panel.hidden=true;loading.hidden=true;interact.hidden=true;
+    for(const q of ['.gm-chapter-card','.gm-tutorial','[data-feedback]','[data-target-direction]'])get(q).hidden=true;
+    game.chapterTimer=game.tipTimer=game.feedbackTimer=0;
+    get('[data-weapon-icon]').innerHTML=art(profile.gun);get('[data-weapon-name]').textContent=profile.gun.toUpperCase();hudText(hp,String(game.player.hp));hudText(ammo,game.clip+' / '+game.reserve);refreshWallet();refreshAd();updateActionBar();lastTime=0;lastRender=0;
+    setMission(game.stage===0?'Припасы':game.stage===1?cfg().task.title:game.gate.open?'Переход':'Блокпост',stored?'Возвращение в знакомую часть района.':'Новая часть района. Проверь ближайшие припасы.');
+    chapterCard('РАЙОН 01 · '+String(next).padStart(2,'0'),authoredMap.name||cfg().task.title,stored?'Возвращение':'Пеший переход',1.5);save();return true;
+  }
   function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();missionTerrainSeams.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
     game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:maxHealthAt(),player:{x:wideMission()?authoredMap.start.x:105,y:wideMission()?authoredMap.start.y:300,angle:0,hp:maxHealthAt()},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
@@ -2661,7 +2695,7 @@
   function start(){
     if(screen.dataset.scene==='loading'||playing||cinematic||!get('.gm-name-gate').hidden) return;
     if(!developerCampaignAccess&&!eventMode&&(selectedLevel<1||selectedLevel>campaignAccessLimit())){showLevels(profile.unlocked);return;}
-    if(!developerCampaignAccess&&!eventMode&&!storySeen(0)){playCinematic(0,start);return;}
+    if(!developerCampaignAccess&&!eventMode&&!storySeen(0)){playCinematic(0,start);return;}districtVisits.clear();
     try{
       const Audio=window.AudioContext||window.webkitAudioContext;
       if(Audio && !sound)sound=new Audio();
@@ -2978,7 +3012,7 @@
     if(game.stage!==2||g.open)return;
     if(wideMission()&&!eventMode){
       if(!g.active&&distance(p,{x:g.x-40,y:gateY()})<280){g.active=true;game.reserve+=Math.ceil(bossCfg().hp/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;tutorial('gate','БЛОКПОСТ','Уничтожь босса. На финальной операции отбей подкрепление.');transmit('Задание выполнено. Уничтожь босса у ворот.');}
-      if(g.active){const boss=game.people.find(e=>e.boss);if(boss)boss.aiForced=true;if((g.reinforcements||0)>0&&game.time>=(g.nextArrival||0)){if(gateSpawn()){game.people[game.people.length-1].gateWave=true;g.reinforcements--;g.nextArrival=game.time+.8;g.waveBlockedSince=null;}else{g.nextArrival=game.time+.8;g.waveBlockedSince??=game.time;if(game.time-g.waveBlockedSince>=6){const nav=game.nav;if(nav&&nav.target>=0){const reachable=e=>{const i=closestNav(e,nav);return i>=0&&nav.dist[i]>=0;};const e=game.people.filter(e=>!e.boss&&!e.gateWave&&!e.dead&&e.life>0&&reachable(e)).sort((a,b)=>Number(outsideInfectedView(b))-Number(outsideInfectedView(a))||distance(a,p)-distance(b,p))[0];if(e){e.gateWave=true;e.aiForced=true;g.reinforcements--;g.waveBlockedSince=null;}else if(g.bossDead){g.reinforcements=0;g.waveBlockedSince=null;}}}}}if(residentGateReady(g,game.stage)){g.open=true;feedback('ВОРОТА ОТКРЫТЫ');transmit('Босс уничтожен. К вертолёту!');}}
+      if(g.active){const boss=game.people.find(e=>e.boss);if(boss)boss.aiForced=true;if((g.reinforcements||0)>0&&game.time>=(g.nextArrival||0)){if(gateSpawn()){game.people[game.people.length-1].gateWave=true;g.reinforcements--;g.nextArrival=game.time+.8;g.waveBlockedSince=null;}else{g.nextArrival=game.time+.8;g.waveBlockedSince??=game.time;if(game.time-g.waveBlockedSince>=6){const nav=game.nav;if(nav&&nav.target>=0){const reachable=e=>{const i=closestNav(e,nav);return i>=0&&nav.dist[i]>=0;};const e=game.people.filter(e=>!e.boss&&!e.gateWave&&!e.dead&&e.life>0&&reachable(e)).sort((a,b)=>Number(outsideInfectedView(b))-Number(outsideInfectedView(a))||distance(a,p)-distance(b,p))[0];if(e){e.gateWave=true;e.aiForced=true;g.reinforcements--;g.waveBlockedSince=null;}else if(g.bossDead){g.reinforcements=0;g.waveBlockedSince=null;}}}}}if(residentGateReady(g,game.stage)){g.open=true;feedback('ВОРОТА ОТКРЫТЫ');transmit(linkedOperation()?'Блокпост пройден. Дальше пешком.':'Босс уничтожен. К вертолёту!');}}
       return;
     }
     if(!g.active&&(wideMission()?distance(p,{x:g.x-40,y:gateY()})<280:p.x>g.x-300)){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit('Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
@@ -3088,7 +3122,7 @@
     const turn=p.angle-(p.visualAngle??p.angle);p.visualAngle=globalThis.VarsRuntimeEffects?.angle(p.visualAngle,p.angle,dt,18)??((p.visualAngle??p.angle)+Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,dt*18));
     p.aimHold=Math.max(0,(p.aimHold||0)-dt);
     p.gait=Math.max(0,(p.gait||0)-dt*8);p.recoil=Math.max(0,(p.recoil||0)-dt*6);
-    game.time+=dt;game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
+    game.time+=dt;game.travelLock=Math.max(0,(game.travelLock||0)-dt);game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
     const dx=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
     const dy=axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
@@ -3132,7 +3166,7 @@
       const lootSite=roomLootSite(roomLayout(game.room));if(!game.looted.has(game.room.id)&&!(game.roomEnemies.get(game.room.id)||[]).length&&Math.hypot(game.rx-lootSite.x,game.ry-lootSite.y)<lootSite.radius&&roomClear(rp,lootSite)){collectSearchLoot(game.room.id);}
       hudText(hp,String(p.hp));hudText(ammo,game.reload?'ЗАРЯЖАЮ…':game.clip+' / '+game.reserve);return;
     }
-    interact.hidden=true;if(game.lastDoor!==null){const previous=houses.find(b=>b.id===game.lastDoor);if(!previous||distance(p,previous.door)>21)game.lastDoor=null;}
+    if(travelDirection(dx,dy)===-1&&travelOperation(-1))return;interact.hidden=true;if(game.lastDoor!==null){const previous=houses.find(b=>b.id===game.lastDoor);if(!previous||distance(p,previous.door)>21)game.lastDoor=null;}
     game.moneyDrops=game.moneyDrops.filter(c=>{if(distance(c,p)<19){earn(c.value,true);return false;}return true;});
     if(length>.04){
       p.moveAngle=Math.atan2(dy,dx);if(!(p.aimHold>0))p.angle=p.moveAngle;
@@ -3218,7 +3252,7 @@
     if(profile.drone&&game.droneCooldown<=0){const e=game.people.find(e=>distance(e,p)<180&&straight(p,e));if(e){game.droneCooldown=2.7-profile.droneLevel*.12;game.helperShots.push({x:p.x+20,y:p.y-24,xx:e.x,yy:e.y-8,ttl:.32});tone(530,230,.09,.045,'triangle');assistHit(e,.35+profile.droneLevel*.05);}}
     if(profile.pet!=='Нет'&&game.petCooldown<=0){const [desc,damage,delay]=petInfo[profile.pet]||petInfo['Нет'],lvl=(profile.petLevels[profile.pet]||0)+(profile.pet==='Собака'?profile.dogLevel:profile.pet==='Мини-зомби'?profile.miniLevel:0);if(profile.pet==='Мед-бот'&&p.hp<game.maxHp){p.hp=Math.min(game.maxHp,p.hp+4+lvl);game.petCooldown=delay;feedback('МЕД-БОТ +'+(4+lvl)+' HP');}else if(profile.pet==='Ворон-разведчик'){game.petPing=2+lvl*.3;game.petCooldown=delay;}else if(damage){const e=game.people.find(e=>distance(e,p)<(profile.pet==='Штурм-дрон'?150:65)&&straight(p,e));if(e){game.petCooldown=Math.max(.8,delay-lvl*.07);game.petAnim=.42;game.petTarget={x:e.x,y:e.y};assistHit(e,damage+lvl*.08);}}}game.petPing=Math.max(0,game.petPing-dt);
     if(!p.hp){ showMenu(false); return; }
-    if(game.gate.open && game.stage===2 && distance(p,exit)<23 && (!game.ally||distance(game.ally,exit)<52)){if(isInteriorDistrict(cfg().district)){release();showMenu(true);return;}game.boarding={door:{x:exit.x,y:exit.y},playerInside:false,allyInside:false};release();setMission("Посадка в вертолёт","Заходим на борт. Ожидаем выжившего.");return;}
+    if(game.gate.open && game.stage===2 && distance(p,exit)<23 && (!game.ally||distance(game.ally,exit)<52)){if(linkedOperation()){if(travelDirection(dx,dy)===1)travelOperation(1);return;}if(isInteriorDistrict(cfg().district)){release();showMenu(true);return;}game.boarding={door:{x:exit.x,y:exit.y},playerInside:false,allyInside:false};release();setMission("Посадка в вертолёт","Заходим на борт. Ожидаем выжившего.");return;}
     hudText(hp,String(p.hp));
     hudText(ammo,game.reload?'ЗАРЯЖАЮ…':game.clip+' / '+game.reserve);
     game.shots=game.shots.filter(s=>(s.ttl-=dt)>0);
@@ -4065,7 +4099,8 @@
     }else{
       if(game.stage===0){ marker(crate.x,crate.y,'#dfae65','ПРИПАСЫ'); if(enhancedVisuals())labLoot(crate.x,crate.y,'ammo',20,13);else block(crate.x-7,crate.y-4,14,9,10,'#be9a5c','#55462e','#3f382c'); }
       if(game.stage===1&&!eventMode){if(game.task==='rescue'){marker(survivor.x,survivor.y,'#dfae65','СИГНАЛ');actor(survivor.x,survivor.y,1,'ally');}else {for(const [i,t] of game.taskPoints.entries()){marker(t.x,t.y,'#dfae65',i?'СЛЕДУЮЩАЯ ТОЧКА':cfg().task.title.toUpperCase());if(enhancedVisuals())labLoot(t.x,t.y,game.task==='intel'?'intel':game.task==='loot'?'med':'supply',17,12);else block(t.x-6,t.y-5,12,10,9,'#ac9867','#5c523e','#3d382f');}for(const t of game.samples){if(enhancedVisuals())labLoot(t.x,t.y,'sample',9,7);else oval(t.x,t.y,5,4,'#a4d49b');marker(t.x,t.y,'#a4d49b','ОБРАЗЕЦ');}}}
-      if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:gateY(),game.gate.open?'#90d5a6':'#df996d',game.gate.open?'ЭВАКУАЦИЯ':'ВОРОТА');
+      if(game.stage===2) marker(game.gate.open?exit.x:game.gate.x,game.gate.open?exit.y:gateY(),game.gate.open?'#90d5a6':'#df996d',game.gate.open?(linkedOperation()?'ПЕРЕХОД':'ЭВАКУАЦИЯ'):'ВОРОТА');
+      if(districtVisits.has(game.missionLevel-1))marker(authoredMap.start.x,authoredMap.start.y,'#90d5a6','НАЗАД');
        for(const l of game.eliteDrops){if(enhancedVisuals())labLoot(l.x,l.y,'elite',15,10);else block(l.x-5,l.y-4,10,8,6,'#a39464','#68563c','#453b2c');marker(l.x,l.y,'#e1c17d','ТРОФЕЙ');}
        if(game.bossLoot){const l=game.bossLoot;if(enhancedVisuals())labLoot(l.x,l.y,'boss',25,15);else block(l.x-11,l.y-6,22,12,10,'#c69a55','#7c4c35','#433027');marker(l.x,l.y,'#efca86','ТРОФЕЙ БОССА');}
       if(!game.flight&&!game.boarding&&!game.landing&&profile.pet!=='Нет'){const f=game.petAnim?Math.sin(Math.PI*game.petAnim/.42)*.78:0;const px=p.x-15+(game.petTarget?game.petTarget.x-p.x+15:0)*f,py=p.y+9+(game.petTarget?game.petTarget.y-p.y-9:0)*f;const col=petInfo[profile.pet]?.[3]||'#9e7950';if(['Штурм-дрон','Мед-бот'].includes(profile.pet)){oval(px,py-9,9,4,col);oval(px,py-9,3,3,'#d1ece4');for(const j of [-8,8])oval(px+j,py-12,4,1.5,'#b0b9b6');}else if(profile.pet==='Мини-зомби'){drawInfected({x:px,y:py,angle:p.angle,walk:p.walk||0,motion:p.gait||0,visualSeed:4,companion:true,enemySkin:'Обычный'});}else if(profile.pet==='Ворон-разведчик'){polygon([[px-12,py-12],[px,py-8],[px+12,py-12],[px,py-4]],col);}else {oval(px,py,profile.pet==='Крыса-мародёр'?5:8,4,col);oval(px-5,py-3,3,3,col);for(const j of [-4,4])oval(px+j,py+3,2,2,'#554b36');}if(game.petPing>0)for(const e of game.people)if(distance(e,p)<240)marker(e.x,e.y,'#a0cde5','');}
@@ -4866,8 +4901,7 @@ function paintInfectedBody(e,v,fallen=false){
         // Exercise the actual damage, death, reward and gate functions, without changing the boss health.
         let shotCount=0;while(game.people.includes(boss)&&shotCount<200){if(!game.clip){game.clip=Math.min(gun()[0],game.reserve);game.reserve-=game.clip;}if(!game.clip)break;game.cooldown=0;game.reload=0;shoot(boss);shotCount++;}
         if(!game.bossLoot)throw Error('Missing boss trophy after kill');updateGate();const gateOpened=game.gate.open,remaining=game.people.filter(e=>!e.boss).length;
-        moveTo(exit);update(1/60);const boarding=!!game.boarding;for(let i=0;i<720&&playing;i++)update(1/60);
-        return{initial,baseHP,boss:bStats,rooms,secrets,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:game.gate.bossDead,gateOpened,remaining,boarding,won:game.lastResult===true,unlocked:profile.unlocked};
+        const finished=game;moveTo(exit);update(1/60);const boarding=!!game.boarding,transitioned=game.missionLevel===3&&!game.flight&&!game.boarding;return{initial,baseHP,boss:bStats,rooms,secrets,supplyCollected,task,objectiveCompleted,bossRequired,shotCount,bossKilled:finished.gate.bossDead,gateOpened,remaining,boarding,transitioned,won:finished.lastResult===true,unlocked:profile.unlocked};
       },
       populationAudit(){const p=game.player,people=game.people.filter(e=>e.resident);return {total:game.populationSize,live:people.length,bosses:people.filter(e=>e.boss).length,valid:people.every(e=>openAt(e.x,e.y,7)),tiers:[0,1,2].map(t=>people.filter(e=>residentTier(e,p)===t).length),gateAllowsSurvivors:residentGateReady({bossDead:true},2),gateRequiresBoss:!residentGateReady({bossDead:false},2),gateRequiresObjective:!residentGateReady({bossDead:true},1)};},
       position:()=>({x:game.player.x,y:game.player.y,cameraY,flight:game.flight,landing:!!game.landing,stage:game.stage}),
