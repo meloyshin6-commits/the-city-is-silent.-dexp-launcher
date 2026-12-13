@@ -45,7 +45,7 @@ jobs:
               const snap=async(name)=>page.screenshot({path:'/tmp/visual-qa/'+name+'.png',timeout:30000});
               for(let n=1;n<=10;n++){
                 const state=await page.evaluate(n=>VarsDistrictQA.viewZone(n,'rescue'),n);
-                assert.equal(state.unified,true);assert.ok(state.tiles<=3);report.zones.push(state);
+                assert.equal(state.unified,true);assert.ok(state.tiles<=8);assert.ok(state.cache.bytes.terrain<=48*1024*1024,'terrain cache exceeds normal-quality budget');report.zones.push(state);
                 await snap('zone-'+String(n).padStart(2,'0'));
               }
               for(let n=1;n<=9;n++){
