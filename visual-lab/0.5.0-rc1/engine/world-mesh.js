@@ -3,7 +3,7 @@
    No Canvas sprite deformation, no dependencies, no external assets. */
 (function(root){
 'use strict';
-const VERSION='world-mesh-r27', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
+const VERSION='world-mesh-r28', YAW=28*Math.PI/180, ELEV=49*Math.PI/180;
 const C=Math.cos(YAW),S=Math.sin(YAW),E=Math.sin(ELEV),F=Math.cos(ELEV);
 const colorCache=new Map();
 function rgb(s){if(Array.isArray(s))return s;if(colorCache.has(s))return colorCache.get(s);const v=parseInt(String(s||'#72746b').slice(1,7),16),a=Number.isFinite(v)?[(v>>16&255)/255,(v>>8&255)/255,(v&255)/255]:[.45,.45,.4];colorCache.set(s,a);return a;}
@@ -431,12 +431,12 @@ function actorKit(m,e){
  if(g.vest){for(const y of [-1.35,1.35])box(q,1.25,y-.7,1.4,1.4,12.8,4.7,c);beam(q,[1.8,-2.4,12.8],[1.8,2.4,12.8],.6,dark);}
  if(g.rig)for(const y of [-1.6,0,1.6])box(q,2.0,y-.65,1.1,1.3,12,2.7,dark);
  if(g.helmet)ellipsoid(q,0,0,23,2.45,2.45,1.8,colors[2],23);
- if(g.lamp)box(q,1.6,-2.1,1.2,.75,16,.8,'#b6ba9b');
+ if(g.lamp)box(q,1.6,-2.1,1.2,.75,16,.8,'#b6ba9b');if(g.gloves)for(const v of [-1.35,1.35])ellipsoid(q,4.2-r*.4,v,15.6-rel*1.8,.77,.65,.68,dark,7);if(g.boots)for(const v of [-1.65,1.65]){const stride=Math.sin((e.walk||0)+v*.95)*(e.gait||0)*2.4;ellipsoid(q,stride+.25,v,1.1,1.7,.9,.75,dark,13);}
  for(let i=0;i<q.v.length;i+=10){const x=q.v[i],y=q.v[i+1],nx=q.v[i+3],ny=q.v[i+4];m.v.push(e.x+x*dx-y*dy,e.y+x*dy+y*dx,q.v[i+2],nx*dx-ny*dy,nx*dy+ny*dx,q.v[i+5],...q.v.slice(i+6,i+10));}
  m.minX=Math.min(m.minX,e.x-15);m.maxX=Math.max(m.maxX,e.x+15);m.minY=Math.min(m.minY,e.y-15);m.maxY=Math.max(m.maxY,e.y+15);
 }
 function lootModel(m,t){
- const {x,y}=t,k=t.kind||'supply';if(k==='shelfLoot'){const z=t.z||9;box(m,x-2,y-1.5,4,3,z,1.3,'#b0a28b');box(m,x-1.5,y-.3,3,.6,z+1.3,.2,'#d2c6a8');return;}
+ const {x,y}=t,k=t.kind||'supply';if(k==='sample'){cylinder(m,x,y,1.4,0,3.8,'#b9bcb0',8);cylinder(m,x,y,1.5,3.8,.7,'#766656',8);box(m,x-1.2,y-1.2,2.4,2.4,1.1,1.1,'#7d6254');return;}if(k==='relay'){box(m,x-4,y-3,8,6,0,6,'#697a70');box(m,x-3,y+3,6,.5,2,2,'#a4b8a0');beam(m,[x+2,y,6],[x+2,y,13],.4,'#717a72');return;}if(k==='shelfLoot'){const z=t.z||9;box(m,x-2,y-1.5,4,3,z,1.3,'#b0a28b');box(m,x-1.5,y-.3,3,.6,z+1.3,.2,'#d2c6a8');return;}
  if(k==='cash'){box(m,x-3,y-2,6,4,0,1.2,'#a4a77b');box(m,x-1,y-2.1,2,4.2,1.2,.25,'#c8be95');return;}
  if(k==='med'){box(m,x-5,y-3.5,10,7,0,4,'#b1b9ac');box(m,x-2.5,y-.6,5,1.2,4,.2,'#a55b51');box(m,x-.6,y-2.5,1.2,5,4,.2,'#a55b51');return;}
  if(k==='intel'){box(m,x-4,y-3,8,6,0,.7,'#b0a184');for(let i=0;i<3;i++)box(m,x-2.5,y-1.8+i*1.6,5,.3,.7,.1,'#777365');return;}
@@ -630,9 +630,10 @@ function create(glCanvas,labelCanvas){
   const player=s.actors.find(e=>e.kind==='player');
   const now=Number.isFinite(s.clock)?s.clock:0,dt=frameClock===null?1:Math.max(0,Math.min(.12,now-frameClock));frameClock=now;
   const faded=[];for(const m of batches){if(!m.footprint)continue;const blocked=!!player&&[5,13,22].some(z=>occludesPoint(m.footprint,{x:player.x,y:player.y,z})),old=fadeState.get(m.id)??1,target=blocked?.16:1,alpha=old+(target-old)*Math.min(1,dt*12);if(alpha<.995){fadeState.set(m.id,alpha);faded.push(m);}else fadeState.delete(m.id);}
+  const roomExterior=s.room&&s.room.roofAlpha>.005?buildingMeshes.find(m=>m.id===s.room.id):null;
   const fadedSet=new Set(faded);
   let calls=0,vertices=0;const d=mesh();for(const v of s.brokenScenery?.values()||[])if(v.x+v.w>b.left&&v.x<b.right&&v.y+v.h>b.top&&v.y<b.bottom)rubbleModel(d,v);
-  if(s.room){let cached=roomBuffers.get(s.room.id);if(!cached){const rm=mesh();const {b:r,items}=s.room;const style=districtStyle(r.zone);material(rm,3,()=>floor(rm,r.x,r.y,r.w,r.h,.1,style.paving));if([1,4,5,8,9].includes(r.zone)){for(let x=r.x+12;x<r.x+r.w;x+=12)floor(rm,x,r.y,.6,r.h,.12,'#7e8883');for(let y=r.y+12;y<r.y+r.h;y+=12)floor(rm,r.x,y,r.w,.6,.12,'#7e8883');}box(rm,r.x,r.y,r.w,2,0,16,'#777e74');box(rm,r.x,r.y,2,r.h,0,16,'#777e74');box(rm,r.x+r.w-2,r.y,2,r.h,0,16,'#777e74');const gap=16,mid=r.door.x;box(rm,r.x,r.y+r.h-2,Math.max(1,mid-gap-r.x),2,0,4,'#777e74');box(rm,mid+gap,r.y+r.h-2,Math.max(1,r.x+r.w-mid-gap),2,0,4,'#777e74');for(const o of items)roomItem(rm,o);cached=upload(rm);roomBuffers.set(s.room.id,cached);if(roomBuffers.size>3){const key=roomBuffers.keys().next().value;gl.deleteBuffer(roomBuffers.get(key).buffer);roomBuffers.delete(key);}}batches.push(cached);}
+  if(s.room){let cached=roomBuffers.get(s.room.id);if(!cached){const rm=mesh();const {b:r,items}=s.room;const style=districtStyle(r.zone);material(rm,3,()=>floor(rm,r.x,r.y,r.w,r.h,.1,style.paving));if([1,4,5,8,9].includes(r.zone)){for(let x=r.x+12;x<r.x+r.w;x+=12)floor(rm,x,r.y,.6,r.h,.12,'#7e8883');for(let y=r.y+12;y<r.y+r.h;y+=12)floor(rm,r.x,y,r.w,.6,.12,'#7e8883');}box(rm,r.x,r.y,r.w,2,0,16,'#777e74');box(rm,r.x,r.y,2,r.h,0,16,'#777e74');box(rm,r.x+r.w-2,r.y,2,r.h,0,16,'#777e74');const gap=Math.min(r.w*.30,Math.max(3,19*(s.room.sx||1))),mid=r.door.x;box(rm,r.x,r.y+r.h-2,Math.max(1,mid-gap-r.x),2,0,4,'#777e74');box(rm,mid+gap,r.y+r.h-2,Math.max(1,r.x+r.w-mid-gap),2,0,4,'#777e74');for(const o of items)roomItem(rm,o);cached=upload(rm);roomBuffers.set(s.room.id,cached);if(roomBuffers.size>3){const key=roomBuffers.keys().next().value;gl.deleteBuffer(roomBuffers.get(key).buffer);roomBuffers.delete(key);}}batches.push(cached);}
   let nativeActors=0,fallbackActors=0;
   for(const e of s.actors)if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom){
    const pose=actorAssets?.select(e);if(pose){const a=e.angle||0,scale=e.boss?1.24:e.type==='brute'?1.13:1,seed=(e.visualSeed||0)%7,flash=Math.min(1,(e.flash||0)*4),tint=e.kind==='infected'?[.86+seed*.021+flash*.19,.87+seed*.012,.84+seed*.013]:e.kind==='ally'?[.91,.96,.91]:[1,1,1];batches.push({...actorBuffer(pose.first),next:pose.blend>0?actorBuffer(pose.second):null,blend:pose.blend,actorScale:scale,tint,transform:[e.x,e.y,Math.cos(a),Math.sin(a)]});nativeActors++;}
@@ -641,7 +642,7 @@ function create(glCanvas,labelCanvas){
   for(const e of s.companions||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)companionModel(d,e,s.clock||0);for(const t of s.helperShots||[])beam(d,[t.x,t.y,t.z||25],[t.xx,t.yy,12],.35,'#9bc7cd');
   for(const e of s.fallen||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)fallenHuman(d,e);
   if(s.gate&&s.gate.x>b.left&&s.gate.x<b.right)gateGeometry(d,s.gate);if(s.helicopter){helicopterModel(d,s.helicopter,s.clock);if(s.helicopter.alt<.45){const e=s.helicopter,k=Math.max(0,1-e.alt/.45);for(let j=0;j<18;j++){const a=j*2.399+(s.clock||0)*.4,r=24+((j*13+(s.clock||0)*31)%45),x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r;const q=2+k*(j%3);tri(d,[x-q,y,1],[x+q,y,1],[x,y+q,1+k*2],'#928d7e');}}}for(const e of s.effects||[])if(e.x>b.left&&e.x<b.right&&e.y>b.top&&e.y<b.bottom)impactModel(d,e);
-  for(const t of s.markers)if(t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event'&&t.kind!=='hint')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
+  for(const t of s.markers)if(t.x>b.left-15&&t.x<b.right+15&&t.y>b.top-15&&t.y<b.bottom+15&&t.kind!=='gate'&&t.kind!=='signal'&&t.kind!=='event'&&t.kind!=='hint')lootModel(d,t);for(const t of s.secrets||[])if(t.x>b.left&&t.x<b.right&&t.y>b.top&&t.y<b.bottom)lootModel(d,t);
   for(const t of s.shots){const dx=t.xx-t.x,dy=t.yy-t.y,q=Math.hypot(dx,dy);if(q<.01)continue;const z=t.z??15,age=1-Math.max(0,Math.min(1,(t.ttl??.1)/(t.duration??.13))),tip=Math.min(1,age*3+.25),tail=Math.max(0,tip-Math.min(.45,65/q));beam(d,[t.x+dx*tail,t.y+dy*tail,z],[t.x+dx*tip,t.y+dy*tip,z],.40,'#ead19a');if(age<.45)beam(d,[t.x,t.y,z],[t.x+dx/q*3,t.y+dy/q*3,z],1.15,'#ffdf9e');}
   if(d.v.length){gl.bindBuffer(gl.ARRAY_BUFFER,dyn);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d.v),gl.DYNAMIC_DRAW);batches.push({buffer:dyn,count:d.v.length/10});}
   // The same geometry writes light-space depth, then camera-space depth.
@@ -650,11 +651,12 @@ function create(glCanvas,labelCanvas){
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFbo);gl.viewport(0,0,W,H);gl.clearColor(.19,.23,.24,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(uniform.shadowMap,0);materials.forEach((entry,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,entry.texture);gl.uniform1i(uniform[['asphaltTex','brickTex','concreteTex'][i]],i+1);gl.activeTexture(gl.TEXTURE4+i);gl.bindTexture(gl.TEXTURE_2D,entry.normalTexture);gl.uniform1i(uniform[['asphaltNormal','brickNormal','concreteNormal'][i]],i+4);});
   gl.uniform1f(uniform.opacity,1);
   for(const m of batches){if(fadedSet.has(m))continue;drawBuffer(m);calls++;vertices+=m.count;}
-  if(faded.length){
+  if(faded.length||roomExterior){
    faded.sort((a,b)=>cam.project((a.minX+a.maxX)/2,(a.minY+a.maxY)/2).depth-cam.project((b.minX+b.maxX)/2,(b.minY+b.maxY)/2).depth);
    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
    gl.depthMask(false);
    for(const m of faded){gl.uniform1f(uniform.opacity,fadeState.get(m.id)??.16);drawBuffer(m);calls++;vertices+=m.count;}
+   if(roomExterior){gl.uniform1f(uniform.opacity,s.room.roofAlpha);drawBuffer(roomExterior);calls++;vertices+=roomExterior.count;}
    gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(uniform.opacity,1);
   }
   composite(W,H,s);

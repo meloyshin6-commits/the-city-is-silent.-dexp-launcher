@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0064</title>
-  <meta name="vars-build" content="0.5.0-test+0064">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0065</title>
+  <meta name="vars-build" content="0.5.0-test+0065">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0064</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0065</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1102,7 +1102,7 @@
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
 <script type="importmap">{"imports":{"three":"./reborn-preview/vendor/three/build/three.module.js","three/addons/":"./reborn-preview/vendor/three/examples/jsm/"}}</script>
-<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=27"></script>
+<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=28"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -1141,8 +1141,8 @@
       if(f){actors.push(local({...playerArt,x:game.rx,y:game.ry},'player'));for(const e of game.roomEnemies.get(game.room.id)||[])actors.push(local({...e,injury:anatomyVariant(e)},'infected'));}
       else if(!game.flight&&!game.evacuating&&!game.boarding?.playerInside)actors.push({...playerArt,kind:'player'});
       if(game.ally&&!game.evacuating&&!game.boarding?.allyInside)actors.push({...game.ally,kind:'ally'});for(const e of game.rescuedAllies||[])actors.push({...e,kind:'ally'});
-      const room=f?{id:game.room.id,b:game.room,items:roomLayout(game.room).items.map(o=>({x:f.x+o.x*f.sx,y:f.y+o.y*f.sy,w:o.w*f.sx,h:o.h*f.sy,kind:o.k,height:o.k==='wall'||o.k==='partition'?18:o.k==='shelf'?20:9}))}:null;
-      const markers=[];if(!f){if(game.stage===0&&!game.flight&&!game.landing)markers.push({...crate,label:'ПРИПАСЫ',kind:'ammo'});else if(game.stage===1){if(game.task==='rescue'){markers.push({...survivor,label:'СИГНАЛ',kind:'signal'});actors.push({...survivor,kind:'ally'});}else{for(const t of game.taskPoints||[])markers.push({...t,label:'ЗАДАНИЕ'});for(const t of game.samples||[])markers.push({...t,label:'ОБРАЗЕЦ'});}}else markers.push(game.gate.open?{...exit,label:'ЭВАКУАЦИЯ'}:{x:game.gate.x,y:gateY(),label:'ВОРОТА',kind:'gate'});if(!game.stock)markers.push({...supply,label:'БОЕПРИПАСЫ',kind:'ammo'});for(const t of game.moneyDrops||[])markers.push({...t,label:'',kind:'cash'});for(const t of game.eliteDrops||[])markers.push({...t,label:'ТРОФЕЙ'});if(game.bossLoot)markers.push({...game.bossLoot,label:'ТРОФЕЙ БОССА'});}
+      const room=f?{id:game.room.id,b:game.room,roofAlpha:roomRoofAlpha(lookTime-(game.roomOpenedAt??lookTime)),sx:f.sx,sy:f.sy,items:roomLayout(game.room).items.map(o=>({x:f.x+o.x*f.sx,y:f.y+o.y*f.sy,w:o.w*f.sx,h:o.h*f.sy,kind:o.k,height:o.k==='wall'||o.k==='partition'?18:o.k==='shelf'?20:9}))}:null;
+      const markers=[];if(!f){if(game.stage===0){if(!game.flight&&!game.landing)markers.push({...crate,label:'ПРИПАСЫ',kind:'ammo'});}else if(game.stage===1){if(game.task==='rescue'){markers.push({...survivor,label:'СИГНАЛ',kind:'signal'});actors.push({...survivor,kind:'ally'});}else{for(const t of game.taskPoints||[])markers.push({...t,label:'ЗАДАНИЕ',kind:game.task==='intel'?'intel':game.task==='relay'?'relay':game.task==='clear'||game.task==='samples'?'hint':'supply'});for(const t of game.samples||[])markers.push({...t,label:'ОБРАЗЕЦ',kind:'sample'});}}else markers.push(game.gate.open?{...exit,label:'ЭВАКУАЦИЯ',kind:'hint'}:{x:game.gate.x,y:gateY(),label:'ВОРОТА',kind:'gate'});if(!game.stock)markers.push({...supply,label:'БОЕПРИПАСЫ',kind:'ammo'});for(const t of game.moneyDrops||[])markers.push({...t,label:'',kind:'cash'});for(const t of game.eliteDrops||[])markers.push({...t,label:'ТРОФЕЙ',kind:'rare'});if(game.bossLoot)markers.push({...game.bossLoot,label:'ТРОФЕЙ БОССА',kind:'rare'});}
       else if(!game.looted.has(game.room.id)){const site=roomLootSite(roomLayout(game.room)),pos={x:game.rx,y:game.ry};if(site.source)markers.push({...roomWorldPoint(f,site.source.x+site.source.w/2,site.source.y+site.source.h/2),kind:'shelfLoot',z:({cabinet:20,medicalCabinet:20,shelf:15,locker:20,toolbox:9,counter:10,radioDesk:10,workbench:10}[site.source.k]||9)+.15,label:''});else markers.push({...roomWorldPoint(f,site.x,site.y),kind:'supply',label:''});if(distance(pos,site)<55&&roomClear(pos,site))markers.push({...roomWorldPoint(f,site.x,site.y),kind:'hint',label:site.source?'ПРИПАСЫ':lootContents(game.room.id).name});}
       if(!f&&game.fieldEvent&&!game.fieldEventDone){const e=game.fieldEvent;markers.push({...e,kind:'event',label:e.kind+' '+Math.ceil(Math.max(0,e.expires-game.time))+'с'});if(e.kind==='Сигнал SOS')actors.push({...e,kind:'ally'});}
       const secrets=!f&&!eventMode?(authoredMap.secrets||[]).filter(t=>!game.secretTaken.has(t.id)):[];
@@ -1156,7 +1156,7 @@
       if(profile.pet!=='Нет'){let px=back.x,py=back.y;if(game.petTarget){px+=(game.petTarget.x-px)*a;py+=(game.petTarget.y-py)*a;}const airborne=['Ворон-разведчик','Штурм-дрон','Мед-бот'].includes(profile.pet);if(!airborne&&(!openAt(px,py,3)||!pathClear(p,{x:px,y:py},2))){px=p.x;py=p.y;}companions.push({x:px,y:py,angle:phi,kind:profile.pet,color:petInfo[profile.pet]?.[3],gait:p.gait||0,walk:p.walk||0});}
       if(profile.drone)companions.push({x:p.x+Math.sin(phi)*20,y:p.y-Math.cos(phi)*20,angle:phi,kind:'Боевой дрон',color:'#879d99'});}
       const helperShots=!f?(game.helperShots||[]).map(e=>({...e,x:e.x-20,y:e.y+24,yy:e.yy+8,z:26})):[];
-      const ambientBodies=ambientBodyCache??=(authoredMap.bodies||[]).filter(([x,y])=>missionLotFree(x,y,13)&&![crate,survivor,supply,exit].some(p=>Math.hypot(x-p.x,y-p.y)<25));
+      const ambientBodies=ambientBodyCache??=(authoredMap.bodies||[]).filter(([x,y])=>missionLotFree(x,y,13)&&!authoredMap.zones.flatMap(z=>[z.start,z.crate,z.rescue,z.supply,z.exit]).filter(Boolean).some(p=>Math.hypot(x-p.x,y-p.y)<25));
       const stats=spatialRenderer.render({helicopter,effects,companions,helperShots,ambientBodies,map:authoredMap,houses,props:roadCars,trees:missionTrees,lamps:missionLamps,utilitySpans:missionUtilitySpans,utilityPoles:missionUtilityPoles,brokenScenery,sceneryDamage,vehicleDamage,vehicleRevision,secrets,quality:profile.graphics,water:portWaterBounds(),dressing:districtDressing,clock:lookTime,weather:game.weather,timeOfDay:game.timeOfDay,focus,zoom:worldCameraScale(),actors,room,markers,shots,fallen,gate},width,height,ratio);
       if(stats.glError!==0)throw Error('WebGL error '+stats.glError);
       spatialVisible(true);return true;
@@ -2737,7 +2737,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0064',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0065',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -2857,13 +2857,18 @@
     return {type:pharmacy?2:1,items,theme:pharmacy?'pharmacy':'apartment',divided};
   }
   // Named interiors have a physical source and an accessible approach point for main loot.
+  const roomLootCache=new WeakMap();
   function roomLootSite(room){
-    if(room.theme==='apartment'||room.theme==='pharmacy'){
-      const o=room.items.find(o=>o.k==='cabinet'||o.k==='medicalCabinet');
-      if(o){const x=o.x<0?o.x+o.w+9:o.x-9,y=o.y+o.h/2;if(!room.items.some(q=>x>q.x-5&&x<q.x+q.w+5&&y>q.y-5&&y<q.y+q.h+5))return {x,y,visualX:o.x+o.w/2+3,visualY:o.y+o.h/2-8,depth:o.y+o.h,source:o,radius:15};}
-    }
-    const o=room.items.find(o=>['shelf','locker','toolbox','counter','radioDesk','workbench'].includes(o.k));if(o&&Math.abs(o.x+o.w/2)>45){const x=o.x<0?o.x+o.w+9:o.x-9,y=o.y+o.h/2;if(Math.abs(x)<109&&y>-64&&y<70&&!room.items.some(q=>x>q.x-5&&x<q.x+q.w+5&&y>q.y-5&&y<q.y+q.h+5))return {x,y,visualX:o.x+o.w/2,visualY:o.y+o.h/2,depth:o.y+o.h,source:o,radius:15};}
-    return {x:0,y:-35,visualX:0,visualY:-35,depth:-35,source:null,radius:26};
+    if(roomLootCache.has(room))return roomLootCache.get(room);
+    const items=room.items,open=(p,r=5)=>p.x>=-115+r&&p.x<=115-r&&p.y>=-70+r&&p.y<=80-r&&!items.some(o=>p.x>o.x-r&&p.x<o.x+o.w+r&&p.y>o.y-r&&p.y<o.y+o.h+r),clear=(a,b,r=0)=>open(b,r)&&!items.some(o=>roomSegmentHits(a,b,o,r)),start={x:0,y:49},queue=[start],seen=new Set(['0:49']);
+    for(let i=0;i<queue.length;i++){const p=queue[i];for(const [dx,dy] of [[4,0],[-4,0],[0,4],[0,-4]]){const q={x:p.x+dx,y:p.y+dy},k=q.x+':'+q.y;if(!seen.has(k)&&clear(p,q,5)){seen.add(k);queue.push(q);}}}
+    const valid=q=>open(q,5)&&queue.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<12&&clear(p,q,0));
+    const preferred=['cabinet','medicalCabinet','shelf','locker','toolbox','counter','radioDesk','workbench'],rank=o=>(room.theme==='apartment'||room.theme==='pharmacy')?preferred.indexOf(o.k):['shelf','locker','toolbox','counter','radioDesk','workbench','cabinet','medicalCabinet'].indexOf(o.k);
+    const candidates=items.filter(o=>preferred.includes(o.k)).sort((a,b)=>rank(a)-rank(b));
+    let site=null;
+    for(const o of candidates){const x=o.x+o.w/2,y=o.y+o.h/2;for(const q of (o.x<0?[{x:o.x+o.w+9,y},{x,y:o.y+o.h+9},{x,y:o.y-9}]:[{x:o.x-9,y},{x,y:o.y+o.h+9},{x,y:o.y-9}]))if(valid(q)){site={...q,visualX:x,visualY:y,depth:o.y+o.h,source:o,radius:15};break;}if(site)break;}
+    if(!site){const q=queue.filter(p=>p.y<15).sort((a,b)=>Math.hypot(a.x,a.y+35)-Math.hypot(b.x,b.y+35))[0]||start;site={...q,visualX:q.x,visualY:q.y,depth:q.y,source:null,radius:26};}
+    roomLootCache.set(room,site);return site;
   }
   function roomLayout(b){if(roomLayoutCache.has(b.id))return roomLayoutCache.get(b.id);
     const garage=b.zone===2||authoredMap===mission02,named=!garage?namedRoomPlan(b):null;if(named){roomLayoutCache.set(b.id,named);return named;}
