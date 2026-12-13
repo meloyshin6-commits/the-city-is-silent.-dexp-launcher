@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0036</title>
-  <meta name="vars-build" content="0.5.0-test+0036">
+  <title>The City Is Silent — 0.5.0 TEST · Build 0037</title>
+  <meta name="vars-build" content="0.5.0-test+0037">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
   
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0036</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0037</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1101,6 +1101,7 @@
 <script src="visual-lab/0.4.30/engine/vendor.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=3"></script>
+<script src="visual-lab/0.5.0-rc1/engine/world-mesh.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
@@ -1114,6 +1115,39 @@
   const screen = get('.gm-screen');
   const canvas = get('.gm-screen>canvas');
   let ctx = canvas.getContext('2d');
+  // Developer-only candidate, same canonical game and simulation; no public second mode.
+  let spatialCandidate=false,spatialRenderer=null,spatialCanvas=null,spatialLabels=null,spatialFailure=null;
+  function spatialVisible(on){
+    if(spatialCanvas)spatialCanvas.style.display=on?'block':'none';
+    if(spatialLabels)spatialLabels.style.display=on?'block':'none';
+    canvas.style.visibility=on?'hidden':'';
+  }
+  function renderSpatialCandidate(){
+    if(!spatialCandidate||!playing||!unifiedDistrict()||game.flight||game.landing||game.boarding||game.evacuating){spatialVisible(false);return false;}
+    try{
+      if(!spatialRenderer){
+        spatialCanvas=document.createElement('canvas');spatialLabels=document.createElement('canvas');
+        for(const c of [spatialCanvas,spatialLabels]){c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none';c.setAttribute('aria-hidden','true');}
+        canvas.after(spatialCanvas,spatialLabels);
+        spatialRenderer=globalThis.VarsWorldMesh.create(spatialCanvas,spatialLabels);
+      }
+      const p=game.player,f=roomWorldFrame(),focus=f?roomWorldPoint(f):p;
+      const local=(e,kind)=>({...e,...roomWorldPoint(f,e.x,e.y),angle:Math.atan2(Math.sin(e.angle||0)*f.sy,Math.cos(e.angle||0)*f.sx),kind});
+      const actors=game.people.map(e=>({...e,kind:'infected'}));
+      if(f){actors.push(local({...p,x:game.rx,y:game.ry},'player'));for(const e of game.roomEnemies.get(game.room.id)||[])actors.push(local(e,'infected'));}
+      else actors.push({...p,kind:'player'});
+      if(game.ally)actors.push({...game.ally,kind:'ally'});for(const e of game.rescuedAllies||[])actors.push({...e,kind:'ally'});
+      const room=f?{id:game.room.id,b:game.room,items:roomLayout(game.room).items.map(o=>({x:f.x+o.x*f.sx,y:f.y+o.y*f.sy,w:o.w*f.sx,h:o.h*f.sy,height:o.k==='wall'?16:o.k==='shelf'?18:9}))}:null;
+      const markers=[];if(!f){if(game.stage===0)markers.push({...crate,label:'ПРИПАСЫ'});else if(game.stage===1)markers.push({...survivor,label:'ЗАДАНИЕ'});else markers.push({...exit,label:'ЭВАКУАЦИЯ'});}
+      else if(!game.looted.has(game.room.id)){const site=roomLootSite(roomLayout(game.room));markers.push({...roomWorldPoint(f,site.x,site.y),label:'ЛУТ'});}
+      const shots=f?(game.roomShots||[]).map(t=>{const a=roomWorldPoint(f,t.x,t.y),b=roomWorldPoint(f,t.xx,t.yy);return {...t,...a,xx:b.x,yy:b.y};}):game.shots;
+      const stats=spatialRenderer.render({map:authoredMap,houses,props:roadCars,trees:missionTrees,lamps:missionLamps,water:portWaterBounds(),focus,zoom:worldCameraScale(),actors,room,markers,shots},width,height,ratio);
+      if(stats.glError!==0)throw Error('WebGL error '+stats.glError);
+      spatialVisible(true);return true;
+    }catch(e){spatialFailure=String(e);spatialCandidate=false;spatialVisible(false);return false;}
+  }
+  function spatialInput(x,y){const v=globalThis.VarsWorldMesh.inverse(x,y),f=roomWorldFrame();return {x:v.x/(f?f.sx:1),y:v.y/(f?f.sy:1)};}
+
   const FLIGHT_TIME=3.9, LANDING_TIME=1.95, LIFT_TIME=1.05;
   let armoryPreview=null,previewFrame=0,mapResize=null;
   const menu = get('.gm-menu');
@@ -2511,7 +2545,7 @@
   devReportButton.type='button';devReportButton.textContent='Баг';devReportButton.style.cssText='font:inherit;padding:4px 7px;background:#344b43;color:white;border:1px solid #71887b;border-radius:4px';
   devOverlay.append(devReadout,devReportButton);if(developerCampaignAccess)screen.append(devOverlay);
   function devSnapshot(includeImage=false){
-    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0036',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
+    const p=game?.player,active=!!playing,report={schema:1,build:'0.5.0-test-devkit-0037',recordedAt:new Date().toISOString(),level:game?.missionLevel??selectedLevel,playing:active,scene:screen.dataset.scene,position:active&&p?{x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,angle:p.angle,room:game.room?.id??null,roomX:game.room?game.rx:null,roomY:game.room?game.ry:null}:null,stage:active?game.stage:null,weather:active?game.weather:null,enemyCount:active?game.people.length:null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},diagnostics:globalThis.VarsEngineDiagnostics?.()??perfSummary()};
     if(includeImage&&active){try{report.canvasImage=canvas.toDataURL('image/png');}catch{report.canvasImageError='Canvas screenshot unavailable';}}
     return report;
   }
@@ -2856,7 +2890,7 @@
     setMission(game.stage===0?'Припасы':game.stage===1?cfg().task.title:game.gate.open?'Переход':'Блокпост',stored?'Возвращение в знакомую часть района.':'Новая часть района. Проверь ближайшие припасы.');
     chapterCard('РАЙОН 01 · '+String(next).padStart(2,'0'),authoredMap.name||cfg().task.title,stored?'Возвращение':'Пеший переход',1.5);save();return true;
   }
-  function reset(){miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();missionTerrainSeams.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
+  function reset(){spatialRenderer?.invalidate();spatialVisible(false);miniMapBase=null;miniMapLast=-Infinity;miniMap.hidden=true;setMinimapExpanded(false);lastWorldView=null;globalThis.VarsCorpsePhysics?.reset();roomLayoutCache.clear();tileCache.clear();missionTerrainSeams.clear();carArtCache.clear();roomArtCache.clear();missionExteriorCache.clear();missionFenceCache.clear();missionPoseCache.clear();missionLootArt.clear();missionReflectionArt.clear();missionBuildingArt.clear();missionPoseHits=missionPoseMisses=missionPoseBuilds=0;chosenDifficulty=profile.cleared.includes(selectedLevel)?clamp(Math.floor(chosenDifficulty)||0,0,3):0;
     const lootIds=configureMap(selectedLevel);
     game={missionLevel:selectedLevel,doorCooldown:0,lastDoor:null,wasEvent:eventMode,difficulty:chosenDifficulty,timeOfDay:authoredMap?'evening':null,weather:authoredMap?'fog':['day','night','rain','fog'][hash(selectedLevel*113+Date.now()%997)%4],fieldEvent:null,fieldEventDone:false,sideRescues:0,roomSearches:new Set(),secretTaken:new Set(),shotCount:0,hitCount:0,damageTaken:0,stimTime:0,dashTime:0,dashCooldown:0,magByGun:{},secondary:profile.secondary||'',lootIds,fieldCoins:0,fieldGems:0,fieldXP:0,rewardKills:0,repeatRun:profile.cleared.includes(selectedLevel),rewardSettled:false,fieldResources:{},fieldCrates:{},roomsSearched:0,petPing:0,lootSeed:Math.floor(Math.random()*1000000),startMoney:profile.coins,startGems:profile.crystals,startXP:profile.xp,firstRun:selectedLevel===1&&!profile.cleared.includes(1),chapterTimer:0,tipTimer:0,feedbackTimer:0,seenTips:new Set(),rotorTimer:0,landing:null,eliteDrops:[],checkpoints:new Set(),task:LEVELS[selectedLevel-1].task.kind,taskCount:0,taskBase:0,taskPoints:[],samples:[],nav:null,navTimer:0,moneyDrops:[],bossLoot:null,gate:{x:exit.x-(unifiedDistrict()?(districtZone(selectedLevel)?.dir||1):1)*160,active:false,open:false,remaining:Math.min(3,1+Math.floor((selectedLevel-1)/40)),bossSpawned:false,bossDead:false,ammoGiven:false},spawned:0,room:null,roomEnemies:new Map(),roomShots:[],helperShots:[],droneCooldown:0,petCooldown:0,petAnim:0,looted:new Set(),collected:new Set(),flight:eventMode||unifiedDistrict()&&selectedLevel!==1||isInteriorDistrict(LEVELS[selectedLevel-1].district)?0:FLIGHT_TIME,evacuating:false,boarding:null,assist:0,maxHp:maxHealthAt(),player:{x:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.x:authoredMap.start.x):105,y:wideMission()?(unifiedDistrict()?districtZone(selectedLevel).start.y:authoredMap.start.y):300,angle:0,hp:maxHealthAt()},people:[],fallen:[],shots:[],particles:[],time:0,trail:[],spawn:.35,furthest:105,signal:false,detour:false,stock:false,step:0,checkpoint:0,stage:0,wave:0,kills:0,clip:gun()[0],reserve:gun()[0]*3+Math.min(55,Math.floor(selectedLevel*.8))+(profile.base?.workshop||0)*4+gearBonus('rig')+4*skillRank('ammo'),cooldown:0,reload:0,nextWave:0,upgraded:false,ally:null,hit:0};
   }
@@ -3161,6 +3195,7 @@
     return {left,right:left+view,top:-top/ky,bottom:(height-top)/ky,offsetY:top,scale:k,scaleY:ky};
   }
   function outsideInfectedView(a,v=infectedView()){
+    if(spatialCandidate&&unifiedDistrict()&&globalThis.VarsWorldMesh){const f=roomWorldFrame(),p=f?roomWorldPoint(f):game.player,b=globalThis.VarsWorldMesh.bounds(globalThis.VarsWorldMesh.camera(p.x,p.y,width,height,worldCameraScale()));return a.x<b.left-100||a.x>b.right+100||a.y<b.top-100||a.y>b.bottom+100;}
     const clear=q=>{const pad=Math.max(100,110/q.scale);return a.x<q.left-pad||a.x>q.right+pad||a.y<q.top-pad||a.y>q.bottom+pad;};
     return clear(v)&&(!lastWorldView||clear(lastWorldView));
   }
@@ -3331,7 +3366,7 @@
     shoot(manualTarget(actual),actual);game.aimHeat=Math.min(1,burst+.20);
   }
   let aimAxis={x:0,y:0};
-  function fireManual(){if(firing!==null&&aimActive){const a=Math.atan2(aimAxis.y/controlProjectionRatio(),aimAxis.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
+  function fireManual(){if(firing!==null&&aimActive){const v=spatialCandidate&&unifiedDistrict()?spatialInput(aimAxis.x,aimAxis.y):{x:aimAxis.x,y:aimAxis.y/controlProjectionRatio()},a=Math.atan2(v.y,v.x);game.player.angle=a;game.player.aimHold=.3;if(!game.cooldown&&!game.reload)manualShot(a);}else if(keys.has('Space')&&!game.cooldown&&!game.reload){manualShot(game.player.angle);}}
   function applyShotDamage(target,amount){const rank=rankInfo(),roll=Math.random(),head=roll<rank.head+.01*skillRank('head'),crit=!head&&roll<rank.head+.01*skillRank('head')+rank.crit+.012*skillRank('critical');const damage=amount*(head?3:crit?2:1)*(target.type==='armored'&&!head?.82:1);target.life-=damage;if(!target.boss&&!target.elite&&target.life>0&&crit&&anatomyVariant(target)==='limp'){beginStumble(target);}if(target.melee&&!target.boss&&!target.melee.resolved){target.melee=null;target.attack=0;}target.deathImpulse=globalThis.VarsCorpsePhysics?.impulse(({'Пистолет':'pistol','ПП':'smg','Дробовик':'shotgun','Винтовка':'rifle'})[weaponInfo[profile.gun].kind],game.room?{x:game.rx,y:game.ry}:game.player,target);const effect=weaponInfo[profile.gun].effect;if(effect==='slow'){target.speed=Math.max(12,(target.speed||38)*.8);}if(effect==='burn'){target.life-=damage*.25;}advanceMajorBossPhase(target);target.hitLabel=(head?'ГОЛОВА ':crit?'КРИТ ':'')+'−'+Math.round(damage*10);target.hitColor=head?'#ff9b7e':crit?'#f6d077':'#f3eee3';target.hitLabelTime=.65;return target.life;}
   function nearestTarget(){
     if(game.room){const p={x:game.rx,y:game.ry};return game.roomEnemies.get(game.room.id).filter(e=>roomClear(p,e)).sort((a,b)=>distance(a,p)-distance(b,p))[0];}
@@ -3411,8 +3446,9 @@
     p.gait=Math.max(0,(p.gait||0)-dt*8);p.recoil=Math.max(0,(p.recoil||0)-dt*6);
     game.time+=dt;game.travelLock=Math.max(0,(game.travelLock||0)-dt);game.doorCooldown=Math.max(0,game.doorCooldown-dt);game.stimTime=Math.max(0,game.stimTime-dt);game.dashTime=Math.max(0,game.dashTime-dt);game.dashCooldown=Math.max(0,game.dashCooldown-dt);updateMissionUI(dt);updateActionBar();
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
-    const dx=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft');
-    const dy=(axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp'))/controlProjectionRatio();
+    const sx=axis.x+pressed('KeyD','ArrowRight')-pressed('KeyA','ArrowLeft'),sy=axis.y+pressed('KeyS','ArrowDown')-pressed('KeyW','ArrowUp');
+    const input=spatialCandidate&&unifiedDistrict()?spatialInput(sx,sy):{x:sx,y:sy/controlProjectionRatio()};
+    const dx=input.x,dy=input.y;
     const length=Math.hypot(dx,dy);
     if(game.boarding){
       const b=game.boarding;
@@ -4540,6 +4576,7 @@
     drawMissionMinimap();
     if(!playing||game.room||isInteriorDistrict(cfg().district)||!enhancedVisuals())globalThis.VarsPixiEffects?.hide();
     if(!width||!height||screen.dataset.scene==='title'||screen.dataset.scene==='loading') return;
+    if(renderSpatialCandidate())return;
     const p=game.player,roomFrame=roomWorldFrame();if(playing&&game.room&&!roomFrame){renderRoom(p);return;}
     const district=cfg().district;
     const themes=[['#74736b','#53616a','#829081'],['#8a7260','#60564e','#ac9275'],['#b0b6ac','#778988','#a5b8b2'],['#666d78','#464b54','#8b98a5'],['#86795a','#686553','#b4a57b'],['#526773','#4b6068','#86a1b0'],['#80615a','#684d4b','#b98268'],['#abbcc2','#879da6','#d1dce0'],['#817b6e','#696b61','#b8ae91'],['#92adad','#6f898b','#b3c9c7']];
@@ -5370,6 +5407,7 @@ function paintInfectedBody(e,v,fallen=false){
       roofAudit(){const samples=[0,.06,.12,.18,.24,.4].map(roomRoofAlpha);return {samples,pass:samples[0]===1&&samples.at(-1)===0&&samples.every((v,i)=>i===0||v<=samples[i-1])};},
       scaleAudit(){const factory=houses.filter(b=>b.zone===3&&/Литейный|Цех сборки|Проходная/.test(b.name)).map(b=>({name:b.name,height:buildingVisualHeight(b,0)}));const water=portWaterBounds();return {factory,water,waterBlocked:!!water&&!openAt(water.x+water.w/2,water.y+water.h/2,8),pass:factory.some(b=>b.height>=125&&b.height<=165)&&factory.every(b=>b.height<=165)&&!!water&&water.h>=170&&!openAt(water.x+water.w/2,water.y+water.h/2,8)};},
       dressingAudit(){const counts=authoredMap.zones.map(z=>({zone:z.level,count:districtDressing.filter(a=>a.zone===z.level).length}));const invalid=districtDressing.filter(a=>{const [x,y,w,h]=a.prop;return missionRoadEdge(x+w/2,y+h/2)<=Math.hypot(w,h)/2+22||openAt(x+w/2,y+h/2,3);});return {counts,total:districtDressing.length,invalid:invalid.length,pass:counts.every(z=>z.count>=8)&&invalid.length===0};},
+      spatialPreview(on=true){spatialCandidate=!!on;spatialFailure=null;spatialVisible(false);render();return {active:spatialCandidate,visible:spatialCanvas?.style.display==='block',failure:spatialFailure,stats:spatialRenderer?.stats()||null};},
       roomInventory(){return houses.filter(b=>b.enterable).map(b=>({zone:b.zone,id:b.id,name:b.name}));},
       auditRoom(id){
         if(game.room)exitBuilding();const b=houses.find(b=>b.id===id&&b.enterable);if(!b)throw Error('missing room '+id);
