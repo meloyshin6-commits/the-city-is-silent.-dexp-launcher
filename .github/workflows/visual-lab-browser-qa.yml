@@ -31,7 +31,7 @@ jobs:
           const fs=require('node:fs');
           const assert=require('node:assert/strict');
           (async()=>{
-            const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+            const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
             const page=await browser.newPage({viewport:{width:932,height:430},deviceScaleFactor:2,isMobile:true,hasTouch:true});
             const errors=[],report={errors,zones:[],links:[],stages:[],rooms:[]};
             page.on('pageerror',e=>errors.push(String(e.stack||e)));
@@ -77,6 +77,29 @@ jobs:
                 }catch(e){report.roomFailures.push({id,zone,name,error:String(e)});}
               }
               assert.equal(report.roomFailures.length,0,JSON.stringify(report.roomFailures));
+              // Capture actual native geometry in the existing game before switching back.
+              await page.evaluate(()=>VarsDistrictQA.start(1));
+              report.spatial=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
+              assert.ok(report.spatial.active&&report.spatial.visible,JSON.stringify(report.spatial));
+              assert.equal(report.spatial.stats.glError,0);assert.equal(report.spatial.stats.depth,true);
+              for(const n of [1,2,3,4,5,6,7,8,9,10]){
+                await page.evaluate(n=>VarsDistrictQA.viewZone(n,'rescue'),n);
+                await snap('mesh-zone-'+String(n).padStart(2,'0'));
+              }
+              for(const n of [3,6]){
+                await page.evaluate(n=>VarsDistrictQA.landmark(n),n);
+                await snap('mesh-landmark-'+n);
+              }
+              await page.evaluate(()=>VarsDistrictQA.room(3,6));await snap('mesh-room-3-6');
+              await page.evaluate(()=>VarsDistrictQA.viewZone(1,'rescue'));
+              const beforeMesh=await page.evaluate(()=>VarsDistrictQA.state());
+              await page.keyboard.down('KeyD');await page.waitForTimeout(350);await page.keyboard.up('KeyD');
+              const afterMesh=await page.evaluate(()=>VarsDistrictQA.state());
+              report.spatialMovement={before:beforeMesh.position,after:afterMesh.position};
+              assert.ok(afterMesh.position.x>beforeMesh.position.x,'mesh camera movement failed');
+              const meshEnd=await page.evaluate(()=>VarsDistrictQA.spatialPreview(true));
+              assert.ok(meshEnd.active&&meshEnd.visible,JSON.stringify(meshEnd));assert.equal(meshEnd.stats.glError,0);
+              await page.evaluate(()=>VarsDistrictQA.spatialPreview(false));
               await page.evaluate(()=>VarsDistrictQA.start(1));
               for(let n=1;n<=9;n++){
                 const result=await page.evaluate(()=>VarsDistrictQA.advance());
