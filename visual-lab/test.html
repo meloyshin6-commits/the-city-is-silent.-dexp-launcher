@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="The City Is Silent">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>The City Is Silent — 0.5.0 TEST · Build 0008</title>
+  <title>The City Is Silent — 0.5.0 TEST · Build 0009</title>
   <meta name="vars-build" content="0.5.0-test+0006">
   <!-- Canonical test entry: update this same file, increment build for every candidate, preserve isolated save key. Base: 2054ed9ba461ed4492ac92b08d6b4c2bf2e9974d. -->
   <base href="../"><meta name="robots" content="noindex,nofollow">
@@ -156,7 +156,7 @@
     <div class="gm-pause-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="gm-pause-title" data-no-translate><section class="gm-pause-card"><header><h3 id="gm-pause-title">ПАУЗА</h3><p data-pause-context></p></header><div class="gm-pause-content" data-pause-content></div></section></div>
     <div class="gm-menu">
       <div class="gm-menu-text">
-        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0008</div>
+        <div data-test-build style="color:#c8b79a;font:600 11px system-ui;letter-spacing:.08em;margin:0 0 5px">TEST · 0.5.0 · BUILD 0009</div>
         <div class="gm-studio"><span></span> VΛRS STUDIO</div>
         <h2 data-title lang="en">THE CITY<br>IS SILENT</h2>
         <p data-subtitle><span class="gm-tagline-phrase">Но из карантинной зоны всё ещё приходит сигнал.</span></p>
@@ -1101,7 +1101,7 @@
 <script src="visual-lab/0.4.30/engine/vendor.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/world.js?v=1"></script>
 <script src="visual-lab/0.5.0-rc1/engine/mesh-art.js?v=2"></script>
-<script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=1"></script>
+<script src="visual-lab/0.5.0-rc1/engine/campaign-districts.js?v=2"></script>
 <script src="visual-lab/0.4.30/engine/pixi-effects.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-navigation.js?v=1"></script>
 <script src="visual-lab/0.4.30/engine/room-lighting.js?v=1"></script>
@@ -2364,6 +2364,21 @@
   const roomLayoutCache=new Map();
   function namedRoomPlan(b){
     const name=String(b.name||'');
+    if(levelIdForMap()===3){
+      const kind=/литейный/i.test(name)?'foundry':/котельная|компрессорная/i.test(name)?'plant':/цех|ангар|автосервис/i.test(name)?'assembly':/склад|терминал/i.test(name)?'warehouse':/проходная|администра/i.test(name)?'office':/торговый/i.test(name)?'retail':null;
+      if(kind){
+        const plans={
+          foundry:[[-108,-59,43,36,'furnace'],[65,-59,44,36,'furnace'],[-105,7,46,24,'workbench'],[70,12,35,42,'crate']],
+          plant:[[-109,-60,45,44,'boiler'],[64,-60,45,44,'boiler'],[-106,24,43,28,'compressor'],[72,24,34,28,'cabinet']],
+          assembly:[[-110,-61,58,29,'lathe'],[60,-61,50,30,'lathe'],[-110,-7,43,43,'press'],[64,18,45,33,'workbench']],
+          warehouse:[[-109,-60,42,46,'shelf'],[67,-60,42,46,'shelf'],[-109,12,42,36,'crate'],[65,12,43,36,'crate']],
+          office:[[-108,-61,43,28,'desk'],[75,-61,32,32,'cabinet'],[-106,20,36,32,'sofa'],[74,22,34,30,'shelf'],[-125,-8,103,6,'partition'],[22,-8,103,6,'partition']],
+          retail:[[-110,-60,38,48,'shelf'],[70,-60,38,48,'shelf'],[-109,14,42,32,'shelf'],[67,21,43,29,'desk']]
+        };
+        const items=plans[kind].map(([x,y,w,h,k])=>({x:b.id%2===0?-x-w:x,y,w,h,k}));
+        return {type:kind==='office'?1:0,theme:kind==='office'?'office':kind==='retail'||kind==='warehouse'?'storage':'industrial',items,divided:kind==='office',industrialKind:kind};
+      }
+    }
     const pharmacy=/Аптека/i.test(name),home=/Жилой дом|Дворовый дом|Квартира/i.test(name);
     if(!pharmacy&&!home)return null;
     const divided=pharmacy||(b.w>=180&&b.h>=110);
@@ -2420,7 +2435,7 @@
   function nearestSearchable(room,r=18){
     const p={x:game.rx,y:game.ry};let best=null,bestDistance=r;
     for(const [i,o] of room.items.entries()){
-      if(game.roomSearches.has(game.room.id+':'+i))continue;
+      if(o.k==='partition'||game.roomSearches.has(game.room.id+':'+i))continue;
       const d=furnitureReach(p,o,room.items,r);if(d<bestDistance){bestDistance=d;best={o,i};}
     }return best;
   }
@@ -3777,7 +3792,16 @@
   function drawMissionPole(x,y){ctx.save();ctx.fillStyle='#605e56';ctx.fillRect(x-4,y-3,8,5);const metal=ctx.createLinearGradient(x-2,y,x+2,y);metal.addColorStop(0,'#323c3e');metal.addColorStop(.45,'#92958b');metal.addColorStop(1,'#38403d');ctx.fillStyle=metal;ctx.fillRect(x-2,y-37,4,37);ctx.strokeStyle='#616963';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y-36);ctx.quadraticCurveTo(x,y-42,x+9,y-41);ctx.stroke();ctx.fillStyle='#333b3c';ctx.fillRect(x+5,y-44,11,4);ctx.fillStyle='#85867b';ctx.fillRect(x+6,y-40,9,2);const power=missionLampPower(x,y);if(power>0){ctx.globalAlpha=power;if(profile.graphics!=='low'&&power>.1){ctx.globalCompositeOperation='screen';globalThis.VarsRoomLighting?.streetLamp(ctx,x+9,y-41,y,1);}ctx.fillStyle='#ffe3ae';ctx.beginPath();ctx.ellipse(x+10,y-40,4,1.4,0,0,Math.PI*2);ctx.fill();}ctx.restore();}
   function drawDistrictProp(x,y,w,h,kind){
     ctx.save();oval(x+w*.52,y+h,w*.57,Math.max(3,h*.25),'#121b1e68');
-    if(kind==='ambulance'||kind==='military'){drawCar(x,y,w,h,kind==='ambulance'?'#b2b5aa':'#626952');if(kind==='ambulance'){ctx.fillStyle='#934a43';ctx.fillRect(x+w*.47,y-3,w*.11,h*.8);ctx.fillRect(x+w*.37,y+h*.15,w*.31,3);ctx.fillStyle='#536d83';ctx.fillRect(x+w*.28,y-8,w*.18,3);}else{ctx.fillStyle='#353c34';ctx.fillRect(x+w*.13,y-3,w*.35,h*.65);ctx.strokeStyle='#9b9b7a';ctx.strokeRect(x+w*.13,y-3,w*.35,h*.65);}}
+    if(kind==='fence'){
+      const horizontal=w>=h,len=horizontal?w:h,z=23;
+      block(x,y,w,h,4,'#88877b','#545851','#353e3d');
+      const point=(t,alt)=>[x+(horizontal?t:w/2),y+(horizontal?h/2:t)-alt];
+      ctx.strokeStyle='#646f69';ctx.lineWidth=1.1;
+      for(const alt of [5,z]){ctx.beginPath();ctx.moveTo(...point(0,alt));ctx.lineTo(...point(len,alt));ctx.stroke();}
+      for(let t=0;t<=len;t+=8){const a=point(t,5),b=point(Math.min(len,t+9),z);ctx.strokeStyle='#77817a9c';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();const c=point(t,z),d=point(Math.min(len,t+9),5);ctx.beginPath();ctx.moveTo(...c);ctx.lineTo(...d);ctx.stroke();}
+      for(let t=0;t<=len;t+=30){const a=point(t,0),b=point(t,z+3);ctx.strokeStyle='#a0a394';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
+    }
+    else if(kind==='ambulance'||kind==='military'){drawCar(x,y,w,h,kind==='ambulance'?'#b2b5aa':'#626952');if(kind==='ambulance'){ctx.fillStyle='#934a43';ctx.fillRect(x+w*.47,y-3,w*.11,h*.8);ctx.fillRect(x+w*.37,y+h*.15,w*.31,3);ctx.fillStyle='#536d83';ctx.fillRect(x+w*.28,y-8,w*.18,3);}else{ctx.fillStyle='#353c34';ctx.fillRect(x+w*.13,y-3,w*.35,h*.65);ctx.strokeStyle='#9b9b7a';ctx.strokeRect(x+w*.13,y-3,w*.35,h*.65);}}
     else if(kind==='container'||kind==='wagon'){const z=kind==='wagon'?20:17;block(x,y,w,h,z,kind==='wagon'?'#62554b':'#766252','#484b44','#2b3536');const yy=y+h-z*.56;ctx.strokeStyle='#a6a08a55';ctx.lineWidth=.9;for(let i=5;i<w-4;i+=6){ctx.beginPath();ctx.moveTo(x+i,yy);ctx.lineTo(x+i,y+h-1);ctx.stroke();}if(kind==='wagon')for(const i of [.14,.85])oval(x+w*i,y+h+1,6,3,'#1b2529');}
     else if(kind==='medicalTent'){const z=15;polygon([[x,y+h],[x+w,y+h],[x+w,y+h-z],[x+w*.5,y+h-z-8],[x,y+h-z]],'#7d8778');polygon([[x,y-z],[x+w*.5,y-z-8],[x+w*.5,y+h-z-8],[x,y+h-z]],'#a3aa91');polygon([[x+w*.5,y-z-8],[x+w,y-z],[x+w,y+h-z],[x+w*.5,y+h-z-8]],'#626e63');ctx.fillStyle='#302f2c';ctx.fillRect(x+w*.44,y+h-10,w*.12,10);ctx.fillStyle='#963f39';ctx.fillRect(x+w*.22,y+h-10,3,8);ctx.fillRect(x+w*.22-3,y+h-8,9,3);}
     else if(kind==='crane'){block(x,y,w,h,7,'#797263','#4f544d','#353b38');ctx.strokeStyle='#b2a16c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x+w*.5,y+h*.55);ctx.lineTo(x+w*.5,y-28);ctx.lineTo(x+w+25,y-35);ctx.stroke();ctx.strokeStyle='#2e3838';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+w+25,y-35);ctx.lineTo(x+w+25,y-7);ctx.stroke();}
@@ -4123,6 +4147,7 @@
   }
   // Interior themes are visual only. Existing furniture rectangles and loot pickup stay intact.
   const labRoomThemes={
+    industrial:{name:'Производственный корпус',floor:'#5b5d57',wall:'#85877c',face:'#49534e',side:'#343d3c',light:'#e1c99b',pool:'#c0ae84',material:'concrete'},
     garage:{name:'Автосервис',floor:'#595b55',wall:'#747b72',face:'#444c48',side:'#343b38',light:'#d6c797',pool:'#c0b68e',material:'concrete'},
     tires:{name:'Шиномонтаж',floor:'#53534d',wall:'#7d796e',face:'#4d4841',side:'#393d38',light:'#d9b881',pool:'#c9a574',material:'concrete'},
     workshop:{name:'Ремонтный бокс',floor:'#575c5a',wall:'#768084',face:'#424d50',side:'#303c40',light:'#b9d4d4',pool:'#a6c5c7',material:'concrete'},
@@ -4176,7 +4201,16 @@
     ctx.fillStyle='#4b4c42';ctx.fillRect(-18,77,36,7);labRoomLine(-17,77,17,77,'#b8aa80',1.1);
   }
   function garageFixture(o){
-    const {x,y,w,h,k}=o;if(!['garageCar','tires','tireMachine','compressor','engine','toolbox','workbench'].includes(k))return false;
+    const {x,y,w,h,k}=o;
+    if(['furnace','boiler','lathe','press'].includes(k)){
+      ctx.save();labContact(x,y+h,w,6);
+      if(k==='boiler'){block(x+2,y+4,w-4,h-8,12,'#81867b','#454e4b','#303a3b');oval(x+w/2,y+h*.48-8,w*.43,h*.32,'#a0a59a');oval(x+w/2,y+h*.48-8,w*.29,h*.23,'#535f5e');block(x+w*.3,y+2,w*.22,9,19,'#8b9189','#4e5756','#343f40');oval(x+w*.68,y+6,3,3,'#b3a787');}
+      else if(k==='furnace'){block(x,y,w,h,20,'#77736a','#514a43','#303737');ctx.fillStyle='#222725';ctx.fillRect(x+w*.18,y+h-14,w*.64,10);ctx.fillStyle='#875641';ctx.fillRect(x+w*.25,y+h-12,w*.50,3);for(let j=0;j<4;j++)labRoomLine(x+5+j*7,y-7,x+5+j*7,y+h-15,'#b0a48b55',1);}
+      else if(k==='lathe'){block(x,y,w,h,9,'#78877b','#40534e','#303b3b');block(x+3,y+4,w*.24,h-8,14,'#78877b','#445650','#303b3b');block(x+w*.74,y+4,w*.20,h-8,12,'#88938a','#495a55','#303b3b');labRoomLine(x+w*.28,y+h*.43-7,x+w*.77,y+h*.43-7,'#b5b8ad',3);block(x+w*.43,y+h*.24,w*.18,h*.45,7,'#a19a83','#595d54','#3b4240');}
+      else{block(x,y,w,h,7,'#7b7f70','#414e48','#303937');for(const xx of [x+3,x+w-8])block(xx,y+3,5,h-6,24,'#8b9183','#4d5b53','#35413d');block(x+3,y+3,w-6,8,28,'#78847a','#42534b','#303d39');block(x+w*.39,y+9,w*.22,12,18,'#a0a69b','#515b57','#343d3b');}
+      ctx.restore();return true;
+    }
+    if(!['garageCar','tires','tireMachine','compressor','engine','toolbox','workbench'].includes(k))return false;
     if(garageArtActive()&&globalThis.VarsMeshArt?.workshop(ctx,o))return true;
     ctx.save();if(k==='garageCar'){drawCar(x,y,w,h,'#666f66');ctx.strokeStyle='#30352f';ctx.lineWidth=1;ctx.strokeRect(x+3,y+3,w-6,h-6);}
     else if(k==='tires'){for(let j=0;j<3;j++){const yy=y+7+j*8;oval(x+w/2,yy,w*.43,7,'#1c2526');oval(x+w/2,yy-2,w*.29,4,'#3c4442');oval(x+w/2,yy-2,w*.14,2.5,'#151c1e');}}
@@ -4231,6 +4265,9 @@
       const floor=ctx.createLinearGradient(-125,-80,125,85);floor.addColorStop(0,'#b9a37e24');floor.addColorStop(.55,'#00000000');floor.addColorStop(1,'#0e242d44');ctx.fillStyle=floor;ctx.fillRect(-125,-80,250,165);
       for(let i=0;i<24;i++){const k=hash(id*131+i*103),xx=-112+k%224,yy=-67+(k>>>9)%132;if(Math.hypot(xx,yy+35)<24||Math.abs(xx)<22&&yy>50)continue;oval(xx,yy,3+k%9,1+k%4,i%3?'#292e2c55':'#96816a33');if(k%4===0)labRoomLine(xx-3,yy-2,xx+4,yy+2,'#202c2d75',.6);}
       ctx.restore();
+    }
+    if(key==='industrial'){
+      ctx.save();ctx.strokeStyle='#b1a16b88';ctx.lineWidth=1.6;ctx.setLineDash([8,4]);for(const x of [-49,49]){ctx.beginPath();ctx.moveTo(x,-70);ctx.lineTo(x,74);ctx.stroke();}ctx.setLineDash([]);ctx.restore();
     }
     if(includeFurniture)for(const [i,o] of room.items.entries())labRoomFurniture(o,key,id,i);
     if(authoredMap===mission02){ctx.save();for(const x of [-46,38]){ctx.fillStyle='#b6a16c55';ctx.fillRect(x,-65,2,122);}for(let j=0;j<5;j++){oval(-45+j*17,10+j%2*8,9,3,'#23292555');}ctx.fillStyle='#343d3d';ctx.fillRect(-46,-97,92,13);for(let j=0;j<4;j++)labRoomLine(-44,-95+j*3,44,-95+j*3,'#777b70',.8);ctx.restore();}
