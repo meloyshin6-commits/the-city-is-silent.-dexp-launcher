@@ -3049,7 +3049,7 @@
       if(g.active){const boss=game.people.find(e=>e.boss);if(boss)boss.aiForced=true;if((g.reinforcements||0)>0&&game.time>=(g.nextArrival||0)){if(gateSpawn()){game.people[game.people.length-1].gateWave=true;g.reinforcements--;g.nextArrival=game.time+.8;g.waveBlockedSince=null;}else{g.nextArrival=game.time+.8;g.waveBlockedSince??=game.time;if(game.time-g.waveBlockedSince>=6){const nav=game.nav;if(nav&&nav.target>=0){const reachable=e=>{const i=closestNav(e,nav);return i>=0&&nav.dist[i]>=0;};const e=game.people.filter(e=>!e.boss&&!e.gateWave&&!e.dead&&e.life>0&&reachable(e)).sort((a,b)=>Number(outsideInfectedView(b))-Number(outsideInfectedView(a))||distance(a,p)-distance(b,p))[0];if(e){e.gateWave=true;e.aiForced=true;g.reinforcements--;g.waveBlockedSince=null;}else if(g.bossDead){g.reinforcements=0;g.waveBlockedSince=null;}}}}}if(residentGateReady(g,game.stage)){g.open=true;feedback('ВОРОТА ОТКРЫТЫ');transmit(linkedOperation()?'Блокпост пройден. Дальше пешком.':'Босс уничтожен. К вертолёту!');}}
       return;
     }
-    if(!g.active&&(wideMission()?distance(p,{x:g.x-40,y:gateY()})<280:p.x>g.x-300)){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit('Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
+    if(!g.active&&(wideMission()?distance(p,{x:g.x-40,y:gateY()})<280:p.x>g.x-300)){g.active=true;tutorial('gate','БЛОКПОСТ','Уничтожь оставшихся заражённых и босса. После этого ворота откроются.');game.reserve+=Math.ceil((g.remaining*c.hp+bossCfg().hp)/Math.max(.8,gun()[2]*.55))+gun()[0]*2;p.hp=Math.min(game.maxHp,p.hp+15);g.ammoGiven=true;transmit(linkedOperation()?'Припасы найдены. Зачисти дорогу к следующей части района.':'Ворота закрыты. Припасы найдены. Зачисти подход к площадке.');}
     if(!g.active)return;
     if(g.active&&game.people.length){const far=game.people.filter(e=>!e.boss&&Math.abs(e.x-p.x)>Math.max(1250,width/scale*.75+200)&&outsideInfectedView(e));if(far.length){game.people=game.people.filter(e=>!far.includes(e));g.remaining+=far.length;}for(const e of game.people)e.aiForced=true;}
     if((g.reinforcements||0)>0&&game.people.length<c.cap&&game.time>=(g.nextArrival||0)&&gateSpawn()){g.reinforcements--;g.nextArrival=game.time+.7;}
@@ -3128,7 +3128,7 @@
   function advanceObjective(){
     const p=game.player,c=cfg();if(game.stage!==1)return;
     if(game.task==='rescue'&&distance(p,survivor)<24){
-      game.ally={...survivor,walk:0,angle:0};game.trail=[{x:p.x,y:p.y}];completeObjective();transmit('Выживший со мной. К площадке!');
+      game.ally={...survivor,walk:0,angle:0};game.trail=[{x:p.x,y:p.y}];completeObjective();transmit(linkedOperation()?'Выживший со мной. Двигаемся дальше по дороге.':'Выживший со мной. К площадке!');
     }else if(['intel','relay','cargo'].includes(game.task)){
       const a=game.taskPoints[0];if(a&&distance(p,a)<28){game.taskPoints.shift();game.taskCount++;if(!game.taskPoints.length)completeObjective();else transmit('Объект получен. Следующая точка.');}
     }else if(game.task==='clear'||game.task==='samples'){
@@ -4128,7 +4128,7 @@
       if(!g.open){ctx.fillStyle='#7d8277';ctx.fillRect(x-8,gateTop()+1,16,gateBottom()-gateTop()-2);ctx.strokeStyle='#bcad78';ctx.lineWidth=2;for(let y=gateTop()+5;y<gateBottom()-5;y+=14){ctx.beginPath();ctx.moveTo(x-8,y);ctx.lineTo(x+8,y+12);ctx.stroke();}}
       else {ctx.fillStyle='#303638';ctx.fillRect(x-13,gateTop(),26,gateBottom()-gateTop());ctx.fillStyle='#799d73';ctx.fillRect(x-10,gateTop()-15,20,15);ctx.fillRect(x-10,gateBottom(),20,15);}
       marker(x,gateTop()-5,g.open?'#9bd69e':'#df996d',g.open?'ВОРОТА ОТКРЫТЫ':wideMission()?(g.bossDead?'ОТБЕЙ ПОДКРЕПЛЕНИЕ':'УНИЧТОЖЬ БОССА'):'ЗАЧИСТИ ЗОНУ');
-      ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText(isInteriorDistrict(district)?'↪':'H',exit.x,exit.y+10);
+      if(game.missionLevel%10===0&&!eventMode){ctx.strokeStyle='#a4c2b5';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(exit.x,exit.y,45,38,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a4c2b5';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText(isInteriorDistrict(district)?'↪':'H',exit.x,exit.y+10);}
     }
     if(playing){
       for(const b of houses){if(!game.lootIds.has(b.id)||b.x+b.w<camera-40||b.x>camera+view+40)continue;const d=b.door;ctx.fillStyle='#b4a26d';ctx.fillRect(d.x-7,d.y-4,14,8);if(!game.looted.has(b.id))marker(d.x,d.y,'#bfc58b',b.indoor?b.name.toUpperCase()+' · ЛУТ':game.task==='loot'&&game.stage===1?'МЕДИКАМЕНТЫ · ВОЙТИ':'ЛУТ · ВОЙТИ');}
